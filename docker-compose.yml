@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: churnguard-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-churnguard}
+      POSTGRES_USER: ${POSTGRES_USER:-churnguard_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_locally}
+    ports:
+      # If a local PostgreSQL already uses 5432, set POSTGRES_PORT=5433 in .env.
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - churnguard_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-churnguard_user} -d ${POSTGRES_DB:-churnguard}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    shm_size: 256mb
+
+volumes:
+  churnguard_pgdata:

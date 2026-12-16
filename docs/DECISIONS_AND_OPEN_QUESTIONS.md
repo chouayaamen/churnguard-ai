@@ -1,0 +1,137 @@
+# Decisions and Open Questions
+
+**Status:** Phase 0 design review approved by the project owner on 2026-12-16. Decisions D1–D12 below are binding for migrations, data generation, snapshots, and labels. Deferred items are listed in Section 3 with the phase in which they must be resolved.
+
+## 1. Confirmed project decisions
+
+| Area | Decision |
+|---|---|
+| Project | ChurnGuard AI |
+| Fictional company | InsightFlow |
+| Domain | B2B SaaS / Business Intelligence |
+| Customer population | Startups, small, medium, large businesses |
+| Plans | Starter, Professional, Enterprise |
+| Billing | Monthly and annual |
+| Prediction unit | Business account |
+| Prediction horizon | 60 days after reference snapshot |
+| Data strategy | Synthetic longitudinal core; public data only as cited methodology references or optional external benchmarks (no row-level merging) |
+| Dataset target | 15,000 accounts |
+| History | 24 months |
+| Database | PostgreSQL |
+| Generation | Python + Faker + NumPy |
+| Granularity | Monthly snapshots + daily events |
+| Ambition | Professional portfolio quality |
+
+## 2. Approved design decisions (D1–D12)
+
+### D1 — Effective churn definition
+
+A subscription is **active on date `d`** iff one of its billing periods covers `d`: `start_date <= d < end_date`.
+
+**Effective churn date `E`** = `end_date` of the final subscription period, with no next period starting at `E`. Service is active through `E - 1` and ends at the start of `E` (00:00 UTC).
+
+- **Monthly subscriptions:** churn takes effect at the end of the current monthly billing period.
+- **Annual subscriptions:** churn takes effect at the contract anniversary (end of the annual period).
+- **Voluntary churn:** follows a `cancellation_requested` event. A request may be revoked (`cancellation_revoked`) before `E`; a request is never churn by itself.
+- **Involuntary churn:** payment dunning is exhausted; service ends at the termination date, which is the final period's `end_date` (may shorten the period).
+- **Expiration:** a term ending without renewal **is** effective churn; a term ending with renewal is not churn.
+- **Not churn by themselves:** downgrade, upgrade, plan change, renewal, or a cancelled request that is revoked.
+- Early termination with penalty is out of scope for v1.
+
+### D2 — Reactivation and multiple churn episodes
+
+- An account can have multiple sequential subscriptions; each subscription churns at most once.
+- **Reactivation** is represented by a new `subscriptions` row with `reactivated_from_subscription_id` referencing the churned subscription. Historical churn rows are never mutated.
+- A reactivated account becomes eligible for snapshots again while active.
+
+### D3 — Subscription periods and plan changes
+
+- `subscription_periods` stores contiguous, non-overlapping, effective-dated intervals `[start_date, end_date)`.
+- Each period pins a `plan_price_id`, which fixes its plan, billing cycle, and price.
+- Upgrades and downgrades take effect at a billing-period boundary only: close the current period and open a new one.
+- Mid-cycle plan changes and proration are out of scope for v1.
+- Renewal periods starting on or before `observation_end_date` are generated even when their `end_date` falls after the observation window.
+
+### D4 — Snapshot calendar and feature windows
+
+- Snapshot dates are **calendar month-ends in UTC** (`DATE` values).
+- A snapshot exists only for accounts active on `snapshot_date`; the covering period determines the active subscription, plan, billing cycle, and days to renewal.
+- An `N`-day feature window covers UTC business dates in **`(t − N days, t]`** (equivalently `t − N + 1` through `t`, inclusive). Lifetime features are cumulative as of `t`.
+- Events are included only if their UTC business date is `<= t`.
+
+### D5 — Label interval and right censoring
+
+For snapshot date `t` and horizon 60 days, using only lifecycle facts and `observation_end_date`:
+
+1. **Positive** (`label_status = 'positive'`, `churn_within_horizon = TRUE`) if the account has an observed effective churn date `E` with `t < E <= t + 60`. `target_churn_date` is the earliest such `E`.
+2. **Negative** (`label_status = 'negative'`, `churn_within_horizon = FALSE`) if no churn occurs in the window and `t + 60 <= observation_end_date`.
+3. **Censored** (`label_status = 'censored'`, `churn_within_horizon = NULL`, `target_churn_date = NULL`) otherwise.
+
+A reactivation inside the window does not change a positive label. Censored rows are never used as negatives in training or evaluation.
+
+### D6 — Account population and observation window
+
+- The 15,000 accounts are acquired over the 24-month observation window with staggered, (lightly) seasonal entry. Every account is observed from creation; there are no pre-window legacy accounts.
+- Observation window defaults: `2023-01-01` through `2024-12-31` (24 calendar months), stored per build in `meta.dataset_versions`.
+- Configuration validates that the window covers whole calendar months and matches `history_months`.
+
+### D7 — Pricing and MRR
+
+- `plan_prices` is an effective-dated price book per `(plan_id, billing_cycle)` with non-overlapping `[effective_from, effective_to)` ranges.
+- `price_amount` is the amount charged per billing period (1 month for monthly, 12 months for annual). Single currency: USD; no FX.
+- `mrr = round(price_amount / billing_period_months, 2)` using half-up rounding.
+- Price changes apply at renewal only; each period pins the applicable `plan_price_id`. MRR is derived, never entered directly on operational tables.
+
+### D8 — Invoices and payments
+
+- Exactly one invoice per subscription period, issued on the period start date with the pinned period price.
+- `payment_attempts` records each full-amount attempt (`succeeded` / `failed`); no partial payments, refunds, or credits in v1.
+- "Invoice paid as of `t`" = a successful attempt exists on or before `t`.
+- At most one successful attempt per invoice; no attempts after success.
+
+### D9 — Usage aggregate
+
+`analytics.account_usage_daily` is a **derived** table with one row per `(account_id, usage_date)` and fixed count columns per activity event type plus `active_users`. It is rebuilt from `core.activity_events` and is never an independent source of truth.
+
+### D10 — Public data and provenance
+
+- The v1 core dataset is 100% synthetic.
+- Public datasets/research may be cited as methodology references or used as a separate external benchmark only after provenance is verified and registered in `meta.data_sources`; no row-level merging into the synthetic core.
+- The generator run, seed, config hash, and dataset version are recorded in `meta.generation_runs` and `meta.dataset_versions`.
+
+### D11 — Technology stack
+
+| Concern | Decision |
+|---|---|
+| Language | Python 3.12+ |
+| Packaging / environment | `pyproject.toml` + uv (`uv.lock`) |
+| Config validation | Pydantic v2 + pydantic-settings + YAML |
+| DB access | SQLAlchemy 2 |
+| Migrations | Alembic |
+| PostgreSQL driver | psycopg 3 (`psycopg[binary]`) |
+| Synthetic data | Faker + NumPy |
+| Tests / quality | pytest, Ruff, mypy |
+| Logging | Standard-library structured logging (JSON or text) |
+| Local PostgreSQL | Docker Compose PostgreSQL service in Phase 2 |
+| API / Dashboard / Tracking | FastAPI, Streamlit, MLflow as proposed (later phases) |
+| Full app containers / CI | Phase 10 |
+
+### D12 — Synthetic behavior and churn dynamics (approved direction)
+
+- Dynamic latent behavior profiles with gradual transitions over time (not static segments, not deterministic rules).
+- Probabilistic churn hazard driven by interacting signals: renewal proximity, engagement trend, payment friction, support friction, adoption, plan/segment, seasonality, and randomness.
+- Target overall 60-day churn prevalence approximately 3–6% (calibrated in Phase 3; configurable), with meaningful overlap between churned and retained accounts.
+- Latent generator state (true propensity, profile labels) is never loaded into `core` or `analytics` feature tables.
+
+## 3. Deferred decisions (resolve in the listed phase)
+
+| Item | Resolve in | Notes |
+|---|---|---|
+| Exact event-rate, behavior-profile parameters, churn prevalence, seasonality, price points | Phase 3 prototype (confirm before Phase 4) | Calibrated via 100–500 account prototype; recorded in `config/generation.yaml` and generation run metadata. |
+| Partitioning of `activity_events` | Phase 4 | Only if measurements justify it; table is partition-ready. |
+| Warm-up handling of the first month's snapshots | Phase 6 | First month has only 30 days of feature history. |
+| Exact train/validation/test dates | Phase 6 | Rule: chronological; next split starts at the first month-end strictly greater than the previous split's last snapshot date + 60 days. |
+| Business cost and Customer Success capacity assumptions for thresholds and risk bands | Phase 7 | Must be documented before choosing thresholds. |
+| Clustering go/no-go | Phase 8 | Only if behavioral segments add business insight. |
+| Public benchmark selection | Phase 6 or 10 | Provenance verified before use; separate from synthetic core. |
+| CI provider and MLflow deployment details | Phase 10 | GitHub Actions optional. |

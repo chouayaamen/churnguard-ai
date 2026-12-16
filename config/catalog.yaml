@@ -1,0 +1,64 @@
+# InsightFlow plan catalog and baseline price book (seed/reference data).
+# Amounts are quoted strings so NUMERIC(12,2) values stay exact.
+# Annual prices are 10x the monthly price (two months free), in USD.
+# Prices are effective-dated; changes apply at renewal (decision D7).
+
+currency: "USD"
+
+plans:
+  - plan_code: "starter"
+    plan_name: "Starter"
+    max_users: 10
+    features:
+      data_sources_limit: 3
+      dashboards_limit: 10
+      scheduled_reports: false
+      sso: false
+      priority_support: false
+    prices:
+      - billing_cycle: "monthly"
+        amount: "49.00"
+        effective_from: 2020-01-01
+        effective_to: null
+      - billing_cycle: "annual"
+        amount: "490.00"
+        effective_from: 2020-01-01
+        effective_to: null
+
+  - plan_code: "professional"
+    plan_name: "Professional"
+    max_users: 50
+    features:
+      data_sources_limit: 15
+      dashboards_limit: 100
+      scheduled_reports: true
+      sso: false
+      priority_support: false
+    prices:
+      - billing_cycle: "monthly"
+        amount: "199.00"
+        effective_from: 2020-01-01
+        effective_to: null
+      - billing_cycle: "annual"
+        amount: "1990.00"
+        effective_from: 2020-01-01
+        effective_to: null
+
+  - plan_code: "enterprise"
+    plan_name: "Enterprise"
+    max_users: null
+    features:
+      data_sources_limit: null
+      dashboards_limit: null
+      scheduled_reports: true
+      sso: true
+      priority_support: true
+    prices:
+      - billing_cycle: "monthly"
+        amount: "799.00"
+        effective_from: 2020-01-01
+        effective_to: null
+      - billing_cycle: "annual"
+        amount: "7990.00"
+        effective_from: 2020-01-01
+        effective_to: null
