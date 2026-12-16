@@ -127,8 +127,9 @@ A reactivation inside the window does not change a positive label. Censored rows
 
 | Item | Resolve in | Notes |
 |---|---|---|
-| Exact event-rate, behavior-profile parameters, churn prevalence, seasonality, price points | Phase 3 prototype (confirm before Phase 4) | Calibrated via 100–500 account prototype; recorded in `config/generation.yaml` and generation run metadata. |
-| Partitioning of `activity_events` | Phase 4 | Only if measurements justify it; table is partition-ready. |
+| Exact event-rate, behavior-profile parameters, churn prevalence, seasonality, price points | ✅ Resolved in Phase 3 | Calibrated values are in `config/generation.yaml` and documented in `docs/PHASE3_PROTOTYPE_REPORT.md` (baseline activity rate 7.0, 60-day target 4.5%, hazard intercept -4.0, etc.). 24-month calibration check measured 4.54% rolling 60-day churn prevalence. |
+| Partitioning of `activity_events` | Phase 4 | Only if measurements justify it; table is partition-ready. Prototype: 227k activity rows → 30.3 MB; projected full scale ≈ 27.1M rows. |
+| Full-scale generation/load strategy (streaming/chunking, COPY) | Phase 4 | Prototype load used row-wise `executemany` (12.35 s for all rows); change for full scale. |
 | Warm-up handling of the first month's snapshots | Phase 6 | First month has only 30 days of feature history. |
 | Exact train/validation/test dates | Phase 6 | Rule: chronological; next split starts at the first month-end strictly greater than the previous split's last snapshot date + 60 days. |
 | Business cost and Customer Success capacity assumptions for thresholds and risk bands | Phase 7 | Must be documented before choosing thresholds. |

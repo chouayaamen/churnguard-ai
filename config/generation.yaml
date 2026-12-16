@@ -1,7 +1,8 @@
 # ChurnGuard AI - synthetic data generation configuration.
-# Approved defaults come from the Phase 0 design review (decisions D1-D12).
-# Values left as null are intentionally unresolved and must be calibrated
-# during the Phase 3 prototype before the full Phase 4 generation run.
+# Approved design decisions are recorded in docs/DECISIONS_AND_OPEN_QUESTIONS.md.
+# Model parameters below are the Phase 3 prototype calibration (see
+# docs/PHASE3_PROTOTYPE_REPORT.md). The short prototype config in
+# config/generation.prototype.yaml inherits from this file via `base`.
 
 seed: 42
 account_count: 15000
@@ -25,14 +26,273 @@ business:
   billing_cycles:
     - monthly
     - annual
+  industries:
+    technology: 0.24
+    financial_services: 0.14
+    retail: 0.12
+    healthcare: 0.12
+    manufacturing: 0.11
+    professional_services: 0.10
+    logistics: 0.07
+    media: 0.06
+    education: 0.04
+  countries:
+    US: 0.42
+    CA: 0.08
+    GB: 0.12
+    DE: 0.10
+    FR: 0.07
+    NL: 0.05
+    AU: 0.06
+    SE: 0.04
+    SG: 0.06
+  plan_mix:
+    startup: { starter: 0.62, professional: 0.34, enterprise: 0.04 }
+    small_business: { starter: 0.36, professional: 0.50, enterprise: 0.14 }
+    medium_business: { starter: 0.08, professional: 0.50, enterprise: 0.42 }
+    large_enterprise: { starter: 0.0, professional: 0.22, enterprise: 0.78 }
+  billing_cycle_mix:
+    startup: { monthly: 0.80, annual: 0.20 }
+    small_business: { monthly: 0.68, annual: 0.32 }
+    medium_business: { monthly: 0.50, annual: 0.50 }
+    large_enterprise: { monthly: 0.28, annual: 0.72 }
+  user_count_ranges:
+    startup: [2, 6]
+    small_business: [4, 10]
+    medium_business: [9, 22]
+    large_enterprise: [22, 55]
+  # Slight B2B acquisition seasonality: slower in summer and December.
+  acquisition_month_multipliers:
+    [1.05, 1.00, 1.10, 1.02, 0.98, 0.92, 0.82, 0.85, 1.05, 1.12, 1.05, 0.85]
 
 generation:
-  # Calibrate after the 100-500 account prototype volume/behaviour measurement.
-  daily_event_rate_per_active_account_mean: null
-  churn_prevalence_60d_target: null
+  # Baseline Poisson rate per active account-day at intensity 1.0 and neutral
+  # calendar multipliers. Observed mean is reported by the generator.
+  daily_event_rate_per_active_account_mean: 7.0
+  # Calibration target for the full 24-month population; actual measured rolling
+  # 60-day prevalence is reported and checked against this range.
+  churn_prevalence_60d_target: 0.045
   behavior_model: "dynamic_latent_profiles"
   churn_model: "probabilistic_hazard"
   batch_size: 10000
+
+  behavior:
+    profile_review_interval_days: 28
+    daily_log_engagement_sigma: 0.22
+    daily_log_engagement_autocorrelation: 0.85
+    account_activity_log_sigma: 0.28
+    min_activity_multiplier: 0.03
+    max_activity_multiplier: 3.0
+    new_account_profile: "onboarding"
+    reactivation_profile_mix:
+      highly_engaged: 0.12
+      stable_moderate: 0.50
+      low_adoption: 0.20
+      declining: 0.05
+      expanding: 0.10
+      support_friction: 0.03
+    # Multipliers for Monday..Sunday (B2B usage drops on weekends).
+    weekday_event_multipliers: [1.10, 1.14, 1.14, 1.10, 0.96, 0.38, 0.32]
+    month_event_multipliers:
+      [0.98, 1.00, 1.02, 1.00, 0.98, 0.92, 0.84, 0.85, 1.03, 1.06, 1.04, 0.86]
+
+    profiles:
+      onboarding:
+        activity_multiplier: 0.55
+        log_engagement_trend_per_day: 0.006
+        support_ticket_probability_per_day: 0.012
+        payment_failure_multiplier: 1.20
+        churn_logit_offset: 0.15
+        event_mix:
+          login: 0.28
+          dashboard_viewed: 0.18
+          dashboard_created: 0.12
+          report_generated: 0.05
+          report_exported: 0.02
+          kpi_viewed: 0.12
+          data_source_connected: 0.13
+          collaboration_action: 0.10
+      highly_engaged:
+        activity_multiplier: 1.45
+        log_engagement_trend_per_day: 0.0
+        support_ticket_probability_per_day: 0.004
+        payment_failure_multiplier: 0.65
+        churn_logit_offset: -0.85
+        event_mix:
+          login: 0.20
+          dashboard_viewed: 0.24
+          dashboard_created: 0.07
+          report_generated: 0.12
+          report_exported: 0.09
+          kpi_viewed: 0.12
+          data_source_connected: 0.05
+          collaboration_action: 0.11
+      stable_moderate:
+        activity_multiplier: 0.95
+        log_engagement_trend_per_day: 0.0
+        support_ticket_probability_per_day: 0.006
+        payment_failure_multiplier: 1.00
+        churn_logit_offset: -0.15
+        event_mix:
+          login: 0.25
+          dashboard_viewed: 0.22
+          dashboard_created: 0.05
+          report_generated: 0.08
+          report_exported: 0.05
+          kpi_viewed: 0.16
+          data_source_connected: 0.06
+          collaboration_action: 0.13
+      low_adoption:
+        activity_multiplier: 0.32
+        log_engagement_trend_per_day: -0.0005
+        support_ticket_probability_per_day: 0.006
+        payment_failure_multiplier: 1.35
+        churn_logit_offset: 0.55
+        event_mix:
+          login: 0.32
+          dashboard_viewed: 0.26
+          dashboard_created: 0.02
+          report_generated: 0.04
+          report_exported: 0.01
+          kpi_viewed: 0.22
+          data_source_connected: 0.03
+          collaboration_action: 0.10
+      declining:
+        activity_multiplier: 0.65
+        log_engagement_trend_per_day: -0.0035
+        support_ticket_probability_per_day: 0.008
+        payment_failure_multiplier: 1.25
+        churn_logit_offset: 0.45
+        event_mix:
+          login: 0.27
+          dashboard_viewed: 0.25
+          dashboard_created: 0.02
+          report_generated: 0.05
+          report_exported: 0.02
+          kpi_viewed: 0.20
+          data_source_connected: 0.04
+          collaboration_action: 0.15
+      expanding:
+        activity_multiplier: 1.20
+        log_engagement_trend_per_day: 0.0015
+        support_ticket_probability_per_day: 0.004
+        payment_failure_multiplier: 0.75
+        churn_logit_offset: -0.55
+        event_mix:
+          login: 0.18
+          dashboard_viewed: 0.20
+          dashboard_created: 0.10
+          report_generated: 0.12
+          report_exported: 0.08
+          kpi_viewed: 0.10
+          data_source_connected: 0.10
+          collaboration_action: 0.12
+      support_friction:
+        activity_multiplier: 0.70
+        log_engagement_trend_per_day: -0.001
+        support_ticket_probability_per_day: 0.040
+        payment_failure_multiplier: 1.20
+        churn_logit_offset: 0.55
+        event_mix:
+          login: 0.26
+          dashboard_viewed: 0.20
+          dashboard_created: 0.04
+          report_generated: 0.07
+          report_exported: 0.04
+          kpi_viewed: 0.15
+          data_source_connected: 0.06
+          collaboration_action: 0.18
+
+    # Profile transition probabilities, evaluated every 28 days of active life.
+    transitions:
+      onboarding:
+        highly_engaged: 0.12
+        stable_moderate: 0.40
+        low_adoption: 0.28
+        declining: 0.08
+        expanding: 0.08
+        support_friction: 0.04
+        onboarding: 0.0
+      highly_engaged:
+        highly_engaged: 0.70
+        stable_moderate: 0.18
+        expanding: 0.10
+        declining: 0.02
+      stable_moderate:
+        highly_engaged: 0.07
+        stable_moderate: 0.70
+        low_adoption: 0.08
+        declining: 0.06
+        expanding: 0.06
+        support_friction: 0.03
+      low_adoption:
+        highly_engaged: 0.04
+        stable_moderate: 0.17
+        low_adoption: 0.55
+        declining: 0.12
+        expanding: 0.06
+        support_friction: 0.06
+      declining:
+        highly_engaged: 0.07
+        stable_moderate: 0.18
+        low_adoption: 0.13
+        declining: 0.45
+        expanding: 0.07
+        support_friction: 0.10
+      expanding:
+        highly_engaged: 0.20
+        stable_moderate: 0.20
+        low_adoption: 0.02
+        declining: 0.03
+        expanding: 0.55
+      support_friction:
+        highly_engaged: 0.10
+        stable_moderate: 0.30
+        low_adoption: 0.10
+        declining: 0.15
+        expanding: 0.05
+        support_friction: 0.30
+
+  churn:
+    voluntary_logit_intercept: -4.0
+    beta_engagement_decline: 1.00
+    beta_support_tickets_30d: 0.18
+    beta_high_priority_tickets_30d: 0.35
+    beta_failed_payments_current: 0.45
+    beta_new_account: 0.20
+    new_account_tenure_days: 90
+    beta_annual_renewal: 2.20
+    logit_noise_sigma: 0.55
+    plan_logit_adjustments:
+      starter: 0.28
+      professional: 0.0
+      enterprise: -0.30
+    company_size_logit_adjustments:
+      startup: 0.22
+      small_business: 0.05
+      medium_business: -0.10
+      large_enterprise: -0.35
+    cancellation_revoke_probability: 0.12
+    monthly_notice_max_days: 20
+    annual_notice_min_days: 20
+    annual_notice_max_days: 75
+
+  payments:
+    due_days_after_invoice: 7
+    base_failure_probability: 0.04
+    account_friction_sigma: 0.6
+    dunning_grace_days: 14
+    retry_interval_days: 3
+    retry_recovery_probabilities: [0.55, 0.45, 0.35, 0.25]
+
+  reactivation:
+    probability: 0.08
+    min_gap_days: 14
+    max_gap_days: 60
+
+  plan_changes:
+    monthly: { upgrade: 0.012, downgrade: 0.006 }
+    annual: { upgrade: 0.10, downgrade: 0.05 }
 
 labels:
   interval: "(snapshot_date, snapshot_date + 60 days]"

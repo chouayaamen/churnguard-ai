@@ -33,21 +33,29 @@ Build in small, reviewable phases. Do not attempt all phases in one code-generat
 
 **Acceptance:** fresh database reaches head from migrations; constraints reject invalid data; seeding is idempotent. *(Verified against PostgreSQL 18.6: 100 tests pass, Ruff and mypy clean.)*
 
-## Phase 3 — Synthetic generation prototype
-- Generate a small sample first.
-- Accounts, subscriptions, users, daily events, support, invoices.
-- Reproducible seed and generation metadata.
-- Batch loading.
+## Phase 3 — Synthetic generation prototype ✅ COMPLETE
+- Implemented deterministic generator with dynamic latent behavior profiles (7 profiles, Markov transitions every 28 days, AR(1) engagement, weekday/month multipliers), probabilistic voluntary churn hazard, payment/dunning simulator, plan changes, support tickets, and linked reactivation subscriptions.
+- Full-run configuration calibrated in `config/generation.yaml`; short `config/generation.prototype.yaml` (500 accounts, 6 months) and `config/generation.calibration.yaml` (800 accounts, 24 months) inherit via `base:`.
+- 15-rule dataset validator plus 15 corruption tests (unit suite: 97 tests).
+- Measurement report: row counts, events per active account-day, rolling 60-day churn proxy, univariate AUC overlap checks, full-scale projections.
+- Transactional PostgreSQL loader with explicit IDs, identity-sequence sync, `meta.generation_runs` metadata, atomic rebuild, and missing-catalog error handling.
+- `churnguard-generate` CLI (generate → validate → measure → report → load, `--no-load`, `--report`, `--json`).
+- Prototype results: 500 accounts, 227,124 activity events, 5.06 events/active account-day, 4.29% rolling 60-day churn proxy, max single-feature |AUC| 0.622; loaded into Docker PostgreSQL 17 (12.35 s load, 30.3 MB activity table).
+- 24-month calibration check: 800 accounts, 1.45M activity events, rolling 60-day churn prevalence **4.54%** vs 4.5% target; full-scale projection ≈ 27.1M activity events, ~4.77M active account-days.
+- Details in `docs/PHASE3_PROTOTYPE_REPORT.md`.
 
-**Acceptance:** sample generation is repeatable and validation passes.
+**Acceptance:** same seed + config gives identical content hash; lifecycle invariants pass; volume/timing measured and projected; churn is learnable but not deterministic per single feature. *(Verified against Docker PostgreSQL 17.12: 145 tests pass; Ruff and mypy clean.)*
 
 ## Phase 4 — Full synthetic dataset
-- Scale to 15,000 accounts and 24 months.
-- Tune event volume.
-- Load PostgreSQL in batches.
-- Generate quality reports.
+- Scale to 15,000 accounts and 24 months using the calibrated `config/generation.yaml`.
+- Stream/chunk generation by account batch to avoid holding ~27M events in memory; write staging files or batches.
+- Replace/complement row-wise `executemany` with PostgreSQL `COPY` for `activity_events` (and other large tables); measure load time and disk.
+- Decide `activity_events` monthly range partitioning from measured volume/performance; add Alembic migration if justified.
+- Record `meta.dataset_versions` for the full build (or link it in Phase 5).
+- Generate full quality report: counts, distributions, churn prevalence by month/plan/size/cycle, reactivations, dunning/involuntary churn, data-quality checks.
+- Confirm runtime and storage fit local machine (prototype load was ~12 s for 227k events via executemany; COPY should reduce the 27M-event load substantially).
 
-**Acceptance:** counts, distributions, referential integrity, and business rules are documented.
+**Acceptance:** full 15,000-account / 24-month dataset is reproducible from seed, loaded via batched/COPY transactions, row counts and churn statistics documented, referential integrity and business rules pass, no generated data committed, and load/runtime/disk measurements are recorded.
 
 ## Phase 5 — Snapshots and labels
 - Monthly snapshots.

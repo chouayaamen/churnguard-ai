@@ -83,6 +83,29 @@ def test_monthly_recurring_revenue_rounds_half_up(
     assert price.monthly_recurring_revenue == Decimal(expected)
 
 
+def test_price_lookup_resolves_effective_dated_prices(project_root: Path) -> None:
+    catalog = load_catalog_config(project_root / "config" / "catalog.yaml")
+
+    price = catalog.price_for("starter", "monthly", date(2023, 6, 15))
+    assert price.amount == Decimal("49.00")
+    assert price.monthly_recurring_revenue == Decimal("49.00")
+    assert catalog.price_ref_for("starter", "monthly", date(2023, 6, 15)) == (
+        "starter",
+        "monthly",
+        date(2020, 1, 1),
+    )
+    assert catalog.plan_for("enterprise").max_users is None
+
+    with pytest.raises(KeyError, match="No monthly price"):
+        catalog.price_for("starter", "monthly", date(2019, 12, 31))
+    with pytest.raises(KeyError, match="Unknown plan_code"):
+        catalog.plan_for("custom")
+
+    assert catalog.find_price_by_ref("starter", "monthly", date(2020, 1, 1)) is not None
+    assert catalog.find_price_by_ref("starter", "monthly", date(2021, 1, 1)) is None
+    assert catalog.find_price_by_ref("unknown", "monthly", date(2020, 1, 1)) is None
+
+
 def test_missing_catalog_file_raises_clear_error(tmp_path: Path) -> None:
     with pytest.raises(CatalogConfigError, match="Cannot read catalog config"):
         load_catalog_config(tmp_path / "missing.yaml")

@@ -3,7 +3,7 @@
 **Project type:** Professional portfolio project  
 **Fictional SaaS company:** InsightFlow (B2B SaaS Business Intelligence platform)  
 **Domain:** Account-level churn prediction for B2B SaaS  
-**Status:** Phase 2 (PostgreSQL schema, migrations, seed, health check) complete. Phase 3 (synthetic generation prototype) is next.
+**Status:** Phase 3 (synthetic generation prototype, validation, PostgreSQL loader, measurement report) complete. Phase 4 (full 15,000-account dataset) is next.
 
 ChurnGuard AI is a reproducible churn prediction and retention intelligence system for the fictional B2B SaaS company **InsightFlow**. It generates a longitudinal synthetic dataset, stores operational data in PostgreSQL, builds monthly account snapshots and 60-day future churn labels, trains and evaluates temporal churn models, explains predictions, and exposes results through an API and dashboard.
 
@@ -25,12 +25,13 @@ All Phase 0 design decisions (D1–D12) were approved on 2026-12-16 and are reco
 - Subscription history modelled as `subscriptions` + contiguous effective-dated `subscription_periods`; effective-dated `plan_prices`; one invoice per period with a `payment_attempts` history.
 - Derived, rebuildable analytics tables stamped with `dataset_version_id`.
 - Chronological model evaluation with a gap of at least 60 days between splits.
+- Dynamic latent behavior profiles + probabilistic churn hazard (no deterministic rule); calibrated in the Phase 3 prototype.
 
-See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) for the approved Schema v1 and [docs/ROADMAP.md](docs/ROADMAP.md) for the phased plan.
+See [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) for Schema v1, [docs/PHASE3_PROTOTYPE_REPORT.md](docs/PHASE3_PROTOTYPE_REPORT.md) for the generator model and measured prototype results, and [docs/ROADMAP.md](docs/ROADMAP.md) for the phased plan.
 
 ## Quickstart (Windows PowerShell)
 
-Prerequisites: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+Prerequisites: Python 3.12+ and [uv](https://docs.astral.sh/uv/). Docker Desktop is optional (for the local PostgreSQL container).
 
 ```powershell
 # 1. Install runtime and development dependencies into .venv
@@ -84,24 +85,33 @@ uv run alembic current               # show current revision (head: 0001_schema_
 
 Other useful commands: `uv run alembic downgrade base` removes the ChurnGuard schemas, and `uv run alembic upgrade head` recreates them.
 
-### Run PostgreSQL integration tests
-
-Integration tests require `TEST_DATABASE_URL` pointing at a **disposable** database whose name ends with `_test`. The suite refuses to run against any other database because it drops and recreates the ChurnGuard schemas.
+## Synthetic data generation
 
 ```powershell
-$env:TEST_DATABASE_URL = "postgresql+psycopg://churnguard_user:change_me_locally@localhost:5432/churnguard_test"
-uv run pytest
+# Fast prototype: 500 accounts, 6 months. Generates, validates, measures, writes a report,
+# and loads into PostgreSQL (replaces previously generated core/analytics rows atomically;
+# plans/prices and provenance are preserved). Requires migrations + seed first.
+uv run churnguard-generate --config config/generation.prototype.yaml --report reports/phase3_prototype_report.json
+
+# Same generation without touching the database
+uv run churnguard-generate --config config/generation.prototype.yaml --no-load
+
+# 24-month calibration check (800 accounts, in memory only): 60-day churn prevalence + volume
+uv run churnguard-generate --config config/generation.calibration.yaml --no-load --report reports/calibration_report.json
+
+# Full-scale configuration (15,000 accounts, 24 months). NOT run yet — reserved for Phase 4.
+uv run churnguard-generate --config config/generation.yaml
 ```
 
-The integration suite verifies the schema shape, indexes, exclusion constraints, all key `CHECK`/`UNIQUE`/foreign-key rules, a full upgrade → downgrade → upgrade cycle on a temporary database, seed idempotency, and the health-check CLI.
-
-> Note: `TEST_DATABASE_URL` uses the same password placeholder as `.env.example`; replace it with your local password.
+The generator uses a deterministic seed and configuration hash; the same inputs produce the same row content hash. It writes `meta.generation_runs` metadata (seed, config hash, generator version, row counts, config snapshot) on each load. See [docs/PHASE3_PROTOTYPE_REPORT.md](docs/PHASE3_PROTOTYPE_REPORT.md) for the model, measured timings, prevalence, overlap checks, and volume projections.
 
 ## Configuration
 
 | Source | Purpose |
 |---|---|
-| `config/generation.yaml` | Validated synthetic-data generation settings (seed, 15,000 accounts, 24-month window, approved label policy, business mix). Values left as `null` are calibrated in the Phase 3 prototype. |
+| `config/generation.yaml` | Full-run generation config: population, business mix, dynamic profile parameters/transitions, churn hazard, payments/dunning, reactivations, plan changes, label policy (15,000 accounts, 24 months). |
+| `config/generation.prototype.yaml` | Inherits `generation.yaml` via `base:` and overrides to 500 accounts / 6 months. |
+| `config/generation.calibration.yaml` | Inherits `generation.yaml` and overrides to 800 accounts / 24 months for the prevalence/volume calibration check. |
 | `config/generation.example.yaml` | Reference copy kept in sync with `config/generation.yaml`. |
 | `config/catalog.yaml` | InsightFlow plan catalog and baseline price book seeded into `core.plans` and `core.plan_prices`. |
 | `.env` (git-ignored) | Local secrets. Copy from `.env.example`. `DATABASE_URL` wins; otherwise the URL is built from `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`. Optional: `LOG_LEVEL`, `LOG_JSON`. |
@@ -109,8 +119,22 @@ The integration suite verifies the schema shape, indexes, exclusion constraints,
 Configuration rules:
 
 - Unknown YAML keys are rejected so typos fail loudly.
+- A config can declare `base: <file>.yaml` to inherit and override another config relative to its own folder.
 - Logging uses the standard library only: JSON lines to stderr by default (`LOG_JSON=true`), human-readable text when `false`.
-- Never commit `.env`, credentials, or generated data.
+- Never commit `.env`, credentials, or generated data/reports (`reports/` and `data/` are git-ignored).
+
+## Run PostgreSQL integration tests
+
+Integration tests require `TEST_DATABASE_URL` pointing at a **disposable** database whose name ends with `_test`. The suite refuses to run against any other database because it drops and recreates the ChurnGuard schemas.
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+psycopg://churnguard_user:change_me_locally@localhost:5433/churnguard_test"
+uv run pytest
+```
+
+The integration suite verifies the schema shape, indexes, exclusion constraints, key `CHECK`/`UNIQUE`/foreign-key rules, a full upgrade → downgrade → upgrade cycle on a temporary database, seed idempotency, health-check CLI, dataset loader atomicity/idempotency/sequence syncing, and the generation CLI end-to-end.
+
+> Note: replace the placeholder password with your local password. On this machine the Docker container uses port 5433 because local PostgreSQL 18 uses 5432.
 
 ## Project structure
 
@@ -126,8 +150,11 @@ Configuration rules:
 ├── config/
 │   ├── catalog.yaml
 │   ├── generation.yaml
+│   ├── generation.prototype.yaml
+│   ├── generation.calibration.yaml
 │   └── generation.example.yaml
 ├── data/                  # git-ignored outputs (raw, external, synthetic, processed)
+├── reports/               # git-ignored generated JSON reports
 ├── database/
 │   └── migrations/
 │       ├── env.py
@@ -139,28 +166,25 @@ Configuration rules:
 │   └── churnguard/
 │       ├── __init__.py
 │       ├── logging.py
-│       ├── config/
-│       │   ├── models.py      # Pydantic models for generation YAML
-│       │   ├── loader.py      # YAML loading with actionable errors
-│       │   └── settings.py    # Environment/.env settings and database URL
-│       └── db/
-│           ├── engine.py      # SQLAlchemy engine factory
-│           ├── health.py      # churnguard-db-health CLI
-│           ├── catalog.py     # catalog/price models and MRR formula
-│           └── seed.py        # churnguard-db-seed CLI (idempotent upserts)
+│       ├── config/        # settings, generation YAML models/loader
+│       ├── db/            # engine, health CLI, catalog/price models, seed CLI
+│       ├── generation/    # records, generator, metrics, pipeline, CLI
+│       ├── validation/    # business-rule and temporal dataset validator
+│       └── ingestion/     # transactional batch PostgreSQL loader
 └── tests/
     ├── conftest.py
-    ├── unit/                  # config, settings, logging, catalog
-    └── integration/           # PostgreSQL schema, constraints, migrations, seed
+    ├── unit/              # config, settings, logging, catalog, generator, metrics, validation
+    └── integration/       # schema/constraints, migrations, seed, loader + CLI
 ```
 
-Planned additions by phase: `src/churnguard/generation/`, `validation/`, `ingestion/`, `snapshots/`, `labeling/`, `features/`, `modeling/`, `explainability/`, `api/`, `dashboard/`.
+Planned additions by phase: `src/churnguard/snapshots/`, `labeling/`, `features/`, `modeling/`, `explainability/`, `api/`, `dashboard/`.
 
 ## Documentation
 
 - [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) — business context, target definition, deliverables.
 - [docs/DECISIONS_AND_OPEN_QUESTIONS.md](docs/DECISIONS_AND_OPEN_QUESTIONS.md) — approved decisions D1–D12 and deferred items.
 - [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) — approved PostgreSQL Schema v1, lifecycle rules, ERD, volume estimates.
+- [docs/PHASE3_PROTOTYPE_REPORT.md](docs/PHASE3_PROTOTYPE_REPORT.md) — generator model, measured prototype results, calibration, projections, limitations.
 - [docs/DATA_PIPELINE.md](docs/DATA_PIPELINE.md) — generation, validation, snapshots, labels, features, splits.
 - [docs/ML_SPEC.md](docs/ML_SPEC.md) — problem framing, evaluation, explainability.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — layers, stack, repository layout.
@@ -174,5 +198,6 @@ Planned additions by phase: `src/churnguard/generation/`, `validation/`, `ingest
 | 0 — Specification and design review | Complete — schema, lifecycle, and decisions D1–D12 approved |
 | 1 — Repository foundation | Complete — package, config, logging, tests, docs |
 | 2 — PostgreSQL schema and migrations | Complete — migration `0001_schema_v1`, seed catalog, health check, Docker Compose, integration tests |
-| 3 — Synthetic generation prototype | Next — 100–500 accounts, dynamic latent profiles, probabilistic churn, measured volume estimates |
-| 4–10 — Full dataset, snapshots/labels, features, modeling, explainability, API/dashboard, polish | Planned |
+| 3 — Synthetic generation prototype | Complete — dynamic behavior/churn simulator, 15 validation corruption checks, measurement report, transactional loader, CLI; 500-account prototype loaded and 24-month calibration checked |
+| 4 — Full synthetic dataset (15,000 accounts, 24 months) | Next — batched/streaming generation, PostgreSQL COPY optimization, full quality report |
+| 5–10 — Snapshots/labels, features, modeling, explainability, API/dashboard, polish | Planned |

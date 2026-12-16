@@ -19,13 +19,14 @@ Approved defaults are stored in `config/generation.yaml` and validated by the Ph
 - approved company-size mix, plans (Starter, Professional, Enterprise), billing cycles (monthly, annual);
 - approved label interval `(snapshot_date, snapshot_date + 60 days]` and right-censoring policy (decision D5).
 
-Still to be calibrated during the Phase 3 prototype and then written into the same YAML:
-- event rates and event-type mix;
-- behavior-profile transition parameters and seasonality;
-- support and payment behavior parameters;
-- churn prevalence / hazard parameters and price points.
+Calibrated in the Phase 3 prototype and now stored in `config/generation.yaml`:
+- baseline event rate and per-profile event-type mix (8 activity types);
+- seven behavior profiles, transition matrix, AR(1) engagement noise/trends, weekday/month seasonality;
+- support-ticket rates/categories/priorities and resolution timing;
+- churn hazard intercept/coefficients, notice windows, cancellation revocation probability;
+- payment failure/retry/dunning parameters, reactivation probability/gap, plan-change probabilities.
 
-Store configuration in version-controlled YAML, excluding secrets.
+`config/generation.prototype.yaml` (500 accounts, 6 months) and `config/generation.calibration.yaml` (800 accounts, 24 months) inherit the same config via `base: generation.yaml`. See `docs/PHASE3_PROTOTYPE_REPORT.md` for measured values. Store configuration in version-controlled YAML, excluding secrets.
 
 ### Stage 1 — Generate account master data
 Use Faker for plausible fictional company attributes and NumPy for controlled categorical/numerical distributions. Use stable synthetic IDs.

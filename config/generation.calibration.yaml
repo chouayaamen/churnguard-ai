@@ -1,0 +1,8 @@
+# Prevalence/volume calibration check: 800 accounts over the full 24-month window.
+# Uses the full-run configuration (same seed, window, and model parameters) but
+# a smaller account count so the 60-day churn prevalence can be measured without
+# generating the full 15,000-account Phase 4 dataset.
+base: generation.yaml
+
+seed: 42
+account_count: 800

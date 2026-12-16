@@ -1,0 +1,11 @@
+# Phase 3 prototype configuration: 500 accounts over 6 months.
+# Inherits every model/business parameter from config/generation.yaml and only
+# overrides the population size and observation window. Used for the small
+# PostgreSQL load, validation, and volume/timing report.
+base: generation.yaml
+
+seed: 42
+account_count: 500
+history_months: 6
+observation_start_date: 2023-01-01
+observation_end_date: 2023-06-30

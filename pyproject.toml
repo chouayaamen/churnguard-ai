@@ -30,6 +30,7 @@ dev = [
 [project.scripts]
 churnguard-db-health = "churnguard.db.health:main"
 churnguard-db-seed = "churnguard.db.seed:main"
+churnguard-generate = "churnguard.generation.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/churnguard"]

@@ -50,7 +50,9 @@ Avoid adding infrastructure merely to make the stack look impressive. Every depe
 ├── .env.example
 ├── config/
 │   ├── catalog.yaml          # Plan catalog + baseline price book (seed data)
-│   ├── generation.yaml
+│   ├── generation.yaml       # Full-run calibrated generation config
+│   ├── generation.prototype.yaml
+│   ├── generation.calibration.yaml
 │   └── generation.example.yaml
 ├── database/
 │   └── migrations/
@@ -68,9 +70,9 @@ Avoid adding infrastructure merely to make the stack look impressive. Every depe
 │       ├── logging.py
 │       ├── config/           # settings, models, YAML loader (Phase 1)
 │       ├── db/               # engine, health check, catalog models, seed (Phase 2)
-│       ├── generation/       # Phase 3-4
-│       ├── validation/       # Phase 3-5
-│       ├── ingestion/        # Phase 3-4
+│       ├── generation/       # records, simulator, metrics, pipeline, CLI (Phase 3)
+│       ├── validation/       # dataset business-rule/temporal validator (Phase 3)
+│       ├── ingestion/        # transactional PostgreSQL loader (Phase 3)
 │       ├── snapshots/        # Phase 5
 │       ├── labeling/         # Phase 5
 │       ├── features/         # Phase 6

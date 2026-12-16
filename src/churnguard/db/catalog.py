@@ -113,6 +113,49 @@ class CatalogConfig(BaseModel):
             raise ValueError(f"duplicate plan_code values: {duplicates}")
         return value
 
+    def plan_for(self, plan_code: str) -> CatalogPlan:
+        """Return the catalog plan with the given code."""
+        for plan in self.plans:
+            if plan.plan_code == plan_code:
+                return plan
+        raise KeyError(f"Unknown plan_code {plan_code!r}")
+
+    def price_for(self, plan_code: str, billing_cycle: BillingCycle, on_date: date) -> CatalogPrice:
+        """Return the price effective for ``plan_code`` and cycle on ``on_date``."""
+        plan = self.plan_for(plan_code)
+        candidates = [
+            price
+            for price in plan.prices
+            if price.billing_cycle == billing_cycle
+            and price.effective_from <= on_date
+            and (price.effective_to is None or on_date < price.effective_to)
+        ]
+        if not candidates:
+            raise KeyError(
+                f"No {billing_cycle} price for plan {plan_code!r} effective on {on_date}"
+            )
+        return max(candidates, key=lambda price: price.effective_from)
+
+    def price_ref_for(
+        self, plan_code: str, billing_cycle: BillingCycle, on_date: date
+    ) -> tuple[str, str, date]:
+        """Return the stable price reference ``(plan_code, cycle, effective_from)``."""
+        price = self.price_for(plan_code, billing_cycle, on_date)
+        return (plan_code, billing_cycle, price.effective_from)
+
+    def find_price_by_ref(
+        self, plan_code: str, billing_cycle: str, effective_from: date
+    ) -> CatalogPrice | None:
+        """Return the exact catalog price matching a reference, or None."""
+        try:
+            plan = self.plan_for(plan_code)
+        except KeyError:
+            return None
+        for price in plan.prices:
+            if price.billing_cycle == billing_cycle and price.effective_from == effective_from:
+                return price
+        return None
+
 
 def load_catalog_config(path: str | Path = Path("config/catalog.yaml")) -> CatalogConfig:
     """Load and validate the plan catalog YAML file.

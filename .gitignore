@@ -18,5 +18,6 @@ data/processed/*
 !data/**/.gitkeep
 mlruns/
 models/
+reports/
 *.log
 .DS_Store
