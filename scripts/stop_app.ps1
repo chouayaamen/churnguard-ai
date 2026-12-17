@@ -1,4 +1,4 @@
-# Stops ChurnGuard AI local servers (FastAPI on 8000, React/Vite on 5173, legacy Streamlit on 8501).
+# Stops Averta local servers (FastAPI on 8000, React/Vite on 5173, legacy Streamlit on 8501).
 # Usage: .\scripts\stop_app.ps1
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -18,4 +18,4 @@ foreach ($port in 8000, 5173, 8501) {
     }
 }
 
-Write-Host "ChurnGuard AI local servers stopped."
+Write-Host "Averta local servers stopped."

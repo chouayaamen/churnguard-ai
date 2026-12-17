@@ -262,7 +262,7 @@ export default function AccountsExplorer() {
               type="button"
               disabled={!items.length}
               onClick={() =>
-                downloadCsv(`churnguard_accounts_${data?.snapshot_date ?? "latest"}.csv`, exportRows(items))
+                downloadCsv(`averta_accounts_${data?.snapshot_date ?? "latest"}.csv`, exportRows(items))
               }
               className="inline-flex items-center gap-1.5 rounded-xl bg-ink-950 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-ink-900 disabled:cursor-not-allowed disabled:opacity-45"
               title="Download the accounts currently shown in this table as CSV"

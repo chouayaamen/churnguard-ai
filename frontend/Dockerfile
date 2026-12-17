@@ -1,4 +1,4 @@
-# ChurnGuard AI React frontend (Vite production build served by nginx).
+# Averta React frontend (Vite production build served by nginx).
 FROM node:24-alpine AS build
 
 WORKDIR /app

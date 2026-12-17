@@ -6,7 +6,7 @@
 
 | Area | Decision |
 |---|---|
-| Project | ChurnGuard AI |
+| Project | Averta |
 | Fictional company | InsightFlow |
 | Domain | B2B SaaS / Business Intelligence |
 | Customer population | Startups, small, medium, large businesses |
@@ -159,3 +159,4 @@ A reactivation inside the window does not change a positive label. Censored rows
 | D23 | Cohort analysis definition | Quarterly cohorts are approximated by each account's first observed monthly snapshot (panel entry), not contractual signing date. Cells show observed 60-day churn among positive/negative labels (censored excluded); cells with fewer than 25 observed accounts are suppressed, and unobservable cells are blank rather than zero. |
 | D24 | Drift monitoring | Use Population Stability Index (PSI) comparing train-window and test-window distributions on saved scored history, with conventional 0.10/0.25 reference thresholds, plus score-drift and monthly mean-risk vs observed-churn series. Explicitly an offline diagnostic, not a live production alarm; `tenure_days` drift is expected as the synthetic panel matures. |
 | D25 | Engineering and UX polish | Lazy-load frontend routes, accept URL query parameters for Accounts Explorer filters, make segment table rows clickable drill-downs, add a Retention & Cohorts page, and add an MIT `LICENSE`. |
+| D26 | App rename and logo | Product/display name changed from ChurnGuard AI to **Averta** across the UI, API title, scripts, README, docs, and reports. New custom brand mark: stylized "A" with a signal-pulse crossbar on a teal-to-navy tile (`frontend/src/components/Logo.tsx`), reused as the favicon (`frontend/public/favicon.svg`). Internal identifiers (Python package `churnguard`, CLI `churnguard-*`, `CHURN_GUARD_*` env vars, Docker container names, repository URL) are intentionally unchanged. |

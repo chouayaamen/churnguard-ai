@@ -2,7 +2,7 @@ param(
     [switch]$NoBrowser
 )
 
-# Starts the ChurnGuard AI API (FastAPI) and React frontend (Vite) locally and keeps
+# Starts the Averta API (FastAPI) and React frontend (Vite) locally and keeps
 # them running until you press Ctrl+C (or stop this PowerShell process).
 # Usage:  .\scripts\start_app.ps1
 # Logs:   %LOCALAPPDATA%\Temp\opencode\churnguard_*.log
@@ -74,7 +74,7 @@ try {
     }
 
     Write-Host ""
-    Write-Host "ChurnGuard AI is running:" -ForegroundColor Green
+    Write-Host "Averta is running:" -ForegroundColor Green
     Write-Host "  App:      http://localhost:5173"
     Write-Host "  API docs: http://127.0.0.1:8000/docs"
     Write-Host ""

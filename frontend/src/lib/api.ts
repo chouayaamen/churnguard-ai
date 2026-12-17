@@ -34,7 +34,7 @@ export async function apiGet<T>(
     response = await fetch(url.toString(), { headers: { Accept: "application/json" } });
   } catch (error) {
     throw new ApiError(
-      `Cannot reach the ChurnGuard API at ${API_BASE}. Is the FastAPI server running? (${String(error)})`,
+      `Cannot reach the Averta API at ${API_BASE}. Is the FastAPI server running? (${String(error)})`,
       0,
     );
   }

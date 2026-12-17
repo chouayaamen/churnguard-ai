@@ -1,4 +1,4 @@
-# ChurnGuard AI - synthetic data generation configuration.
+# Averta - synthetic data generation configuration.
 # Approved design decisions are recorded in docs/DECISIONS_AND_OPEN_QUESTIONS.md.
 # Model parameters below are the Phase 3 prototype calibration (see
 # docs/PHASE3_PROTOTYPE_REPORT.md). The short prototype config in

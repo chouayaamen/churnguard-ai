@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "churnguard"
 version = "0.1.0"
-description = "ChurnGuard AI - account-level churn prediction for the fictional B2B SaaS company InsightFlow"
+description = "Averta - account-level churn prediction for the fictional B2B SaaS company InsightFlow"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

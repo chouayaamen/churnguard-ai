@@ -1,1 +1,1 @@
-"""Streamlit dashboard for ChurnGuard AI."""
+"""Streamlit dashboard for Averta."""

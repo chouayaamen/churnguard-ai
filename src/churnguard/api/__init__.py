@@ -1,1 +1,1 @@
-"""FastAPI serving layer for ChurnGuard AI."""
+"""FastAPI serving layer for Averta."""

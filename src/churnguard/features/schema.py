@@ -1,4 +1,4 @@
-"""Model feature list and chronological split policy for ChurnGuard AI."""
+"""Model feature list and chronological split policy for Averta."""
 
 from __future__ import annotations
 

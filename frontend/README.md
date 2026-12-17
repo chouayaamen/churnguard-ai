@@ -1,4 +1,4 @@
-# ChurnGuard AI — React Frontend
+# Averta — React Frontend
 
 Premium fintech analytics UI for InsightFlow: **Revenue Command Center**, **Accounts / Account 360**, and **Model Lab**.
 

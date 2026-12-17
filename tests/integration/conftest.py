@@ -39,7 +39,7 @@ def test_database_url() -> str:
 
 @pytest.fixture(scope="session")
 def migrated_engine(test_database_url: str) -> Iterator[Engine]:
-    """Drop ChurnGuard schemas in the test database, then migrate to head."""
+    """Drop Averta schemas in the test database, then migrate to head."""
     engine = create_engine(test_database_url, pool_pre_ping=True)
     with engine.begin() as connection:
         connection.execute(text("DROP SCHEMA IF EXISTS analytics CASCADE"))

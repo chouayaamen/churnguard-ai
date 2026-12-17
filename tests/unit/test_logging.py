@@ -13,7 +13,7 @@ from churnguard.logging import JsonFormatter, configure_logging
 
 @pytest.fixture
 def restore_logging() -> Iterator[None]:
-    """Remove ChurnGuard handlers and restore the root level after a test."""
+    """Remove Averta handlers and restore the root level after a test."""
     root = logging.getLogger()
     original_level = root.level
     yield

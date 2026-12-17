@@ -1,12 +1,12 @@
-# LinkedIn / Portfolio Summary — ChurnGuard AI
+# LinkedIn / Portfolio Summary — Averta
 
 ## One-line pitch
 
-**ChurnGuard AI** is an end-to-end, reproducible B2B SaaS churn intelligence system (all synthetic data) covering synthetic data generation, PostgreSQL analytics, temporal ML evaluation, SHAP explainability, FastAPI serving, and a custom React retention intelligence dashboard.
+**Averta** is an end-to-end, reproducible B2B SaaS churn intelligence system (all synthetic data) covering synthetic data generation, PostgreSQL analytics, temporal ML evaluation, SHAP explainability, FastAPI serving, and a custom React retention intelligence dashboard.
 
 ## Short post draft
 
-> I built **ChurnGuard AI**, a portfolio project for a fictional B2B SaaS company (InsightFlow) that predicts which business accounts are likely to churn in the next 60 days — and explains why.
+> I built **Averta**, a portfolio project for a fictional B2B SaaS company (InsightFlow) that predicts which business accounts are likely to churn in the next 60 days — and explains why.
 >
 > What is inside:
 > - **Synthetic data that behaves like a business:** 15,000 accounts, 24 months, 27.9M activity events, dynamic latent behavior profiles, renewal-boundary churn hazard, invoices/payment retries/dunning, support tickets, and reactivations — clearly labelled as 100% synthetic.

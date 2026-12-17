@@ -1,4 +1,4 @@
-"""ChurnGuard AI package."""
+"""Averta package."""
 
 from __future__ import annotations
 

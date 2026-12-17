@@ -1,4 +1,4 @@
-"""Alembic migration environment for ChurnGuard AI.
+"""Alembic migration environment for Averta.
 
 The database URL is never stored in alembic.ini. It is resolved from
 application settings (environment variables or the local, git-ignored .env),

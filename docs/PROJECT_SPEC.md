@@ -1,10 +1,10 @@
-# ChurnGuard AI — Project Specification
+# Averta — Project Specification
 
 ## 1. Executive summary
 
-ChurnGuard AI is an intelligent customer churn prediction and retention intelligence platform for a fictional B2B SaaS company named **InsightFlow**. InsightFlow provides a Business Intelligence platform that allows business customers to connect data sources, build interactive dashboards, generate automated reports, monitor KPIs, collaborate with teams, and analyze business performance.
+Averta is an intelligent customer churn prediction and retention intelligence platform for a fictional B2B SaaS company named **InsightFlow**. InsightFlow provides a Business Intelligence platform that allows business customers to connect data sources, build interactive dashboards, generate automated reports, monitor KPIs, collaborate with teams, and analyze business performance.
 
-ChurnGuard AI aims to identify business accounts at risk of subscription cancellation, estimate their churn probability over a future 60-day horizon, explain the factors behind the risk, and help Customer Success teams prioritize retention actions.
+Averta aims to identify business accounts at risk of subscription cancellation, estimate their churn probability over a future 60-day horizon, explain the factors behind the risk, and help Customer Success teams prioritize retention actions.
 
 The project is intended as a substantial professional portfolio project demonstrating data engineering, machine learning, explainability, backend/API development, analytics, and software engineering.
 

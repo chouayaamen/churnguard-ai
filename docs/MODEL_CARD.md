@@ -1,10 +1,10 @@
-# Model Card — ChurnGuard AI 60-Day Account Churn Model
+# Model Card — Averta 60-Day Account Churn Model
 
 ## Model details
 
 | Field | Value |
 |---|---|
-| Model name | ChurnGuard AI 60-day account-level churn risk model |
+| Model name | Averta 60-day account-level churn risk model |
 | Fictional customer | InsightFlow (B2B SaaS Business Intelligence platform) |
 | Model type | `HistGradientBoostingClassifier` inside a scikit-learn preprocessing + classification pipeline |
 | Selected on | Validation PR-AUC among Dummy (prior), Logistic Regression, HistGradientBoosting candidates |

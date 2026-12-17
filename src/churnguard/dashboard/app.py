@@ -1,4 +1,4 @@
-"""Streamlit dashboard for ChurnGuard AI.
+"""Streamlit dashboard for Averta.
 
 Run the FastAPI service first, then start the dashboard:
     uv run uvicorn churnguard.api.main:app --port 8000
@@ -22,7 +22,7 @@ def api_url() -> str:
 
 
 def fetch_json(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Fetch JSON from the ChurnGuard API or raise a readable RuntimeError."""
+    """Fetch JSON from the Averta API or raise a readable RuntimeError."""
     try:
         response = httpx.get(f"{api_url()}{path}", params=params, timeout=10.0)
         response.raise_for_status()
@@ -34,7 +34,7 @@ def fetch_json(path: str, params: dict[str, Any] | None = None) -> dict[str, Any
         ) from exc
     except httpx.HTTPError as exc:
         raise RuntimeError(
-            f"Cannot reach the ChurnGuard API at {api_url()}. Start it with "
+            f"Cannot reach the Averta API at {api_url()}. Start it with "
             "`uv run uvicorn churnguard.api.main:app --port 8000`. Details: " + str(exc)
         ) from exc
 
@@ -86,8 +86,8 @@ def band_summary_frame(summary: dict[str, Any]) -> pd.DataFrame:
 
 
 def main() -> None:
-    st.set_page_config(page_title="ChurnGuard AI — InsightFlow", page_icon="🛡️", layout="wide")
-    st.title("ChurnGuard AI — Retention Intelligence")
+    st.set_page_config(page_title="Averta — InsightFlow", page_icon="📈", layout="wide")
+    st.title("Averta — Retention Intelligence")
     st.caption(
         "Decision support for the fictional B2B SaaS company InsightFlow. "
         "All accounts and behaviors are **synthetic**; risk scores are not causal claims."

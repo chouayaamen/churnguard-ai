@@ -1,6 +1,6 @@
 # Instructions for Coding Agents
 
-You are working on **ChurnGuard AI**, a professional portfolio project for B2B SaaS customer churn prediction. The user intends to develop it with an AI coding agent and later present it to recruiters and on LinkedIn.
+You are working on **Averta**, a professional portfolio project for B2B SaaS customer churn prediction. The user intends to develop it with an AI coding agent and later present it to recruiters and on LinkedIn.
 
 ## 1. Your role
 
@@ -19,7 +19,7 @@ Do not immediately generate all 15,000 accounts, millions of events, or ML model
 
 ## 3. Confirmed constraints
 
-- Project: ChurnGuard AI.
+- Project: Averta.
 - Fictional business: InsightFlow, a B2B SaaS Business Intelligence platform.
 - Account-level prediction, not user-level prediction.
 - Target horizon: churn within the next 60 days after a reference snapshot.

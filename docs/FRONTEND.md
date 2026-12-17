@@ -1,4 +1,4 @@
-# ChurnGuard AI — React Frontend (Frontend v2)
+# Averta — React Frontend (Frontend v2)
 
 **Status:** Implemented (2026-12-17). The primary user interface is now a custom **React + TypeScript + Vite + Tailwind CSS + Recharts** single-page application in `frontend/`. The earlier Streamlit dashboard remains in `src/churnguard/dashboard/` as a lightweight legacy view.
 
@@ -19,6 +19,7 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
 - Consistent UI primitives: KPI cards, risk pills, delta chips, stat tiles, tabs, select/range fields, skeleton shimmer loaders, actionable error states with retry.
 - Responsive layout: fixed sidebar on desktop, compact scrolling navigation + stacked cards on smaller screens.
 - Every screen carries a "Synthetic data" badge and non-causal framing where relevant.
+- Brand mark: custom **Averta** logo - a stylized "A" with a signal-pulse crossbar on a teal-to-navy rounded tile (`frontend/src/components/Logo.tsx`), also used as the browser favicon (`frontend/public/favicon.svg`).
 
 ## Routes and features
 
@@ -98,7 +99,7 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
 .\scripts\start_app.ps1
 ```
 
-Double-click `scripts\start_app.bat` works too. The script starts the FastAPI backend and Vite frontend, waits for both health checks, opens http://localhost:5173, and prints log locations. Keep the window open; press **Ctrl+C** to stop both servers, or run `.\scripts\stop_app.ps1` (or double-click `scripts\stop_app.bat`) from another terminal. The UI retries transient network errors automatically and refetches on window focus; if the API was stopped and restarted, click Retry on any card that was showing “Cannot reach the ChurnGuard API”.
+Double-click `scripts\start_app.bat` works too. The script starts the FastAPI backend and Vite frontend, waits for both health checks, opens http://localhost:5173, and prints log locations. Keep the window open; press **Ctrl+C** to stop both servers, or run `.\scripts\stop_app.ps1` (or double-click `scripts\stop_app.bat`) from another terminal. The UI retries transient network errors automatically and refetches on window focus; if the API was stopped and restarted, click Retry on any card that was showing “Cannot reach the Averta API”.
 
 **Manual two-terminal start:**
 

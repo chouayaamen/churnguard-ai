@@ -43,7 +43,7 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_logging(level: LogLevel = "INFO", *, json_output: bool = True) -> None:
-    """Configure the root logger for ChurnGuard AI.
+    """Configure the root logger for Averta.
 
     Safe to call more than once: handlers installed by a previous call are
     replaced rather than duplicated, and handlers added by other tools (for

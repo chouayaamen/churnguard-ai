@@ -1,4 +1,4 @@
-"""Configuration loading and validation for ChurnGuard AI."""
+"""Configuration loading and validation for Averta."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-# Data Card — ChurnGuard AI Synthetic InsightFlow Dataset
+# Data Card — Averta Synthetic InsightFlow Dataset
 
 ## Dataset identity
 

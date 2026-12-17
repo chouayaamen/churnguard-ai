@@ -6,7 +6,6 @@ import {
   FlaskConical,
   LayoutDashboard,
   Layers,
-  ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -15,6 +14,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { apiGet, type HealthResponse } from "../lib/api";
 import { cn } from "../lib/format";
+import { AvertaLogo } from "./Logo";
 import { Badge, Skeleton } from "./ui";
 
 const NAV_ITEMS = [
@@ -73,11 +73,9 @@ export default function Layout() {
     <div className="min-h-screen">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface/95 lg:flex">
         <div className="flex items-center gap-3 px-5 pb-5 pt-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-ink-950 text-white shadow-md shadow-teal-900/20">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          <AvertaLogo className="h-10 w-10 rounded-2xl" />
           <div className="leading-tight">
-            <p className="text-[15px] font-semibold tracking-tight text-ink-950">ChurnGuard AI</p>
+            <p className="text-[15px] font-semibold tracking-tight text-ink-950">Averta</p>
             <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-ink-400">
               InsightFlow Intelligence
             </p>
@@ -187,10 +185,8 @@ export default function Layout() {
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
             <div className="min-w-0">
               <div className="mb-1 flex items-center gap-2 lg:hidden">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-ink-950 text-white">
-                  <ShieldCheck className="h-4 w-4" />
-                </div>
-                <span className="text-sm font-semibold text-ink-950">ChurnGuard AI</span>
+                <AvertaLogo className="h-7 w-7 rounded-lg" />
+                <span className="text-sm font-semibold text-ink-950">Averta</span>
               </div>
               <h1 className="truncate text-xl font-semibold tracking-tight text-ink-950 sm:text-[22px]">
                 {page.title}
@@ -255,7 +251,7 @@ export default function Layout() {
 
         <footer className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center justify-between gap-2 px-4 pb-8 text-[11px] text-ink-400 sm:px-6 lg:px-8">
           <span>
-            ChurnGuard AI · InsightFlow · synthetic portfolio data · not causal estimates
+            Averta · InsightFlow · synthetic portfolio data · not causal estimates
           </span>
           <span className="font-mono">v0.1.0</span>
         </footer>

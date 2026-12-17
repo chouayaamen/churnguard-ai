@@ -1,4 +1,4 @@
-# ChurnGuard AI runtime image (API and dashboard).
+# Averta runtime image (API and dashboard).
 FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim
 
 WORKDIR /app

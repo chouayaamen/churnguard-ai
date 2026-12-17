@@ -1,6 +1,6 @@
 """Schema v1: meta, core, and analytics schemas.
 
-Implements the approved ChurnGuard AI database design (docs/DATABASE_DESIGN.md).
+Implements the approved Averta database design (docs/DATABASE_DESIGN.md).
 Written as explicit PostgreSQL DDL so exclusion constraints, partial unique
 indexes, INCLUDE indexes, and check constraints are exact and reviewable.
 
@@ -540,7 +540,7 @@ _DOWNGRADE_STATEMENTS: tuple[str, ...] = (
 
 
 def upgrade() -> None:
-    """Create the ChurnGuard AI Schema v1."""
+    """Create the Averta Schema v1."""
     for statement in _UPGRADE_STATEMENTS:
         op.execute(statement)
 

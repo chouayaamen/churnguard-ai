@@ -106,7 +106,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point for the database health check."""
     parser = argparse.ArgumentParser(
         prog="churnguard-db-health",
-        description="Check PostgreSQL connectivity and ChurnGuard AI schema migrations.",
+        description="Check PostgreSQL connectivity and Averta schema migrations.",
     )
     parser.add_argument("--json", action="store_true", help="Print the report as JSON.")
     args = parser.parse_args(argv)

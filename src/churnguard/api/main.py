@@ -1,4 +1,4 @@
-"""FastAPI application for ChurnGuard AI decision support."""
+"""FastAPI application for Averta decision support."""
 
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ def create_app(
         yield
 
     app = FastAPI(
-        title="ChurnGuard AI API",
+        title="Averta API",
         version=__version__,
         description=(
             "Account-level 60-day churn risk scoring, portfolio analytics, explanations, and "

@@ -1,4 +1,8 @@
-# ChurnGuard AI
+<img src="frontend/public/favicon.svg" width="56" height="56" align="right" alt="Averta logo" />
+
+# Averta
+
+**Formerly ChurnGuard AI.** The product name, UI, API title, and docs now use **Averta**; internal identifiers - the Python package (`churnguard`), CLI commands (`churnguard-*`), environment variables (`CHURN_GUARD_*`), Docker container names, and the GitHub repository URL - keep their original names.  
 
 **Project type:** Professional portfolio project  
 **Fictional SaaS company:** InsightFlow (B2B SaaS Business Intelligence platform)  
@@ -7,7 +11,7 @@
 
 > ⚠️ All company, user, and behavioral records are **synthetic** (generated with Python + Faker + NumPy). They are not real customers. Risk scores and explanations describe model associations, not causal effects; retention scenarios are explicitly hypothetical.
 
-## What ChurnGuard AI does
+## What Averta does
 
 1. Generates a longitudinal B2B SaaS dataset (15,000 accounts, 24 months, 27.9M activity events) with dynamic latent behavior profiles, probabilistic churn hazard, invoices/payment retries/dunning, support tickets, plan changes, and reactivations.
 2. Loads normalized operational data into PostgreSQL (schemas `meta`, `core`, `analytics`) with migrations, constraints, provenance, and dataset versions.
@@ -98,7 +102,7 @@ uv run churnguard-generate --config config/generation.calibration.yaml --no-load
 .\scripts\start_app.ps1
 ```
 
-Or double-click `scripts\start_app.bat`. It starts the FastAPI server on port 8000 and the Vite frontend on port 5173, waits until both respond, opens http://localhost:5173, and keeps running until you press **Ctrl+C** (or run `.\scripts\stop_app.ps1` / double-click `scripts\stop_app.bat`). Logs go to `%LOCALAPPDATA%\Temp\opencode\churnguard_*.log`. If a page ever shows “Cannot reach the ChurnGuard API”, the API server was stopped — re-run the start script and click Retry; the UI also retries transient network errors automatically and refetches on window focus.
+Or double-click `scripts\start_app.bat`. It starts the FastAPI server on port 8000 and the Vite frontend on port 5173, waits until both respond, opens http://localhost:5173, and keeps running until you press **Ctrl+C** (or run `.\scripts\stop_app.ps1` / double-click `scripts\stop_app.bat`). Logs go to `%LOCALAPPDATA%\Temp\opencode\churnguard_*.log`. If a page ever shows “Cannot reach the Averta API”, the API server was stopped — re-run the start script and click Retry; the UI also retries transient network errors automatically and refetches on window focus.
 
 Manual two-terminal start:
 
@@ -227,4 +231,4 @@ No secrets, generated data, model artifacts, or reports are committed.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). ChurnGuard AI is a synthetic portfolio project; all company names, accounts, and behavioral records are fictional.
+MIT — see [LICENSE](LICENSE). Averta is a synthetic portfolio project; all company names, accounts, and behavioral records are fictional.

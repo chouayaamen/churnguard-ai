@@ -1,6 +1,6 @@
 # Initial Prompt for OpenCode / Claude Code / Codex
 
-You are joining an existing project specification for ChurnGuard AI. Read `AGENTS.md`, `README.md`, and every file under `docs/` before proposing code.
+You are joining an existing project specification for Averta. Read `AGENTS.md`, `README.md`, and every file under `docs/` before proposing code.
 
 I want you to act as a senior data engineer and ML engineer. Do not start coding immediately.
 

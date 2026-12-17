@@ -31,7 +31,7 @@ DATA_SOURCES: tuple[tuple[str, str, str], ...] = (
         "insightflow_synthetic_generator",
         "synthetic",
         "InsightFlow synthetic accounts, subscriptions, activity, billing, and support "
-        "records produced by the ChurnGuard generator. All rows are fictional.",
+        "records produced by the Averta generator. All rows are fictional.",
     ),
     (
         "plan_catalog_config",
