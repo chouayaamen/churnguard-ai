@@ -60,7 +60,17 @@ All phases 0–10 are implemented and verified against Docker PostgreSQL 17.12 (
 - Details: `docs/PHASE9_API_DASHBOARD.md`.
 
 ## Phase 10 — Tracking, packaging, and portfolio polish ✅ COMPLETE (MLflow optional, not enabled)
-- GitHub Actions CI workflow (`.github/workflows/ci.yml`) with lint/format/type checks + unit/PostgreSQL integration tests.
-- `Dockerfile`, full-stack `docker-compose.yml`, model card, data card, LinkedIn summary, architecture docs, phase reports, README.
+- GitHub Actions CI workflow (`.github/workflows/ci.yml`) with lint/format/type checks + unit/PostgreSQL integration tests + frontend build job.
+- `Dockerfile` files (API and React frontend), full-stack `docker-compose.yml` (`postgres`, `api`, `frontend`), model card, data card, LinkedIn summary, architecture docs, phase reports, README.
 - Reproducible artifact metadata/report JSON plus dataset fingerprint and seeds. MLflow tracking is documented as an optional enhancement and deliberately not installed to keep the dependency set lean.
 - Demo screenshots were not captured headlessly; API/dashboard smoke tests and server startup verified.
+
+## Phase 11 — React frontend v2 ✅ COMPLETE
+- Replaced the default Streamlit-first experience with a custom **Vite + React + TypeScript + Tailwind CSS v4 + Recharts + TanStack Query** SPA (`frontend/`) using a light premium fintech design (bundled Inter/JetBrains Mono, navy/teal/risk palette, responsive sidebar layout, skeleton/error states, synthetic-data badges).
+- **Revenue Command Center (`/`):** 5 KPI cards with prior-snapshot deltas, trend filters, 24-month stacked MRR-at-risk area chart, next-12-month renewal calendar, probability-bin × MRR-tier bubble matrix, segment risk charts/tables, Scenario Lab with 3×3 sensitivity grid and disclaimers.
+- **Accounts (`/accounts`):** search/filter/sort/paginated table with risk pills, transparent priority score, renewal urgency, 30-day risk delta, top driver badge, CSV export.
+- **Account 360 (`/accounts/:id`):** risk trend chart with decision threshold, engagement & billing trend chart/stat tiles, driver-contribution table/chart, plain-English summary, heuristic playbook, model context.
+- **Model Lab (`/model`):** Performance (candidate comparison, test metrics, confusion matrix, calibration, monthly stability, threshold policy, risk bands, top-5% lift), interactive Threshold Lab (cost/capacity sliders with live precision/recall/contact/cost curves and cutoff comparisons), Explainability (SHAP + permutation + local SHAP/occlusion + segmentation), Data & Pipeline (lineage, 24-month split timeline, row counts, features, EDA), Limitations.
+- **Backend extensions:** `churnguard-score` now writes full scored history (163,333 snapshots) and enriches the latest serving table with renewal date, priority score, 30-day risk delta, and top driver; new FastAPI endpoints for MRR-at-risk history, renewals, segments, risk-value matrix, account history, model reports/explain/dataset, and threshold analysis; CORS configured.
+- **Verification:** 165 backend tests pass (Ruff/mypy clean); frontend strict TypeScript typecheck + Vite production build pass; live API + Vite dev server smoke-tested (HTTP 200) with the real full dataset; `frontend-build` CI job added.
+- Details: `docs/FRONTEND.md`; frontend quickstart: `frontend/README.md`.

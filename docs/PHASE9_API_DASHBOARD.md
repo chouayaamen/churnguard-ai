@@ -2,6 +2,8 @@
 
 **Status:** Complete (2026-12-17). FastAPI serving API and Streamlit retention dashboard implemented and smoke-tested against the full-dataset artifacts.
 
+> **Update — Frontend v2:** The primary interface is now a custom React + Vite + TypeScript + Tailwind + Recharts SPA in `frontend/` (Revenue Command Center, Accounts / Account 360, Model Lab), backed by extended FastAPI endpoints (portfolio history, renewals, segments, risk-value matrix, account history, model reports, threshold analysis). See `docs/FRONTEND.md` for the complete description. The Streamlit dashboard described below remains available as a legacy optional view; Docker Compose now runs `postgres`, `api`, and `frontend`.
+
 ## Serving data
 
 - Command: `uv run churnguard-score --json` (0.33 s).

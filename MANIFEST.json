@@ -1,8 +1,9 @@
 {
   "project": "ChurnGuard AI",
   "bundle_type": "project-repository",
-  "status": "all_phases_implemented",
+  "status": "all_phases_and_react_frontend_v2_complete",
   "phase_0_approved_on": "2026-12-16",
+  "frontend": "React + Vite + TypeScript + Tailwind CSS v4 + Recharts + TanStack Query (frontend/)",
   "completed_phases": [
     "Phase 0 design review",
     "Phase 1 repository foundation",
@@ -13,8 +14,9 @@
     "Phase 6 EDA/export/splits",
     "Phase 7 modeling",
     "Phase 8 explainability/segmentation",
-    "Phase 9 API/dashboard",
-    "Phase 10 packaging/CI/docs (MLflow optional, not enabled)"
+    "Phase 9 API + legacy dashboard",
+    "Phase 10 packaging/CI/docs (MLflow optional, not enabled)",
+    "Phase 11 React frontend v2 (Revenue Command Center, Accounts/Account 360, Model Lab)"
   ],
   "contents": [
     ".env.example",
@@ -40,6 +42,7 @@
     "docs/DATA_PIPELINE.md",
     "docs/DATABASE_DESIGN.md",
     "docs/DECISIONS_AND_OPEN_QUESTIONS.md",
+    "docs/FRONTEND.md",
     "docs/GLOSSARY.md",
     "docs/LINKEDIN_SUMMARY.md",
     "docs/ML_SPEC.md",
@@ -53,6 +56,27 @@
     "docs/PHASE9_API_DASHBOARD.md",
     "docs/PROJECT_SPEC.md",
     "docs/ROADMAP.md",
+    "frontend/.env.example",
+    "frontend/Dockerfile",
+    "frontend/index.html",
+    "frontend/nginx.conf",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/README.md",
+    "frontend/src/App.tsx",
+    "frontend/src/components/charts.tsx",
+    "frontend/src/components/Layout.tsx",
+    "frontend/src/components/ui.tsx",
+    "frontend/src/index.css",
+    "frontend/src/lib/api.ts",
+    "frontend/src/lib/format.ts",
+    "frontend/src/main.tsx",
+    "frontend/src/pages/AccountDetail.tsx",
+    "frontend/src/pages/AccountsExplorer.tsx",
+    "frontend/src/pages/ModelLab.tsx",
+    "frontend/src/pages/RevenueCommandCenter.tsx",
+    "frontend/tsconfig.json",
+    "frontend/vite.config.ts",
     "MANIFEST.json",
     "pyproject.toml",
     "README.md",
@@ -125,18 +149,6 @@
     "tests/unit/test_validation.py",
     "uv.lock"
   ],
-  "confirmed_decisions": [
-    "PostgreSQL",
-    "Python + Faker + NumPy (+ pandas/pyarrow/scikit-learn/shap/FastAPI/Streamlit in later phases)",
-    "monthly snapshots + daily events",
-    "15000 accounts acquired across 24 months",
-    "60-day account-level churn prediction",
-    "effective churn = final subscription period end_date with no renewal",
-    "reactivation = new linked subscription",
-    "calendar month-end UTC snapshots; windows (t-N, t]; labels (t, t+60]",
-    "approved database schema v1 + migration 0002 feature set v2",
-    "chronological splits with >60-day embargo"
-  ],
   "full_dataset_results": {
     "dataset_version_label": "insightflow_20230101_20241231_seed42_d926f72a",
     "streaming_content_hash": "88f441d74b8d7e85...",
@@ -170,7 +182,8 @@
     "dataset_fingerprint": "c9cd6ff7db2db7c781220a224c2b381ee18cd560a8c38fb3543893aae17f1884",
     "scored_accounts_latest_snapshot": 12138,
     "high_risk_accounts": 2348,
-    "test_count": 164
+    "history_rows": 163333,
+    "backend_tests": 165
   },
   "optional_not_enabled": [
     "MLflow tracking",

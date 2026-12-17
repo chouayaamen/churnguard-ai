@@ -43,3 +43,21 @@ jobs:
         run: uv run --frozen mypy src tests
       - name: Tests (unit + PostgreSQL integration)
         run: uv run --frozen pytest
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Typecheck and build frontend
+        run: npm run build

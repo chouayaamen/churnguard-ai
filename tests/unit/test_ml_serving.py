@@ -173,7 +173,7 @@ def trained_pipeline(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]
     explain_outcome = run_explainability(
         dataset_dir=data_dir,
         artifact_dir=base / "models",
-        report_path=base / "reports" / "explain.json",
+        report_path=base / "reports" / "explainability_report.json",
         markdown_path=base / "reports" / "explain.md",
         sample_size=300,
         top_accounts=4,
@@ -183,7 +183,13 @@ def trained_pipeline(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]
         artifact_dir=base / "models",
         output_path=data_dir / "scored_accounts.parquet",
     )
-    app = create_app(data_dir / "scored_accounts.parquet", base / "models" / "model.joblib")
+    app = create_app(
+        data_dir / "scored_accounts.parquet",
+        base / "models" / "model.joblib",
+        dataset_dir=data_dir,
+        modeling_report_path=base / "reports" / "modeling_report.json",
+        explainability_report_path=base / "reports" / "explainability_report.json",
+    )
     return {
         "base": base,
         "data_dir": data_dir,
@@ -238,7 +244,9 @@ def test_explainability_and_scoring_outputs(trained_pipeline: dict[str, Any]) ->
     base: Path = trained_pipeline["base"]
     assert outcome.selected_model in {"logistic_regression", "hist_gradient_boosting"}
     assert 1 <= len(outcome.top_global_features) <= 15
-    report = json.loads((base / "reports" / "explain.json").read_text(encoding="utf-8"))
+    report = json.loads(
+        (base / "reports" / "explainability_report.json").read_text(encoding="utf-8")
+    )
     assert len(report["global_permutation_importance"]["features"]) == 24
     assert len(report["local_explanations"]) == 4
     for explanation in report["local_explanations"]:
@@ -344,6 +352,135 @@ def test_api_endpoints_with_scored_accounts(trained_pipeline: dict[str, Any]) ->
             ).status_code
             == 422
         )
+
+
+def test_extended_analytics_history_model_lab_and_threshold_endpoints(
+    trained_pipeline: dict[str, Any],
+) -> None:
+    app = trained_pipeline["app"]
+    data_dir: Path = trained_pipeline["data_dir"]
+    scored = pd.read_parquet(data_dir / "scored_history.parquet")
+    assert len(scored) == 2700
+    assert "churn_probability" in scored.columns
+
+    with TestClient(app) as client:
+        priority = client.get("/accounts", params={"sort": "priority_desc", "limit": 200}).json()
+        assert len(priority["items"]) == 200
+        scores = [item["priority_score"] for item in priority["items"]]
+        assert scores == sorted(scores, reverse=True)
+        top = priority["items"][0]
+        assert {"priority_score", "renewal_date", "top_driver", "top_driver_contribution"} <= set(
+            top
+        )
+        assert -1.0 <= top["top_driver_contribution"] <= 1.0
+        search_payload = client.get(
+            "/accounts", params={"search": str(top["account_id"]), "limit": 200}
+        ).json()
+        assert search_payload["total"] >= 1
+        assert any(item["account_id"] == top["account_id"] for item in search_payload["items"])
+        annual = client.get("/accounts", params={"billing_cycle": "annual", "limit": 200}).json()
+        assert all(item["billing_cycle"] == "annual" for item in annual["items"])
+        renewal_sorted = client.get(
+            "/accounts", params={"sort": "renewal_asc", "limit": 200}
+        ).json()["items"]
+        days = [item["days_to_renewal"] for item in renewal_sorted]
+        assert days == sorted(days)
+
+        history = client.get(f"/accounts/{top['account_id']}/history").json()
+        assert len(history["snapshots"]) == 1
+        assert history["snapshots"][0]["snapshot_date"] == "2024-10-31"
+        assert "churn_probability" in history["snapshots"][0]
+
+        explanation = client.get(f"/accounts/{top['account_id']}/explanation").json()
+        assert explanation["summary_sentences"]
+        assert "Predicted 60-day churn probability" in explanation["summary_sentences"][0]
+        assert explanation["playbook_suggestions"]
+        assert "not causal" in explanation["playbook_disclaimer"].lower()
+        assert {"title", "urgency", "rationale", "suggested_action"} <= set(
+            explanation["playbook_suggestions"][0]
+        )
+
+        summary = client.get("/analytics/summary").json()
+        mrr_history = client.get("/analytics/mrr-at-risk-history").json()
+        assert len(mrr_history["months"]) == 1
+        month = mrr_history["months"][0]
+        assert month["accounts"] == 2700
+        assert month["mrr"] == pytest.approx(summary["total_mrr"], abs=0.1)
+        assert month["high_mrr"] + month["medium_mrr"] + month["low_mrr"] == pytest.approx(
+            summary["total_mrr"], abs=0.1
+        )
+        assert month["observed_churn_rate"] is not None
+
+        renewals = client.get("/analytics/renewals").json()
+        assert len(renewals["months"]) == 12
+        assert renewals["months"][0]["month"] == "2024-11"
+        assert renewals["total_accounts"] == 2700
+        assert renewals["total_mrr"] == pytest.approx(summary["total_mrr"], abs=0.1)
+        assert (
+            client.get("/analytics/renewals", params={"plan": "starter"}).json()["total_accounts"]
+            <= 2700
+        )
+
+        segments = client.get("/analytics/segments").json()
+        assert set(segments["dimensions"]) == {"plan", "company_size", "billing_cycle", "industry"}
+        assert sum(row["accounts"] for row in segments["dimensions"]["plan"]) == 2700
+        assert all(row["observed_churn_rate"] is not None for row in segments["dimensions"]["plan"])
+
+        matrix = client.get("/analytics/risk-value-matrix").json()
+        assert sum(cell["accounts"] for cell in matrix["cells"]) == 2700
+        assert matrix["total_accounts"] == 2700
+        assert len(matrix["matrix"]) == len(matrix["probability_bins"]) == 5
+        assert all(len(row) == len(matrix["mrr_tiers"]) == 3 for row in matrix["matrix"])
+
+        report = client.get("/model/report").json()
+        assert report["selected_model"]["name"] == trained_pipeline["train"].model_name
+        explain = client.get("/model/explain").json()
+        assert "shap" in explain and "segmentation" in explain
+        dataset = client.get("/model/dataset").json()
+        assert dataset["manifest"]["version_label"] == "synthetic-unit-test"
+        assert dataset["documentation"]["github"].startswith("https://github.com/")
+
+        threshold = client.get(
+            "/model/threshold-analysis",
+            params={
+                "cost_false_negative": 2400,
+                "cost_false_positive": 150,
+                "capacity_fraction": 0.05,
+            },
+        ).json()
+        assert len(threshold["grid"]) > 5
+        assert 0 < threshold["optimal"]["threshold"] <= 1
+        assert threshold["optimal"]["validation"]["rows"] == 600
+        assert threshold["optimal"]["test"]["rows"] == 700
+        assert threshold["capacity"]["validation"]["predicted_positive_rate"] > 0
+        assert threshold["optimal"]["validation"]["confusion_matrix"].keys() == {
+            "true_negative",
+            "false_positive",
+            "false_negative",
+            "true_positive",
+        }
+        changed = client.get(
+            "/model/threshold-analysis",
+            params={
+                "cost_false_negative": 100,
+                "cost_false_positive": 1000,
+                "capacity_fraction": 0.10,
+            },
+        ).json()
+        assert changed["cost_false_negative"] == 100
+        assert changed["cost_false_positive"] == 1000
+        assert changed["capacity_fraction"] == 0.10
+        assert len(changed["grid"]) > 5
+        assert (
+            client.get("/model/threshold-analysis", params={"cost_false_negative": 0}).status_code
+            == 422
+        )
+
+        cors = client.options(
+            "/health",
+            headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"},
+        )
+        assert cors.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
 
 def test_dashboard_helper_functions() -> None:

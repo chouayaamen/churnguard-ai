@@ -9,12 +9,24 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 
 from churnguard import __version__
 from churnguard.api.service import RiskBand, RiskService, ServiceError, SortOption
 
 DEFAULT_SCORED_PATH = Path("data/processed/scored_accounts.parquet")
 DEFAULT_MODEL_PATH = Path("models/model.joblib")
+DEFAULT_DATASET_DIR = Path("data/processed")
+DEFAULT_MODELING_REPORT_PATH = Path("reports/modeling_report.json")
+DEFAULT_EXPLAIN_REPORT_PATH = Path("reports/explainability_report.json")
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:8501",
+    "http://127.0.0.1:8501",
+)
 
 
 def get_service(request: Request) -> RiskService:
@@ -27,7 +39,13 @@ ServiceDep = Annotated[RiskService, Depends(get_service)]
 
 
 def create_app(
-    scored_path: str | Path | None = None, model_path: str | Path | None = None
+    scored_path: str | Path | None = None,
+    model_path: str | Path | None = None,
+    *,
+    history_path: str | Path | None = None,
+    dataset_dir: str | Path | None = None,
+    modeling_report_path: str | Path | None = None,
+    explainability_report_path: str | Path | None = None,
 ) -> FastAPI:
     """Create the FastAPI app with configurable artifact paths."""
     resolved_scored = Path(
@@ -36,25 +54,61 @@ def create_app(
     resolved_model = Path(
         model_path or os.environ.get("CHURN_GUARD_MODEL_PATH", str(DEFAULT_MODEL_PATH))
     )
+    resolved_history = Path(history_path) if history_path is not None else None
+    resolved_dataset_dir = Path(
+        dataset_dir
+        or os.environ.get(
+            "CHURN_GUARD_DATASET_DIR", str(resolved_scored.parent or DEFAULT_DATASET_DIR)
+        )
+    )
+    resolved_modeling_report = Path(
+        modeling_report_path
+        or os.environ.get("CHURN_GUARD_MODELING_REPORT", str(DEFAULT_MODELING_REPORT_PATH))
+    )
+    resolved_explain_report = Path(
+        explainability_report_path
+        or os.environ.get("CHURN_GUARD_EXPLAINABILITY_REPORT", str(DEFAULT_EXPLAIN_REPORT_PATH))
+    )
+    origins = [
+        origin.strip()
+        for origin in os.environ.get(
+            "CHURN_GUARD_CORS_ORIGINS", ",".join(DEFAULT_CORS_ORIGINS)
+        ).split(",")
+        if origin.strip()
+    ]
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.service = RiskService(resolved_scored, resolved_model)
+        app.state.service = RiskService(
+            resolved_scored,
+            resolved_model,
+            history_path=resolved_history,
+            dataset_dir=resolved_dataset_dir,
+            modeling_report_path=resolved_modeling_report,
+            explainability_report_path=resolved_explain_report,
+        )
         yield
 
     app = FastAPI(
         title="ChurnGuard AI API",
         version=__version__,
         description=(
-            "Account-level 60-day churn risk scoring and explanation API for the fictional "
-            "B2B SaaS company InsightFlow. All data is synthetic."
+            "Account-level 60-day churn risk scoring, portfolio analytics, explanations, and "
+            "model transparency API for the fictional B2B SaaS company InsightFlow. All data is "
+            "synthetic."
         ),
         lifespan=lifespan,
     )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=False,
+        allow_methods=["GET", "OPTIONS"],
+        allow_headers=["*"],
+    )
 
-    def get_service(request: Request) -> RiskService:
-        service: RiskService = request.app.state.service
-        return service
+    def _service_error(exc: ServiceError) -> HTTPException:
+        return HTTPException(status_code=503, detail=str(exc))
 
     @app.get("/health", tags=["system"])
     def health(service: ServiceDep) -> dict[str, Any]:
@@ -65,19 +119,26 @@ def create_app(
             "model_name": service.bundle.metadata["model_name"],
             "scored_accounts": int(len(service.frame)),
             "snapshot_date": service.snapshot_date,
+            "history_rows": int(len(service.history)),
+            "history_snapshots": int(service.history["snapshot_date"].nunique()),
         }
 
     @app.get("/model/info", tags=["system"])
     def model_info(service: ServiceDep) -> dict[str, Any]:
         return service.model_info()
 
+    # ------------------------------------------------------------------
+    # Accounts
+    # ------------------------------------------------------------------
     @app.get("/accounts", tags=["accounts"])
     def list_accounts(
         service: ServiceDep,
         risk_band: Annotated[RiskBand | None, Query()] = None,
         plan: Annotated[str | None, Query()] = None,
         company_size: Annotated[str | None, Query()] = None,
+        billing_cycle: Annotated[str | None, Query()] = None,
         min_probability: Annotated[float | None, Query(ge=0.0, le=1.0)] = None,
+        search: Annotated[str | None, Query(max_length=50)] = None,
         sort: Annotated[SortOption, Query()] = "probability_desc",
         limit: Annotated[int, Query(ge=1, le=200)] = 25,
         offset: Annotated[int, Query(ge=0)] = 0,
@@ -86,7 +147,9 @@ def create_app(
             risk_band=risk_band,
             plan=plan,
             company_size=company_size,
+            billing_cycle=billing_cycle,
             min_probability=min_probability,
+            search=search,
             sort=sort,
             limit=limit,
             offset=offset,
@@ -99,6 +162,13 @@ def create_app(
             raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
         return account
 
+    @app.get("/accounts/{account_id}/history", tags=["accounts"])
+    def get_account_history(account_id: int, service: ServiceDep) -> dict[str, Any]:
+        history = service.get_account_history(account_id)
+        if history is None:
+            raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
+        return history
+
     @app.get("/accounts/{account_id}/explanation", tags=["accounts"])
     def explain_account(
         account_id: int,
@@ -110,9 +180,43 @@ def create_app(
             raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
         return explanation
 
+    # ------------------------------------------------------------------
+    # Portfolio analytics
+    # ------------------------------------------------------------------
     @app.get("/analytics/summary", tags=["analytics"])
     def analytics_summary(service: ServiceDep) -> dict[str, Any]:
         return service.analytics_summary()
+
+    @app.get("/analytics/mrr-at-risk-history", tags=["analytics"])
+    def mrr_at_risk_history(
+        service: ServiceDep,
+        plan: Annotated[str | None, Query()] = None,
+        company_size: Annotated[str | None, Query()] = None,
+        billing_cycle: Annotated[str | None, Query()] = None,
+    ) -> dict[str, Any]:
+        return service.mrr_at_risk_history(
+            plan=plan, company_size=company_size, billing_cycle=billing_cycle
+        )
+
+    @app.get("/analytics/renewals", tags=["analytics"])
+    def renewal_calendar(
+        service: ServiceDep,
+        plan: Annotated[str | None, Query()] = None,
+        company_size: Annotated[str | None, Query()] = None,
+        billing_cycle: Annotated[str | None, Query()] = None,
+        months: Annotated[int, Query(ge=1, le=24)] = 12,
+    ) -> dict[str, Any]:
+        return service.renewal_calendar(
+            plan=plan, company_size=company_size, billing_cycle=billing_cycle, months=months
+        )
+
+    @app.get("/analytics/segments", tags=["analytics"])
+    def segments_summary(service: ServiceDep) -> dict[str, Any]:
+        return service.segments_summary()
+
+    @app.get("/analytics/risk-value-matrix", tags=["analytics"])
+    def risk_value_matrix(service: ServiceDep) -> dict[str, Any]:
+        return service.risk_value_matrix()
 
     @app.get("/analytics/retention-scenario", tags=["analytics"])
     def retention_scenario(
@@ -129,6 +233,46 @@ def create_app(
             )
         except ServiceError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    # ------------------------------------------------------------------
+    # Model transparency (Model Lab)
+    # ------------------------------------------------------------------
+    @app.get("/model/report", tags=["model"])
+    def modeling_report(service: ServiceDep) -> dict[str, Any]:
+        try:
+            return service.modeling_report()
+        except ServiceError as exc:
+            raise _service_error(exc) from exc
+
+    @app.get("/model/explain", tags=["model"])
+    def explainability_report(service: ServiceDep) -> dict[str, Any]:
+        try:
+            return service.explainability_report()
+        except ServiceError as exc:
+            raise _service_error(exc) from exc
+
+    @app.get("/model/dataset", tags=["model"])
+    def dataset_overview(service: ServiceDep) -> dict[str, Any]:
+        try:
+            return service.dataset_overview()
+        except ServiceError as exc:
+            raise _service_error(exc) from exc
+
+    @app.get("/model/threshold-analysis", tags=["model"])
+    def threshold_analysis(
+        service: ServiceDep,
+        cost_false_negative: Annotated[float, Query(gt=0.0, le=1_000_000.0)] = 2400.0,
+        cost_false_positive: Annotated[float, Query(ge=0.0, le=1_000_000.0)] = 150.0,
+        capacity_fraction: Annotated[float, Query(gt=0.0, le=1.0)] = 0.05,
+    ) -> dict[str, Any]:
+        try:
+            return service.threshold_analysis(
+                cost_false_negative=cost_false_negative,
+                cost_false_positive=cost_false_positive,
+                capacity_fraction=capacity_fraction,
+            )
+        except ServiceError as exc:
+            raise _service_error(exc) from exc
 
     return app
 

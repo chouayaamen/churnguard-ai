@@ -30,11 +30,16 @@ services:
     environment:
       CHURN_GUARD_SCORED_PATH: /app/data/processed/scored_accounts.parquet
       CHURN_GUARD_MODEL_PATH: /app/models/model.joblib
+      CHURN_GUARD_DATASET_DIR: /app/data/processed
+      CHURN_GUARD_MODELING_REPORT: /app/reports/modeling_report.json
+      CHURN_GUARD_EXPLAINABILITY_REPORT: /app/reports/explainability_report.json
+      CHURN_GUARD_CORS_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost:8501"
     ports:
       - "8000:8000"
     volumes:
       - ./data/processed:/app/data/processed:ro
       - ./models:/app/models:ro
+      - ./reports:/app/reports:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -48,23 +53,15 @@ services:
       timeout: 5s
       retries: 10
 
-  dashboard:
-    build: .
-    container_name: churnguard-dashboard
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    container_name: churnguard-frontend
     restart: unless-stopped
-    command:
-      [
-        "streamlit",
-        "run",
-        "src/churnguard/dashboard/app.py",
-        "--server.address=0.0.0.0",
-        "--server.port=8501",
-        "--server.headless=true",
-      ]
-    environment:
-      CHURN_GUARD_API_URL: http://api:8000
     ports:
-      - "8501:8501"
+      - "3000:80"
     depends_on:
       api:
         condition: service_healthy

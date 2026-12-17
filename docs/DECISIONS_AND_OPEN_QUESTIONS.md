@@ -136,3 +136,13 @@ A reactivation inside the window does not change a positive label. Censored rows
 | Clustering go/no-go | Phase 8 | Useful at k=2 (silhouette 0.456): 93.8% core segment churn 3.79% vs 6.2% higher-risk segment churn 5.41%; retained as an exploratory report only, not forced into the serving product. |
 | Public benchmark selection | Phase 6/10 | No public dataset merged; dataset is 100% synthetic with provenance in `meta.data_sources`. Public benchmarks remain optional future comparisons after provenance verification. |
 | CI provider and MLflow deployment details | Phase 10 | GitHub Actions CI workflow added (lint, format, mypy, PostgreSQL integration tests). MLflow not enabled (optional enhancement; JSON reports + artifact metadata + dataset fingerprint provide reproducibility). |
+
+## 4. Frontend v2 decisions (approved after initial delivery)
+
+| ID | Decision | Resolution |
+|---|---|---|
+| D13 | Frontend stack | **Vite + React + TypeScript + Tailwind CSS v4 + Recharts + TanStack Query**, replacing the Streamlit-first UI; the Streamlit app remains as a legacy optional view. |
+| D14 | Primary audiences | **Revenue Manager / leadership** (Revenue Command Center: exposure, renewals, risk×value matrix, scenario lab) and **Recruiter / Data Scientist** (Model Lab: performance, interactive threshold economics, SHAP/segmentation, lineage, limitations), with shared Accounts / Account 360 drill-down. |
+| D15 | Visual direction | **Light premium fintech analytics**: off-white canvas, white cards, navy ink, teal brand accent, emerald/amber/rose risk palette, bundled Inter + JetBrains Mono, tabular numerals, responsive sidebar layout. |
+| D16 | Priority score | Transparent ordering heuristic: `100 × (0.60 × churn_probability + 0.25 × MRR / max_MRR + 0.15 × (1 − min(days_to_renewal, 365) / 365))`; documented as a heuristic, not a model output or causal estimate. |
+| D17 | Serving history | `churnguard-score` scores all historical snapshots into `data/processed/scored_history.parquet` and enriches the latest serving table with renewal date, priority score, 30-day risk delta, top driver and contribution. |

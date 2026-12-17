@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-ink-950: #0b1f33;
+  --color-ink-900: #132c45;
+  --color-ink-700: #3b556e;
+  --color-ink-500: #64778b;
+  --color-ink-400: #8698aa;
+  --color-line: #e3e8ef;
+  --color-line-strong: #cfd8e3;
+
+  --color-brand-50: #eef8f6;
+  --color-brand-100: #d6efea;
+  --color-brand-500: #0f766e;
+  --color-brand-600: #0b615b;
+  --color-brand-700: #0a4d48;
+
+  --color-risk-high: #e11d48;
+  --color-risk-high-soft: #fff1f3;
+  --color-risk-medium: #d97706;
+  --color-risk-medium-soft: #fff7ea;
+  --color-risk-low: #059669;
+  --color-risk-low-soft: #ecfdf5;
+
+  --shadow-card: 0 1px 2px rgba(11, 31, 51, 0.04), 0 8px 24px -16px rgba(11, 31, 51, 0.18);
+  --shadow-pop: 0 12px 32px -12px rgba(11, 31, 51, 0.25);
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(15, 118, 110, 0.08), transparent 60%),
+      var(--color-canvas);
+    color: var(--color-ink-950);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button,
+  select,
+  input {
+    font: inherit;
+  }
+  ::selection {
+    background: rgba(15, 118, 110, 0.18);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+.recharts-default-tooltip {
+  border-radius: 12px !important;
+  border: 1px solid var(--color-line) !important;
+  box-shadow: var(--shadow-pop) !important;
+  font-size: 12px !important;
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: var(--color-ink-500);
+  font-size: 11px;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #eef1f5 0%, #f8fafc 50%, #eef1f5 100%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
