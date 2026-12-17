@@ -2,6 +2,8 @@
 
 # Averta
 
+**Live demo:** [https://averta-demo.onrender.com](https://averta-demo.onrender.com) - read-only synthetic demo on Render's free tier (may take ~30-60 s to wake after idle).
+
 **Formerly ChurnGuard AI.** The product name, UI, API title, and docs now use **Averta**; internal identifiers - the Python package (`churnguard`), CLI commands (`churnguard-*`), environment variables (`CHURN_GUARD_*`), Docker container names, and the GitHub repository URL - keep their original names.  
 
 **Project type:** Professional portfolio project  

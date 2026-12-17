@@ -1,5 +1,7 @@
 # Hosting Averta for free
 
+**Current live deployment:** [https://averta-demo.onrender.com](https://averta-demo.onrender.com) (Render free web service, manually created as `averta-demo` with Dockerfile `./Dockerfile.deploy`).
+
 The hosted demo is a **single read-only container**: FastAPI serves the JSON API, interactive
 `/docs`, and the built React SPA on the same origin. It needs **no database**, **no secrets**, and
 **no CORS configuration**, and uses the committed synthetic snapshot in `deploy/demo_artifacts/`

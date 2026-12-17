@@ -19,6 +19,8 @@
 >
 > What I learned / care about: defining churn precisely (cancellation request vs effective churn), preventing temporal leakage, handling censored labels instead of calling them negatives, regularizing a model after seeing it overfit, and making behavior understandable without overclaiming causality.
 >
+> Live demo: https://averta-demo.onrender.com
+>
 > Code: https://github.com/chouayaamen/churnguard-ai
 >
 > #DataScience #MachineLearning #MLOps #PostgreSQL #FastAPI #React #ChurnPrediction #PortfolioProject
