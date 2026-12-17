@@ -1,0 +1,220 @@
+{
+  "dataset_version_id": 1,
+  "version_label": "insightflow_20230101_20241231_seed42_d926f72a",
+  "observation_start_date": "2023-01-01",
+  "observation_end_date": "2024-12-31",
+  "seed": 42,
+  "config_hash": "d926f72a8e33eadac69f068c4e76e266f958affcb0aaffb45f00dd5db8655ba8",
+  "generator_version": "0.1.0",
+  "generation_manifest": {
+    "seed": 42,
+    "chunk_size": 500,
+    "row_counts": {
+      "accounts": 15000,
+      "invoices": 105994,
+      "account_users": 163105,
+      "subscriptions": 15209,
+      "activity_events": 27916080,
+      "support_tickets": 35365,
+      "payment_attempts": 116126,
+      "subscription_events": 112233,
+      "subscription_periods": 105994
+    },
+    "config_hash": "d926f72a8e33eadac69f068c4e76e266f958affcb0aaffb45f00dd5db8655ba8",
+    "content_hash": "88f441d74b8d7e8589556beef8b63b0190a9912ce9810f5a7d6ab661b4143887",
+    "version_label": "insightflow_20230101_20241231_seed42_d926f72a",
+    "observation_end_date": "2024-12-31",
+    "feature_schema_version": "v2",
+    "observation_start_date": "2023-01-01"
+  },
+  "feature_schema_version": "v2",
+  "label_definition_version": "d1-d5-v1",
+  "horizon_days": 60,
+  "model_features": [
+    "tenure_days",
+    "days_to_renewal",
+    "mrr",
+    "mrr_change_30d",
+    "active_users_30d",
+    "logins_30d",
+    "logins_60d",
+    "logins_90d",
+    "active_days_30d",
+    "active_days_60d",
+    "active_days_90d",
+    "events_30d",
+    "feature_adoption_count",
+    "support_tickets_30d",
+    "high_priority_tickets_30d",
+    "unresolved_tickets_at_snapshot",
+    "avg_resolution_hours_90d",
+    "failed_payments_90d",
+    "days_since_last_successful_payment",
+    "plan_changes_90d",
+    "plan_code",
+    "billing_cycle",
+    "company_size",
+    "industry"
+  ],
+  "numeric_features": [
+    "tenure_days",
+    "days_to_renewal",
+    "mrr",
+    "mrr_change_30d",
+    "active_users_30d",
+    "logins_30d",
+    "logins_60d",
+    "logins_90d",
+    "active_days_30d",
+    "active_days_60d",
+    "active_days_90d",
+    "events_30d",
+    "feature_adoption_count",
+    "support_tickets_30d",
+    "high_priority_tickets_30d",
+    "unresolved_tickets_at_snapshot",
+    "avg_resolution_hours_90d",
+    "failed_payments_90d",
+    "days_since_last_successful_payment",
+    "plan_changes_90d"
+  ],
+  "categorical_features": [
+    "plan_code",
+    "billing_cycle",
+    "company_size",
+    "industry"
+  ],
+  "id_columns": [
+    "snapshot_id",
+    "dataset_version_id",
+    "account_id",
+    "subscription_id",
+    "plan_id",
+    "snapshot_date",
+    "country_code"
+  ],
+  "label_columns": [
+    "label_status",
+    "churn_within_horizon",
+    "target_churn_date"
+  ],
+  "non_feature_columns": [
+    "account_id",
+    "churn_within_horizon",
+    "computed_at",
+    "country_code",
+    "dataset_version_id",
+    "horizon_days",
+    "label_id",
+    "label_schema_version",
+    "label_status",
+    "plan_id",
+    "snapshot_date",
+    "snapshot_id",
+    "split",
+    "subscription_id",
+    "target_churn_date"
+  ],
+  "feature_columns_in_export": [
+    "active_days_30d",
+    "active_days_60d",
+    "active_days_90d",
+    "active_users_30d",
+    "avg_resolution_hours_90d",
+    "billing_cycle",
+    "company_size",
+    "days_since_last_successful_payment",
+    "days_to_renewal",
+    "events_30d",
+    "failed_payments_90d",
+    "feature_adoption_count",
+    "feature_schema_version",
+    "high_priority_tickets_30d",
+    "industry",
+    "last_activity_date",
+    "logins_30d",
+    "logins_60d",
+    "logins_90d",
+    "mrr",
+    "mrr_change_30d",
+    "plan_changes_90d",
+    "plan_code",
+    "support_tickets_30d",
+    "tenure_days",
+    "unresolved_tickets_at_snapshot"
+  ],
+  "split_policy": [
+    {
+      "name": "train",
+      "start_date": "2023-02-28",
+      "end_date": "2023-08-31"
+    },
+    {
+      "name": "validation",
+      "start_date": "2023-10-31",
+      "end_date": "2024-02-29"
+    },
+    {
+      "name": "test",
+      "start_date": "2024-04-30",
+      "end_date": "2024-10-31"
+    }
+  ],
+  "split_counts": {
+    "train": {
+      "start_date": "2023-02-28",
+      "end_date": "2023-08-31",
+      "rows": 20986,
+      "positives": 851,
+      "negatives": 20135,
+      "churn_rate": 0.0406
+    },
+    "validation": {
+      "start_date": "2023-10-31",
+      "end_date": "2024-02-29",
+      "rows": 33807,
+      "positives": 1296,
+      "negatives": 32511,
+      "churn_rate": 0.0383
+    },
+    "test": {
+      "start_date": "2024-04-30",
+      "end_date": "2024-10-31",
+      "rows": 70506,
+      "positives": 2710,
+      "negatives": 67796,
+      "churn_rate": 0.0384
+    }
+  },
+  "total_rows": 163333,
+  "censored_rows": 23727,
+  "excluded_rows": 38034,
+  "dataset_fingerprint": "c9cd6ff7db2db7c781220a224c2b381ee18cd560a8c38fb3543893aae17f1884",
+  "files": {
+    "dataset_all": {
+      "file": "dataset_all.parquet",
+      "rows": 163333,
+      "sha256": "723ac06cca17626c8b1069095eea65a8259108e79d0c12e2c951c4925a2e581b",
+      "bytes": 4890387
+    },
+    "train": {
+      "file": "train.parquet",
+      "rows": 20986,
+      "sha256": "022619eb8bb590434f9a6a155557a97d63a337b2d229291206650289359d6a5b",
+      "bytes": 679839
+    },
+    "validation": {
+      "file": "validation.parquet",
+      "rows": 33807,
+      "sha256": "cc385346ce880a2fac16afa42fe6ec15ac55d792381c356b9525a61b2e1701d5",
+      "bytes": 1101270
+    },
+    "test": {
+      "file": "test.parquet",
+      "rows": 70506,
+      "sha256": "39be79b29035cfcb310620b11c8db75b38a5cea178461f18c9df51828a8ce780",
+      "bytes": 2241012
+    }
+  },
+  "eda_summary_file": "eda_summary.json"
+}

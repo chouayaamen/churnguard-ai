@@ -48,6 +48,7 @@ import {
   Tabs,
 } from "../components/ui";
 import {
+  API_DOCS_URL,
   apiGet,
   type DatasetOverview,
   type ExplainReport,
@@ -1479,7 +1480,7 @@ export default function ModelLab() {
           <Tabs tabs={TAB_ITEMS} active={activeTab} onChange={setActiveTab} />
           {info && (
             <a
-              href="http://127.0.0.1:8000/docs"
+              href={API_DOCS_URL}
               target="_blank"
               rel="noreferrer"
               className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-600 shadow-sm transition hover:text-brand-700"

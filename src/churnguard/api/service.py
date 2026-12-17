@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import math
 from datetime import date, timedelta
@@ -133,6 +134,29 @@ class ServiceError(ValueError):
     """Raised when the serving data is missing or invalid."""
 
 
+def release_unused_memory() -> None:
+    """Return unused allocator pages to the OS (pyarrow/mimalloc and glibc).
+
+    Parquet reads temporarily allocate Arrow buffers through mimalloc, which keeps freed pages
+    cached in-process; pandas/numpy aggregations can similarly leave glibc arenas resident.
+    Releasing them after loading and heavy analytics requests keeps resident memory low enough
+    for 512 MB free hosting instances.
+    """
+    gc.collect()
+    try:
+        import pyarrow as pa
+
+        pa.default_memory_pool().release_unused()
+    except Exception:  # pragma: no cover - defensive allocator hygiene
+        pass
+    try:
+        import ctypes
+
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:  # pragma: no cover - non-Linux or libc without malloc_trim
+        pass
+
+
 def _psi_from_proportions(reference: np.ndarray, current: np.ndarray) -> float:
     epsilon = 1e-6
     ref = np.clip(reference, epsilon, None)
@@ -249,8 +273,10 @@ class RiskService:
         else:
             frame["renewal_date"] = pd.to_datetime(frame["renewal_date"]).dt.date
         self.frame = frame
-        self._by_account: dict[int, pd.Series] = {
-            int(row["account_id"]): row for _, row in frame.iterrows()
+        # Lightweight id -> row-position map (a dict of 12k pandas Series would add ~100 MB).
+        self._account_positions: dict[int, int] = {
+            int(account_id): position
+            for position, account_id in enumerate(frame["account_id"].to_numpy())
         }
 
         self.dataset_dir = Path(dataset_dir) if dataset_dir is not None else self.scored_path.parent
@@ -284,7 +310,24 @@ class RiskService:
         self._serving_meta = _load_json_if_exists(
             self.scored_path.with_name("scored_accounts_meta.json")
         )
-        self._threshold_context = self._load_threshold_context()
+        # Threshold Lab artifacts are loaded lazily on first use to keep startup memory low
+        # (important for 512 MB free hosting tiers).
+        self._threshold_context: dict[str, Any] | None = None
+        self._threshold_context_checked = False
+        release_unused_memory()
+
+    def _threshold_context_or_load(self) -> dict[str, Any] | None:
+        if not self._threshold_context_checked:
+            self._threshold_context = self._load_threshold_context()
+            self._threshold_context_checked = True
+        return self._threshold_context
+
+    def _account_row(self, account_id: int) -> pd.Series | None:
+        """Return the latest-snapshot row for an account without keeping a Series per account."""
+        position = self._account_positions.get(account_id)
+        if position is None:
+            return None
+        return self.frame.iloc[position]
 
     def _load_threshold_context(self) -> dict[str, Any] | None:
         paths = {
@@ -294,12 +337,15 @@ class RiskService:
         if any(not path.exists() for path in paths.values()):
             return None
         context: dict[str, Any] = {}
+        needed_columns = [*self.bundle.feature_names, "label_status"]
         for name, path in paths.items():
-            frame = pd.read_parquet(path)
+            frame = pd.read_parquet(path, columns=needed_columns)
             labels = (frame["label_status"] == "positive").astype(int).to_numpy()
             probs = score_frame(self.bundle, frame)
             context[f"{name}_labels"] = labels
             context[f"{name}_probs"] = probs
+            del frame
+        release_unused_memory()
         return context
 
     @property
@@ -412,7 +458,7 @@ class RiskService:
         }
 
     def get_account(self, account_id: int) -> dict[str, Any] | None:
-        row = self._by_account.get(account_id)
+        row = self._account_row(account_id)
         if row is None:
             return None
         payload = self.account_summary(row)
@@ -424,7 +470,7 @@ class RiskService:
         return payload
 
     def get_account_history(self, account_id: int) -> dict[str, Any] | None:
-        if account_id not in self._by_account:
+        if account_id not in self._account_positions:
             return None
         rows = self.history[self.history["account_id"] == account_id].sort_values("snapshot_date")
         columns = [column for column in HISTORY_ACCOUNT_COLUMNS if column in rows.columns]
@@ -439,7 +485,7 @@ class RiskService:
         }
 
     def explain_account(self, account_id: int, *, top_n: int = 6) -> dict[str, Any] | None:
-        row = self._by_account.get(account_id)
+        row = self._account_row(account_id)
         if row is None:
             return None
         features = self.bundle.feature_names
@@ -1035,7 +1081,7 @@ class RiskService:
         }
 
     def cohort_analysis(self, *, max_months: int = 12) -> dict[str, Any]:
-        history = self.history.copy()
+        history = self.history[["account_id", "snapshot_date", "label_status"]].copy()
         history["snapshot_date"] = pd.to_datetime(history["snapshot_date"])
         first_dates = history.groupby("account_id")["snapshot_date"].transform("min")
         history["cohort_period"] = first_dates.dt.to_period("M")
@@ -1128,7 +1174,16 @@ class RiskService:
         }
 
     def model_drift(self) -> dict[str, Any]:
-        history = self.history.copy()
+        drift_columns = [
+            *NUMERIC_FEATURES,
+            *CATEGORICAL_FEATURES,
+            "risk_band",
+            "churn_probability",
+            "snapshot_date",
+            "label_status",
+        ]
+        available = [column for column in drift_columns if column in self.history.columns]
+        history = self.history[available].copy()
         history["snapshot_date"] = pd.to_datetime(history["snapshot_date"]).dt.date
         policy: list[dict[str, Any]] = []
         if self._modeling_report and isinstance(self._modeling_report.get("dataset"), dict):
@@ -1323,12 +1378,12 @@ class RiskService:
             raise ServiceError("cost_false_positive must be 0 or greater")
         if not 0.0 < capacity_fraction <= 1.0:
             raise ServiceError("capacity_fraction must be between 0 and 1")
-        if self._threshold_context is None:
+        context = self._threshold_context_or_load()
+        if context is None:
             raise ServiceError(
                 "Validation/test split artifacts are not available for threshold analysis. "
                 "Ensure validation.parquet and test.parquet exist in the dataset directory."
             )
-        context = self._threshold_context
         validation_labels = context["validation_labels"]
         validation_probs = context["validation_probs"]
         test_labels = context["test_labels"]

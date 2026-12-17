@@ -1,0 +1,54 @@
+# syntax=docker/dockerfile:1
+# Averta single-container demo: FastAPI + built React SPA on one origin.
+# Uses the compact read-only synthetic snapshot in deploy/demo_artifacts/ (~9 MB).
+#
+# Build: docker build -f Dockerfile.deploy -t averta-demo .
+# Run:   docker run --rm -p 7860:7860 averta-demo
+# Docs:  http://localhost:7860/docs  ·  App: http://localhost:7860/
+
+# ---- Stage 1: build the React frontend -------------------------------------
+FROM node:24-alpine AS frontend-build
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# Relative API calls: the SPA calls the same origin it is served from at runtime.
+ENV VITE_API_BASE_URL=same-origin
+RUN npm run build
+
+# ---- Stage 2: FastAPI runtime serving API + SPA ----------------------------
+FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim AS runtime
+WORKDIR /app
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY src ./src
+COPY README.md ./
+RUN uv sync --frozen --no-dev
+
+# Committed synthetic demo snapshot (no real customer data, no database required).
+COPY deploy/demo_artifacts/data/processed/ ./data/processed/
+COPY deploy/demo_artifacts/models/ ./models/
+COPY deploy/demo_artifacts/reports/ ./reports/
+COPY --from=frontend-build /frontend/dist ./frontend/dist
+
+ENV PATH="/app/.venv/bin:$PATH" \
+    AVERTA_STATIC_DIR=/app/frontend/dist \
+    CHURN_GUARD_SCORED_PATH=/app/data/processed/scored_accounts.parquet \
+    CHURN_GUARD_MODEL_PATH=/app/models/model.joblib \
+    CHURN_GUARD_DATASET_DIR=/app/data/processed \
+    CHURN_GUARD_MODELING_REPORT=/app/reports/modeling_report.json \
+    CHURN_GUARD_EXPLAINABILITY_REPORT=/app/reports/explainability_report.json
+
+# 7860 is the Hugging Face Spaces default; Render/Railway/etc. inject PORT.
+EXPOSE 7860
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT', '7860') + '/health', timeout=4)"
+
+CMD ["sh", "-c", "uvicorn churnguard.api.main:app --host 0.0.0.0 --port ${PORT:-7860}"]

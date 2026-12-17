@@ -12,7 +12,7 @@ import {
 import { Suspense } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
-import { apiGet, type HealthResponse } from "../lib/api";
+import { API_DOCS_URL, apiGet, type HealthResponse } from "../lib/api";
 import { cn } from "../lib/format";
 import { AvertaLogo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -159,7 +159,7 @@ export default function Layout() {
 
           <div className="flex flex-wrap items-center gap-2 px-1">
             <a
-              href="http://127.0.0.1:8000/docs"
+              href={API_DOCS_URL}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-500 transition hover:text-brand-600"

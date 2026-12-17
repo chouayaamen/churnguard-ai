@@ -1,0 +1,308 @@
+{
+  "dataset_version_id": 1,
+  "version_label": "insightflow_20230101_20241231_seed42_d926f72a",
+  "total_snapshot_rows": 163333,
+  "observed_label_rows": 139606,
+  "censored_rows": 23727,
+  "excluded_rows": 38034,
+  "overall_observed_churn_rate": 0.0402,
+  "split_counts": {
+    "train": {
+      "start_date": "2023-02-28",
+      "end_date": "2023-08-31",
+      "rows": 20986,
+      "positives": 851,
+      "negatives": 20135,
+      "churn_rate": 0.0406
+    },
+    "validation": {
+      "start_date": "2023-10-31",
+      "end_date": "2024-02-29",
+      "rows": 33807,
+      "positives": 1296,
+      "negatives": 32511,
+      "churn_rate": 0.0383
+    },
+    "test": {
+      "start_date": "2024-04-30",
+      "end_date": "2024-10-31",
+      "rows": 70506,
+      "positives": 2710,
+      "negatives": 67796,
+      "churn_rate": 0.0384
+    }
+  },
+  "churn_rate_by_plan": {
+    "enterprise": {
+      "rows": 35262,
+      "churn_rate": 0.0241
+    },
+    "professional": {
+      "rows": 58303,
+      "churn_rate": 0.0371
+    },
+    "starter": {
+      "rows": 46041,
+      "churn_rate": 0.0565
+    }
+  },
+  "churn_rate_by_company_size": {
+    "large_enterprise": {
+      "rows": 15029,
+      "churn_rate": 0.0148
+    },
+    "medium_business": {
+      "rows": 30337,
+      "churn_rate": 0.0255
+    },
+    "small_business": {
+      "rows": 49344,
+      "churn_rate": 0.0402
+    },
+    "startup": {
+      "rows": 44896,
+      "churn_rate": 0.0587
+    }
+  },
+  "churn_rate_by_billing_cycle": {
+    "annual": {
+      "rows": 55468,
+      "churn_rate": 0.0108
+    },
+    "monthly": {
+      "rows": 84138,
+      "churn_rate": 0.0596
+    }
+  },
+  "churn_rate_by_industry": {
+    "education": {
+      "rows": 5696,
+      "churn_rate": 0.0404
+    },
+    "financial_services": {
+      "rows": 19371,
+      "churn_rate": 0.0401
+    },
+    "healthcare": {
+      "rows": 16926,
+      "churn_rate": 0.0395
+    },
+    "logistics": {
+      "rows": 9838,
+      "churn_rate": 0.0398
+    },
+    "manufacturing": {
+      "rows": 15971,
+      "churn_rate": 0.0453
+    },
+    "media": {
+      "rows": 8857,
+      "churn_rate": 0.033
+    },
+    "professional_services": {
+      "rows": 13717,
+      "churn_rate": 0.0405
+    },
+    "retail": {
+      "rows": 15846,
+      "churn_rate": 0.0408
+    },
+    "technology": {
+      "rows": 33384,
+      "churn_rate": 0.0398
+    }
+  },
+  "churn_by_split": {
+    "train": 0.0406,
+    "validation": 0.0383,
+    "test": 0.0384
+  },
+  "numeric_feature_summary": {
+    "tenure_days": {
+      "missing_rate": 0.0,
+      "mean": 214.122,
+      "median": 183.0,
+      "positive_mean": 204.7049,
+      "negative_mean": 214.5166,
+      "p05": 15.0,
+      "p95": 518.0
+    },
+    "days_to_renewal": {
+      "missing_rate": 0.0,
+      "mean": 94.7584,
+      "median": 25.0,
+      "positive_mean": 16.1774,
+      "negative_mean": 98.0514,
+      "p05": 3.0,
+      "p95": 335.0
+    },
+    "mrr": {
+      "missing_rate": 0.0,
+      "mean": 277.3425,
+      "median": 199.0,
+      "positive_mean": 215.1839,
+      "negative_mean": 279.9473,
+      "p05": 40.83,
+      "p95": 799.0
+    },
+    "mrr_change_30d": {
+      "missing_rate": 0.1001,
+      "mean": 2.0138,
+      "median": 0.0,
+      "positive_mean": 2.7594,
+      "negative_mean": 1.9839,
+      "p05": 0.0,
+      "p95": 0.0
+    },
+    "active_users_30d": {
+      "missing_rate": 0.0,
+      "mean": 9.8047,
+      "median": 6.0,
+      "positive_mean": 7.0474,
+      "negative_mean": 9.9203,
+      "p05": 2.0,
+      "p95": 32.0
+    },
+    "logins_30d": {
+      "missing_rate": 0.0,
+      "mean": 38.2728,
+      "median": 36.0,
+      "positive_mean": 33.4687,
+      "negative_mean": 38.4742,
+      "p05": 11.0,
+      "p95": 72.0
+    },
+    "logins_60d": {
+      "missing_rate": 0.0,
+      "mean": 72.5482,
+      "median": 70.0,
+      "positive_mean": 63.6844,
+      "negative_mean": 72.9197,
+      "p05": 14.0,
+      "p95": 137.0
+    },
+    "logins_90d": {
+      "missing_rate": 0.0,
+      "mean": 102.9293,
+      "median": 101.0,
+      "positive_mean": 90.7279,
+      "negative_mean": 103.4406,
+      "p05": 14.0,
+      "p95": 197.0
+    },
+    "active_days_30d": {
+      "missing_rate": 0.0,
+      "mean": 26.7001,
+      "median": 29.0,
+      "positive_mean": 25.4915,
+      "negative_mean": 26.7508,
+      "p05": 14.0,
+      "p95": 30.0
+    },
+    "active_days_60d": {
+      "missing_rate": 0.0,
+      "mean": 50.744,
+      "median": 57.0,
+      "positive_mean": 47.7934,
+      "negative_mean": 50.8676,
+      "p05": 14.0,
+      "p95": 60.0
+    },
+    "active_days_90d": {
+      "missing_rate": 0.0,
+      "mean": 72.3161,
+      "median": 84.0,
+      "positive_mean": 67.5273,
+      "negative_mean": 72.5168,
+      "p05": 14.0,
+      "p95": 90.0
+    },
+    "events_30d": {
+      "missing_rate": 0.0,
+      "mean": 165.6872,
+      "median": 155.0,
+      "positive_mean": 136.3272,
+      "negative_mean": 166.9175,
+      "p05": 40.0,
+      "p95": 335.0
+    },
+    "feature_adoption_count": {
+      "missing_rate": 0.0,
+      "mean": 7.8963,
+      "median": 8.0,
+      "positive_mean": 7.8641,
+      "negative_mean": 7.8976,
+      "p05": 7.0,
+      "p95": 8.0
+    },
+    "support_tickets_30d": {
+      "missing_rate": 0.0,
+      "mean": 0.2114,
+      "median": 0.0,
+      "positive_mean": 0.2689,
+      "negative_mean": 0.209,
+      "p05": 0.0,
+      "p95": 1.0
+    },
+    "high_priority_tickets_30d": {
+      "missing_rate": 0.0,
+      "mean": 0.0793,
+      "median": 0.0,
+      "positive_mean": 0.112,
+      "negative_mean": 0.0779,
+      "p05": 0.0,
+      "p95": 1.0
+    },
+    "unresolved_tickets_at_snapshot": {
+      "missing_rate": 0.0,
+      "mean": 0.0047,
+      "median": 0.0,
+      "positive_mean": 0.005,
+      "negative_mean": 0.0047,
+      "p05": 0.0,
+      "p95": 0.0
+    },
+    "avg_resolution_hours_90d": {
+      "missing_rate": 0.5958,
+      "mean": 15.0421,
+      "median": 12.37,
+      "positive_mean": 15.0956,
+      "negative_mean": 15.0397,
+      "p05": 2.35,
+      "p95": 38.48
+    },
+    "failed_payments_90d": {
+      "missing_rate": 0.0,
+      "mean": 0.1381,
+      "median": 0.0,
+      "positive_mean": 0.3731,
+      "negative_mean": 0.1283,
+      "p05": 0.0,
+      "p95": 1.0
+    },
+    "days_since_last_successful_payment": {
+      "missing_rate": 0.0129,
+      "mean": 68.6945,
+      "median": 23.0,
+      "positive_mean": 49.9145,
+      "negative_mean": 69.4691,
+      "p05": 2.0,
+      "p95": 287.0
+    },
+    "plan_changes_90d": {
+      "missing_rate": 0.0,
+      "mean": 0.0235,
+      "median": 0.0,
+      "positive_mean": 0.0294,
+      "negative_mean": 0.0232,
+      "p05": 0.0,
+      "p95": 0.0
+    }
+  },
+  "missing_values_by_feature": {
+    "mrr_change_30d": 13973,
+    "avg_resolution_hours_90d": 83178,
+    "days_since_last_successful_payment": 1794
+  },
+  "exported_at_utc": "2026-12-17T00:34:26.749191+00:00"
+}

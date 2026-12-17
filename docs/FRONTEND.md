@@ -132,6 +132,10 @@ docker compose up -d --build api frontend
 
 Frontend: http://localhost:3000. The frontend calls the API at `VITE_API_BASE_URL` (Docker build arg default `http://localhost:8000`).
 
+## Production / same-origin mode
+
+For the single-container hosted demo, build the SPA with `VITE_API_BASE_URL=same-origin` and serve `frontend/dist` from FastAPI via `AVERTA_STATIC_DIR`. In that mode `API_BASE` is empty, API calls and the API docs link are relative to the page origin, and browser navigations (`Accept: text/html`) to `/`, `/accounts`, `/accounts/{id}`, `/cohorts`, and `/model` receive the SPA shell while JSON fetches (`Accept: application/json`) reach the API even on shared paths such as `/accounts`. Local split dev is unchanged (Vite on 5173, API on 8000). See `docs/HOSTING.md`.
+
 ## Verification and limitations
 
 - Backend: **165 Python tests pass** (including history endpoints, account history, summary/playbook, segments, matrix, modeling/explain/dataset endpoints, threshold analysis, risk movers, cohorts, drift, CORS, and priority sorting); Ruff and mypy clean.

@@ -1,0 +1,36 @@
+# Keep the Docker build context small and free of local secrets/generated data.
+.git
+.gitignore
+.env
+.env.*
+.venv
+.pytest_cache
+.mypy_cache
+.ruff_cache
+htmlcov
+.coverage
+mlruns
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local generated artifacts (the deploy image uses deploy/demo_artifacts instead)
+data/processed
+data/raw
+data/external
+data/synthetic
+models
+reports
+
+# Frontend (Dockerfile.deploy installs dependencies and builds from source)
+frontend/node_modules
+frontend/dist
+frontend/.vite
+
+# Not needed at runtime
+docs
+tests
+agent-prompts

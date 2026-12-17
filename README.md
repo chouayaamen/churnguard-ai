@@ -7,7 +7,7 @@
 **Project type:** Professional portfolio project  
 **Fictional SaaS company:** InsightFlow (B2B SaaS Business Intelligence platform)  
 **Domain:** Account-level 60-day churn prediction and retention intelligence  
-**Status:** All implementation phases (0-10), the **React frontend v2**, and the **model/product improvement round** (regularized model + rolling-origin backtest, drift monitoring, risk movers, cohort retention heatmap, clickable drill-downs, lazy-loaded routes, light/dark theme) are complete. **165 backend tests pass**, the frontend typechecks/builds, and the full 15,000-account / 24-month synthetic dataset is generated, loaded, modeled, explained, and served.
+**Status:** All implementation phases (0-10), the **React frontend v2**, and the **model/product improvement round** (regularized model + rolling-origin backtest, drift monitoring, risk movers, cohort retention heatmap, clickable drill-downs, lazy-loaded routes, light/dark theme) are complete. **166 backend tests pass**, the frontend typechecks/builds, and the full 15,000-account / 24-month synthetic dataset is generated, loaded, modeled, explained, and served.
 
 > ⚠️ All company, user, and behavioral records are **synthetic** (generated with Python + Faker + NumPy). They are not real customers. Risk scores and explanations describe model associations, not causal effects; retention scenarios are explicitly hypothetical.
 
@@ -46,6 +46,7 @@ Detailed reports:
 - [docs/PHASE8_EXPLAINABILITY_REPORT.md](docs/PHASE8_EXPLAINABILITY_REPORT.md) — SHAP/permutation importance, local explanations, segmentation (auto-generated).
 - [docs/PHASE9_API_DASHBOARD.md](docs/PHASE9_API_DASHBOARD.md) — API endpoints, legacy dashboard, scenario outputs.
 - [docs/FRONTEND.md](docs/FRONTEND.md) — **React frontend v2**: Revenue Command Center, Accounts / Account 360, Retention & Cohorts, Model Lab (including Monitoring & Drift and rolling-origin backtest), design system, and new backend endpoints.
+- [docs/HOSTING.md](docs/HOSTING.md) — free single-container hosting (Render Blueprint, Docker, Hugging Face Spaces alternatives).
 - [docs/MODEL_CARD.md](docs/MODEL_CARD.md), [docs/DATA_CARD.md](docs/DATA_CARD.md), [docs/LINKEDIN_SUMMARY.md](docs/LINKEDIN_SUMMARY.md).
 - [docs/DECISIONS_AND_OPEN_QUESTIONS.md](docs/DECISIONS_AND_OPEN_QUESTIONS.md), [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -120,7 +121,7 @@ Open **http://localhost:5173** for the Revenue Command Center (`/`), Accounts / 
 
 Frontend v2 uses Vite + React + TypeScript + Tailwind CSS v4 + Recharts + TanStack Query with a light premium fintech design and a **light/dark mode toggle** in the header (persists in `localStorage`, follows the OS preference on first visit). See [docs/FRONTEND.md](docs/FRONTEND.md) for the full feature tour and design system.
 
-Environment variables: `CHURN_GUARD_SCORED_PATH` (default `data/processed/scored_accounts.parquet`), `CHURN_GUARD_MODEL_PATH` (default `models/model.joblib`), `CHURN_GUARD_DATASET_DIR` (default `data/processed`), `CHURN_GUARD_MODELING_REPORT` (default `reports/modeling_report.json`), `CHURN_GUARD_EXPLAINABILITY_REPORT` (default `reports/explainability_report.json`), `CHURN_GUARD_CORS_ORIGINS`, and `VITE_API_BASE_URL` for the frontend (default `http://127.0.0.1:8000`).
+Environment variables: `CHURN_GUARD_SCORED_PATH` (default `data/processed/scored_accounts.parquet`), `CHURN_GUARD_MODEL_PATH` (default `models/model.joblib`), `CHURN_GUARD_DATASET_DIR` (default `data/processed`), `CHURN_GUARD_MODELING_REPORT` (default `reports/modeling_report.json`), `CHURN_GUARD_EXPLAINABILITY_REPORT` (default `reports/explainability_report.json`), `CHURN_GUARD_CORS_ORIGINS`, `AVERTA_STATIC_DIR` (optional built SPA directory for same-origin serving; defaults to `frontend/dist` when present), and `VITE_API_BASE_URL` for the frontend (`http://127.0.0.1:8000` in dev, `same-origin` for the production single-container build, or a full API URL).
 
 **API endpoints:**
 - System: `GET /health`, `GET /model/info`
@@ -138,6 +139,20 @@ docker compose up -d --build api frontend
 
 API: http://localhost:8000/docs · React frontend: http://localhost:3000. The API container mounts `./data/processed`, `./models`, and `./reports` read-only; the frontend is a production Vite build served by nginx.
 
+### Hosting the demo for free
+
+The repository ships a **single-container demo** that serves the FastAPI endpoints and the built React SPA on the same origin (no database, no secrets, no CORS setup), using the compact synthetic snapshot in `deploy/demo_artifacts/` (~9 MB).
+
+```powershell
+# Build and run the production-style image locally (http://localhost:7860)
+docker build -f Dockerfile.deploy -t averta-demo .
+docker run --rm -p 7860:7860 averta-demo
+```
+
+**Deploy on Render (free):** sign in at render.com with GitHub → **New + → Blueprint** → select this repository → **Apply**. Render reads `render.yaml` and builds `Dockerfile.deploy` as the free web service `averta-retention-demo` (health check `/health`, auto-deploy on push). Free services sleep after ~15 minutes idle, so the first visit may take 30–60 seconds to wake.
+
+See [docs/HOSTING.md](docs/HOSTING.md) for the full guide, including alternative Docker hosts (Hugging Face Spaces, Railway, Koyeb, Cloud Run), split hosting, environment variables, and troubleshooting.
+
 ## Tests and quality
 
 ```powershell
@@ -152,7 +167,7 @@ uv run ruff format --check .
 uv run mypy src tests
 ```
 
-Current: **165 backend tests pass** against the Docker PostgreSQL 17 test database (unit + integration: schema/constraints, migrations up/down/up, seed, loader COPY/idempotency/sequences, chunked generation, analytics snapshot/label correctness, dataset export, generator, validation corruption, SHAP/segmentation, extended API/history/Model Lab/threshold/risk-movers/cohorts/drift endpoints, dashboard helpers). Ruff and mypy are clean. Frontend: `cd frontend; npm run build` passes TypeScript strict typecheck + Vite production build; routes are lazy-loaded so the initial JS bundle is ~319 kB (100 kB gzipped) plus a shared Recharts chunk. GitHub Actions CI (`.github/workflows/ci.yml`) runs backend lint/types/tests with a PostgreSQL 17 service and a separate `frontend-build` job.
+Current: **166 backend tests pass** against the Docker PostgreSQL 17 test database (unit + integration: schema/constraints, migrations up/down/up, seed, loader COPY/idempotency/sequences, chunked generation, analytics snapshot/label correctness, dataset export, generator, validation corruption, SHAP/segmentation, extended API/history/Model Lab/threshold/risk-movers/cohorts/drift endpoints, dashboard helpers). Ruff and mypy are clean. Frontend: `cd frontend; npm run build` passes TypeScript strict typecheck + Vite production build; routes are lazy-loaded so the initial JS bundle is ~319 kB (100 kB gzipped) plus a shared Recharts chunk. GitHub Actions CI (`.github/workflows/ci.yml`) runs backend lint/types/tests with a PostgreSQL 17 service and a separate `frontend-build` job.
 
 ## Project structure
 
@@ -215,7 +230,7 @@ Current: **165 backend tests pass** against the Docker PostgreSQL 17 test databa
 | `config/modeling.yaml` | Model hyperparameters and illustrative threshold cost/capacity policy. |
 | `.env` (git-ignored) | Local database credentials; `DATABASE_URL` takes precedence over `POSTGRES_*`. |
 
-No secrets, generated data, model artifacts, or reports are committed.
+No secrets or local `.env` files are committed. The only committed generated files are the compact synthetic demo snapshot in `deploy/demo_artifacts/` (~9 MB: scored tables, model bundle, two JSON reports) used for the free read-only hosted demo; the full dataset, raw exports, and all other generated artifacts remain git-ignored.
 
 ## Limitations and notes
 

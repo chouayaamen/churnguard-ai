@@ -1,0 +1,26 @@
+# Render Blueprint: free single-container demo (FastAPI + React SPA on one origin).
+# Dashboard: New + -> Blueprint -> select this GitHub repo -> Apply.
+# Free web services sleep after ~15 minutes idle; the first request then has a cold start.
+services:
+  - type: web
+    name: averta-retention-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.deploy
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: AVERTA_STATIC_DIR
+        value: /app/frontend/dist
+      - key: CHURN_GUARD_SCORED_PATH
+        value: /app/data/processed/scored_accounts.parquet
+      - key: CHURN_GUARD_MODEL_PATH
+        value: /app/models/model.joblib
+      - key: CHURN_GUARD_DATASET_DIR
+        value: /app/data/processed
+      - key: CHURN_GUARD_MODELING_REPORT
+        value: /app/reports/modeling_report.json
+      - key: CHURN_GUARD_EXPLAINABILITY_REPORT
+        value: /app/reports/explainability_report.json

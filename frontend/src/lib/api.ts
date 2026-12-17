@@ -1,7 +1,13 @@
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000").replace(
-  /\/$/,
-  "",
-);
+// VITE_API_BASE_URL behavior:
+// - unset / empty: http://127.0.0.1:8000 in dev, same origin in production builds
+// - "same-origin": always call the API on the page's own origin (single-container deploy)
+// - any URL: call that API base (split frontend/API hosting)
+const configuredApiBase = (import.meta.env.VITE_API_BASE_URL ?? "").trim();
+const defaultApiBase = import.meta.env.DEV ? "http://127.0.0.1:8000" : "";
+export const API_BASE = (
+  configuredApiBase === "same-origin" ? "" : configuredApiBase || defaultApiBase
+).replace(/\/$/, "");
+export const API_DOCS_URL = API_BASE ? `${API_BASE}/docs` : "/docs";
 
 export type RiskBand = "low" | "medium" | "high";
 
@@ -21,7 +27,9 @@ export async function apiGet<T>(
   path: string,
   params?: Record<string, string | number | boolean | null | undefined>,
 ): Promise<T> {
-  const url = new URL(`${API_BASE}${path}`);
+  const url = API_BASE
+    ? new URL(`${API_BASE}${path}`)
+    : new URL(path, window.location.origin);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
       if (value !== null && value !== undefined && value !== "") {
@@ -34,7 +42,7 @@ export async function apiGet<T>(
     response = await fetch(url.toString(), { headers: { Accept: "application/json" } });
   } catch (error) {
     throw new ApiError(
-      `Cannot reach the Averta API at ${API_BASE}. Is the FastAPI server running? (${String(error)})`,
+      `Cannot reach the Averta API at ${API_BASE || window.location.origin}. Is the FastAPI server running? (${String(error)})`,
       0,
     );
   }

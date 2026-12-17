@@ -521,6 +521,61 @@ def test_extended_analytics_history_model_lab_and_threshold_endpoints(
         assert cors.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
 
+def test_same_origin_frontend_static_serving(
+    trained_pipeline: dict[str, Any], tmp_path: Path
+) -> None:
+    static_dir = tmp_path / "dist"
+    (static_dir / "assets").mkdir(parents=True)
+    shell = (
+        "<!doctype html><html><head><title>Averta</title></head>"
+        "<body><div id='root'></div></body></html>"
+    )
+    (static_dir / "index.html").write_text(shell, encoding="utf-8")
+    (static_dir / "assets" / "app.js").write_text("console.log('ok');", encoding="utf-8")
+    (static_dir / "favicon.svg").write_text(
+        "<svg xmlns='http://www.w3.org/2000/svg'></svg>", encoding="utf-8"
+    )
+    base: Path = trained_pipeline["base"]
+    data_dir: Path = trained_pipeline["data_dir"]
+    app = create_app(
+        data_dir / "scored_accounts.parquet",
+        base / "models" / "model.joblib",
+        dataset_dir=data_dir,
+        modeling_report_path=base / "reports" / "modeling_report.json",
+        explainability_report_path=base / "reports" / "explainability_report.json",
+        static_dir=static_dir,
+    )
+    html_headers = {"Accept": "text/html,application/xhtml+xml"}
+    with TestClient(app) as client:
+        # Browser navigations to client-side routes return the SPA shell, including paths
+        # that collide with JSON API routes (/accounts and /accounts/{id}).
+        for spa_path in ("/", "/accounts", "/accounts/123", "/cohorts", "/model"):
+            page = client.get(spa_path, headers=html_headers)
+            assert page.status_code == 200, spa_path
+            assert "<title>Averta</title>" in page.text
+            assert page.headers["content-type"].startswith("text/html")
+
+        # API fetches keep hitting JSON endpoints because they send Accept: application/json.
+        accounts = client.get(
+            "/accounts", params={"limit": 5}, headers={"Accept": "application/json"}
+        )
+        assert accounts.status_code == 200
+        assert accounts.json()["total"] == 2700
+        detail = client.get("/accounts/1", headers={"Accept": "application/json"})
+        assert detail.status_code == 200
+        assert detail.json()["account_id"] == 1
+        health = client.get("/health", headers=html_headers)
+        assert health.status_code == 200
+        assert health.json()["status"] == "ok"
+
+        # Static files and hashed assets are served; unknown client routes fall back to the shell.
+        assert client.get("/assets/app.js").text == "console.log('ok');"
+        favicon = client.get("/favicon.svg")
+        assert favicon.status_code == 200 and "<svg" in favicon.text
+        fallback = client.get("/some/client/route", headers=html_headers)
+        assert fallback.status_code == 200 and "<title>Averta</title>" in fallback.text
+
+
 def test_dashboard_helper_functions() -> None:
     assert format_currency(12345.67) == "$12,346"
     assert risk_badge("high") == "HIGH"

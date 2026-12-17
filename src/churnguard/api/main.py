@@ -10,9 +10,17 @@ from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from churnguard import __version__
-from churnguard.api.service import RiskBand, RiskService, ServiceError, SortOption
+from churnguard.api.service import (
+    RiskBand,
+    RiskService,
+    ServiceError,
+    SortOption,
+    release_unused_memory,
+)
 
 DEFAULT_SCORED_PATH = Path("data/processed/scored_accounts.parquet")
 DEFAULT_MODEL_PATH = Path("models/model.joblib")
@@ -46,8 +54,14 @@ def create_app(
     dataset_dir: str | Path | None = None,
     modeling_report_path: str | Path | None = None,
     explainability_report_path: str | Path | None = None,
+    static_dir: str | Path | None = None,
 ) -> FastAPI:
-    """Create the FastAPI app with configurable artifact paths."""
+    """Create the FastAPI app with configurable artifact paths.
+
+    When the frontend production build is present (explicit ``static_dir`` or the
+    ``AVERTA_STATIC_DIR`` environment variable, default ``frontend/dist``), the app also serves
+    the SPA on the same origin so one container can host API + UI without CORS.
+    """
     resolved_scored = Path(
         scored_path or os.environ.get("CHURN_GUARD_SCORED_PATH", str(DEFAULT_SCORED_PATH))
     )
@@ -76,6 +90,11 @@ def create_app(
         ).split(",")
         if origin.strip()
     ]
+    resolved_static = Path(
+        static_dir
+        if static_dir is not None
+        else os.environ.get("AVERTA_STATIC_DIR", "frontend/dist")
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -106,6 +125,25 @@ def create_app(
         allow_methods=["GET", "OPTIONS"],
         allow_headers=["*"],
     )
+
+    # Heavy analytics handlers allocate large transient frames; release unused allocator pages
+    # afterwards so resident memory stays inside 512 MB free hosting instances.
+    from starlette.concurrency import run_in_threadpool
+
+    heavy_paths = {
+        "/analytics/mrr-at-risk-history",
+        "/analytics/segments",
+        "/analytics/cohorts",
+        "/model/drift",
+        "/model/threshold-analysis",
+    }
+
+    @app.middleware("http")
+    async def memory_hygiene_middleware(request: Request, call_next: Any) -> Any:
+        response = await call_next(request)
+        if request.url.path in heavy_paths:
+            await run_in_threadpool(release_unused_memory)
+        return response
 
     def _service_error(exc: ServiceError) -> HTTPException:
         return HTTPException(status_code=503, detail=str(exc))
@@ -301,6 +339,45 @@ def create_app(
     @app.get("/model/drift", tags=["model"])
     def model_drift(service: ServiceDep) -> dict[str, Any]:
         return service.model_drift()
+
+    # ------------------------------------------------------------------
+    # Optional same-origin frontend (single-container / free hosting)
+    # ------------------------------------------------------------------
+    index_file = resolved_static / "index.html"
+    if index_file.is_file():
+        static_root = resolved_static.resolve()
+        assets_dir = resolved_static / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=assets_dir), name="frontend-assets")
+
+        def _is_spa_route(path: str) -> bool:
+            return path in {"/", "/accounts", "/cohorts", "/model"} or (
+                path.startswith("/accounts/") and path.count("/") == 2
+            )
+
+        @app.middleware("http")
+        async def spa_document_middleware(request: Request, call_next: Any) -> Any:
+            # Browser navigations (Accept: text/html) to client-side routes must return the
+            # SPA shell even when an API route shares the path (for example GET /accounts).
+            # API fetches send Accept: application/json, so they still reach the JSON route.
+            accept = request.headers.get("accept", "")
+            if (
+                request.method == "GET"
+                and "text/html" in accept
+                and _is_spa_route(request.url.path)
+            ):
+                return FileResponse(index_file)
+            return await call_next(request)
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_frontend(full_path: str) -> FileResponse:
+            if full_path:
+                candidate = (resolved_static / full_path).resolve()
+                if candidate.is_file() and (
+                    candidate == static_root or static_root in candidate.parents
+                ):
+                    return FileResponse(candidate)
+            return FileResponse(index_file)
 
     return app
 
