@@ -15,6 +15,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { apiGet, type HealthResponse } from "../lib/api";
 import { cn } from "../lib/format";
 import { AvertaLogo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 import { Badge, Skeleton } from "./ui";
 
 const NAV_ITEMS = [
@@ -97,8 +98,8 @@ export default function Layout() {
                   cn(
                     "group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition",
                     isActive
-                      ? "bg-ink-950 text-white shadow-sm"
-                      : "text-ink-700 hover:bg-slate-50 hover:text-ink-950",
+                      ? "bg-ink-950 text-white shadow-sm dark:bg-brand-500/20 dark:text-brand-700 dark:ring-1 dark:ring-brand-500/40"
+                      : "text-ink-700 hover:bg-panel hover:text-ink-950",
                   )
                 }
               >
@@ -107,7 +108,7 @@ export default function Layout() {
                     <Icon
                       className={cn(
                         "h-4 w-4 shrink-0",
-                        isActive ? "text-teal-200" : "text-ink-400 group-hover:text-brand-500",
+                        isActive ? "text-teal-200 dark:text-brand-500" : "text-ink-400 group-hover:text-brand-500",
                       )}
                     />
                     <span>{item.label}</span>
@@ -194,6 +195,7 @@ export default function Layout() {
               <p className="mt-0.5 hidden text-xs text-ink-500 sm:block">{page.subtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <ThemeToggle />
               <Badge tone="teal" className="hidden sm:inline-flex">
                 <Sparkles className="h-3 w-3" /> Synthetic data
               </Badge>
@@ -220,7 +222,7 @@ export default function Layout() {
                   className={({ isActive }) =>
                     cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition",
-                      isActive ? "bg-ink-950 text-white" : "text-ink-500 hover:bg-white",
+                      isActive ? "bg-ink-950 text-white dark:bg-brand-500/20 dark:text-brand-700 dark:ring-1 dark:ring-brand-500/40" : "text-ink-500 hover:bg-surface",
                     )
                   }
                 >

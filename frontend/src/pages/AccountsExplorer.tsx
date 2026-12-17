@@ -200,7 +200,7 @@ export default function AccountsExplorer() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Account ID, e.g. 12136"
-              className="w-full rounded-xl border border-line bg-white py-2 pl-9 pr-3 text-xs font-medium text-ink-900 shadow-sm outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15"
+              className="w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-3 text-xs font-medium text-ink-900 shadow-sm outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15"
             />
           </label>
           <SelectField label="Plan" value={plan} onChange={setPlan} options={planOptions} className="xl:col-span-2" />
@@ -230,7 +230,7 @@ export default function AccountsExplorer() {
               type="button"
               onClick={resetFilters}
               disabled={!hasActiveFilters}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-ink-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-ink-700 shadow-sm transition hover:bg-panel disabled:cursor-not-allowed disabled:opacity-45"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Reset
             </button>
@@ -264,7 +264,7 @@ export default function AccountsExplorer() {
               onClick={() =>
                 downloadCsv(`averta_accounts_${data?.snapshot_date ?? "latest"}.csv`, exportRows(items))
               }
-              className="inline-flex items-center gap-1.5 rounded-xl bg-ink-950 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-ink-900 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-ink-950 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-ink-900 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-brand-500 dark:text-slate-950 dark:hover:bg-brand-600"
               title="Download the accounts currently shown in this table as CSV"
             >
               <Download className="h-3.5 w-3.5" /> Export CSV
@@ -274,7 +274,7 @@ export default function AccountsExplorer() {
 
         <div className="scroll-thin overflow-x-auto">
           <table className="w-full min-w-[1040px] text-left text-xs">
-            <thead className="bg-slate-50/90 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+            <thead className="bg-panel/90 text-[10px] uppercase tracking-[0.06em] text-ink-500">
               <tr>
                 <th className="px-5 py-3 font-semibold">Account</th>
                 <th className="px-3 py-3 font-semibold">Churn risk</th>
@@ -327,11 +327,11 @@ export default function AccountsExplorer() {
                   <tr
                     key={account.account_id}
                     onClick={() => navigate(`/accounts/${account.account_id}`)}
-                    className="group cursor-pointer bg-white transition hover:bg-brand-50/40"
+                    className="group cursor-pointer bg-surface transition hover:bg-brand-50/40"
                   >
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 font-mono text-[11px] font-semibold text-ink-700">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-panel-strong font-mono text-[11px] font-semibold text-ink-700">
                           {String(account.risk_rank ?? "•").padStart(2, "0")}
                         </span>
                         <div>
@@ -359,7 +359,7 @@ export default function AccountsExplorer() {
                     </td>
                     <td className="px-3 py-3.5">
                       <div className="flex items-center gap-2" title={PRIORITY_FORMULA}>
-                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-panel-strong">
                           <div
                             className="h-full rounded-full bg-brand-500"
                             style={{ width: `${Math.min(100, Math.max(4, account.priority_score ?? 0))}%` }}
@@ -418,7 +418,7 @@ export default function AccountsExplorer() {
               <select
                 value={limit}
                 onChange={(event) => setLimit(Number(event.target.value))}
-                className="rounded-lg border border-line bg-white px-2 py-1 text-xs font-medium text-ink-800 outline-none focus:border-brand-500"
+                className="rounded-lg border border-line bg-surface px-2 py-1 text-xs font-medium text-ink-800 outline-none focus:border-brand-500"
               >
                 {[10, 25, 50, 100].map((value) => (
                   <option key={value} value={value}>
@@ -431,18 +431,18 @@ export default function AccountsExplorer() {
               type="button"
               disabled={offset === 0}
               onClick={() => setOffset(Math.max(0, offset - limit))}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2.5 py-1.5 font-medium text-ink-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-medium text-ink-700 transition hover:bg-panel disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" /> Prev
             </button>
-            <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-medium tabular text-ink-700">
+            <span className="rounded-lg bg-panel-strong px-2.5 py-1.5 font-medium tabular text-ink-700">
               Page {Math.floor(offset / limit) + 1} / {Math.max(1, Math.ceil(total / limit))}
             </span>
             <button
               type="button"
               disabled={offset + limit >= total}
               onClick={() => setOffset(offset + limit)}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2.5 py-1.5 font-medium text-ink-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-medium text-ink-700 transition hover:bg-panel disabled:cursor-not-allowed disabled:opacity-40"
             >
               Next <ChevronRight className="h-3.5 w-3.5" />
             </button>

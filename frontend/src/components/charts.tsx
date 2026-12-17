@@ -41,8 +41,8 @@ import {
   titleCase,
 } from "../lib/format";
 
-const AXIS_STYLE = { fontSize: 11, fill: "#64778b" } as const;
-const GRID_STROKE = "#e8edf3";
+const AXIS_STYLE = { fontSize: 11, fill: "var(--color-chart-axis)" } as const;
+const GRID_STROKE = "var(--color-chart-grid)";
 
 function ChartTooltip({
   active,
@@ -58,7 +58,7 @@ function ChartTooltip({
   if (!active || !payload || !payload.length) return null;
   const point = payload[0].payload;
   return (
-    <div className="rounded-xl border border-line bg-white/95 px-3 py-2.5 text-xs shadow-pop backdrop-blur">
+    <div className="rounded-xl border border-line bg-surface/95 px-3 py-2.5 text-xs shadow-pop backdrop-blur">
       <p className="mb-1.5 font-semibold text-ink-950">{label ?? point?.label ?? "Details"}</p>
       <div className="space-y-1">
         {rows.map((row) => (
@@ -83,16 +83,16 @@ export function MrrAtRiskChart({ months }: { months: HistoryMonth[] }) {
       <AreaChart data={months} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id="lowGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#10b981" stopOpacity={0.3} />
-            <stop offset="100%" stopColor="#10b981" stopOpacity={0.04} />
+            <stop offset="0%" stopColor="var(--color-chart-emerald)" stopOpacity={0.3} />
+            <stop offset="100%" stopColor="var(--color-chart-emerald)" stopOpacity={0.04} />
           </linearGradient>
           <linearGradient id="mediumGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.55} />
-            <stop offset="100%" stopColor="#f59e0b" stopOpacity={0.15} />
+            <stop offset="0%" stopColor="var(--color-chart-amber)" stopOpacity={0.55} />
+            <stop offset="100%" stopColor="var(--color-chart-amber)" stopOpacity={0.15} />
           </linearGradient>
           <linearGradient id="highGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.8} />
-            <stop offset="100%" stopColor="#f43f5e" stopOpacity={0.28} />
+            <stop offset="0%" stopColor="var(--color-chart-rose)" stopOpacity={0.8} />
+            <stop offset="100%" stopColor="var(--color-chart-rose)" stopOpacity={0.28} />
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID_STROKE} />
@@ -205,7 +205,7 @@ export function RenewalCalendarChart({ months }: { months: RenewalBucket[] }) {
           tick={AXIS_STYLE}
         />
         <Tooltip
-          cursor={{ fill: "rgba(15, 118, 110, 0.05)" }}
+          cursor={{ fill: "var(--color-chart-cursor)" }}
           content={({ active, payload }) => (
             <ChartTooltip
               active={active}
@@ -237,7 +237,7 @@ export function RenewalCalendarChart({ months }: { months: RenewalBucket[] }) {
           wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
           formatter={(value) => <span className="text-ink-500">{value}</span>}
         />
-        <Bar dataKey="other_mrr" name="Other risk MRR" stackId="1" fill="#99c9c4" radius={[0, 0, 4, 4]} />
+        <Bar dataKey="other_mrr" name="Other risk MRR" stackId="1" fill="var(--color-chart-teal-soft)" radius={[0, 0, 4, 4]} />
         <Bar dataKey="high_risk_mrr" name="High-risk MRR" stackId="1" fill={RISK_META.high.chart} radius={[6, 6, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
@@ -245,10 +245,10 @@ export function RenewalCalendarChart({ months }: { months: RenewalBucket[] }) {
 }
 
 function bubbleColor(probability: number | null): string {
-  if (probability === null) return "#94a3b8";
-  if (probability >= 0.0475) return "#e11d48";
-  if (probability >= 0.02) return "#d97706";
-  return "#0f766e";
+  if (probability === null) return "var(--color-bubble-null)";
+  if (probability >= 0.0475) return "var(--color-bubble-high)";
+  if (probability >= 0.02) return "var(--color-bubble-medium)";
+  return "var(--color-bubble-low)";
 }
 
 function MatrixBubble(props: any) {
@@ -260,7 +260,7 @@ function MatrixBubble(props: any) {
   const showLabel = radius > 16;
   return (
     <g>
-      <circle cx={cx} cy={cy} r={radius} fill={fill} fillOpacity={0.82} stroke="#ffffff" strokeWidth={2} />
+      <circle cx={cx} cy={cy} r={radius} fill={fill} fillOpacity={0.82} stroke="var(--color-surface)" strokeWidth={2} />
       {showLabel && (
         <text
           x={cx}
@@ -268,7 +268,7 @@ function MatrixBubble(props: any) {
           textAnchor="middle"
           fontSize={Math.min(12, Math.max(9, radius / 2.2))}
           fontWeight={700}
-          fill="#ffffff"
+          fill="var(--color-bubble-text)"
         >
           {accounts}
         </text>
@@ -304,7 +304,7 @@ export function RiskValueMatrixChart({ data }: { data: RiskValueMatrixResponse }
             tickLine={false}
             axisLine={false}
             tick={AXIS_STYLE}
-            label={{ value: "Current MRR tier", position: "insideBottom", offset: -6, fontSize: 11, fill: "#8698aa" }}
+            label={{ value: "Current MRR tier", position: "insideBottom", offset: -6, fontSize: 11, fill: "var(--color-ink-400)" }}
           />
           <YAxis
             type="number"
@@ -325,7 +325,7 @@ export function RiskValueMatrixChart({ data }: { data: RiskValueMatrixResponse }
               if (!active || !payload || !payload.length) return null;
               const point = payload[0].payload as any;
               return (
-                <div className="rounded-xl border border-line bg-white/95 px-3 py-2.5 text-xs shadow-pop">
+                <div className="rounded-xl border border-line bg-surface/95 px-3 py-2.5 text-xs shadow-pop">
                   <p className="mb-1.5 font-semibold text-ink-950">
                     {point.mrr_tier} MRR · {point.prob_bin} probability
                   </p>
@@ -388,7 +388,7 @@ export function SegmentChurnChart({ rows }: { rows: SegmentRow[] }) {
           tick={AXIS_STYLE}
         />
         <Tooltip
-          cursor={{ fill: "rgba(15, 118, 110, 0.05)" }}
+          cursor={{ fill: "var(--color-chart-cursor)" }}
           content={({ active, payload }) => (
             <ChartTooltip
               active={active}
@@ -409,7 +409,7 @@ export function SegmentChurnChart({ rows }: { rows: SegmentRow[] }) {
         />
         <Bar dataKey="churn_rate_pct" name="Observed churn rate" fill={BRAND.teal} radius={[0, 6, 6, 0]} barSize={18}>
           {data.map((entry) => (
-            <Cell key={entry.segment} fill={entry.segment === "monthly" ? "#d97706" : BRAND.teal} />
+            <Cell key={entry.segment} fill={entry.segment === "monthly" ? "var(--color-chart-amber)" : BRAND.teal} />
           ))}
         </Bar>
       </BarChart>
@@ -439,7 +439,7 @@ export function CalibrationChart({ points }: { points: Array<{ mean_predicted: n
           tickLine={false}
           axisLine={false}
           tick={AXIS_STYLE}
-          label={{ value: "Mean predicted risk", position: "insideBottom", offset: -2, fontSize: 11, fill: "#8698aa" }}
+          label={{ value: "Mean predicted risk", position: "insideBottom", offset: -2, fontSize: 11, fill: "var(--color-ink-400)" }}
         />
         <YAxis
           type="number"
@@ -458,7 +458,7 @@ export function CalibrationChart({ points }: { points: Array<{ mean_predicted: n
               label={`Predicted ${label}%`}
               rows={[
                 { label: "Observed churn", value: (p) => `${p.observed}%`, color: BRAND.teal },
-                { label: "Perfect calibration", value: (p) => `${p.perfect}%`, color: "#94a3b8" },
+                { label: "Perfect calibration", value: (p) => `${p.perfect}%`, color: "var(--color-chart-muted)" },
               ]}
             />
           )}
@@ -468,7 +468,7 @@ export function CalibrationChart({ points }: { points: Array<{ mean_predicted: n
           type="linear"
           dataKey="perfect"
           name="Perfect calibration"
-          stroke="#94a3b8"
+          stroke="var(--color-chart-muted)"
           strokeDasharray="5 4"
           strokeWidth={1.5}
           dot={false}
@@ -479,7 +479,7 @@ export function CalibrationChart({ points }: { points: Array<{ mean_predicted: n
           name="Observed churn rate"
           stroke={BRAND.teal}
           strokeWidth={2.5}
-          dot={{ r: 4, fill: BRAND.teal, strokeWidth: 2, stroke: "#fff" }}
+          dot={{ r: 4, fill: BRAND.teal, strokeWidth: 2, stroke: "var(--color-surface)" }}
         />
       </LineChart>
     </ResponsiveContainer>
@@ -525,7 +525,7 @@ export function MonthlyStabilityChart({ rows }: { rows: MonthlyRow[] }) {
               label={String(label)}
               rows={[
                 { label: "ROC-AUC", value: (p) => formatPercent(p.roc_auc), color: BRAND.teal },
-                { label: "PR-AUC", value: (p) => formatPercent(p.pr_auc), color: "#d97706" },
+                { label: "PR-AUC", value: (p) => formatPercent(p.pr_auc), color: "var(--color-chart-amber)" },
                 { label: "Rows", value: (p) => formatNumber(p.rows) },
                 { label: "Positives", value: (p) => formatNumber(p.positives) },
                 { label: "Precision", value: (p) => formatPercent(p.precision) },
@@ -549,9 +549,9 @@ export function MonthlyStabilityChart({ rows }: { rows: MonthlyRow[] }) {
           type="monotone"
           dataKey="pr_pct"
           name="PR-AUC (right)"
-          stroke="#d97706"
+          stroke="var(--color-chart-amber)"
           strokeWidth={2.5}
-          dot={{ r: 3.5, fill: "#d97706" }}
+          dot={{ r: 3.5, fill: "var(--color-chart-amber)" }}
         />
       </LineChart>
     </ResponsiveContainer>
@@ -610,8 +610,8 @@ export function ThresholdCurveCharts({
                   label={`Threshold ${formatPercent(Number(label))}`}
                   rows={[
                     { label: "Validation precision", value: (p) => formatPercent(p.val_precision), color: BRAND.teal },
-                    { label: "Validation recall", value: (p) => formatPercent(p.val_recall), color: "#6366f1" },
-                    { label: "Validation contact rate", value: (p) => formatPercent(p.val_contact_rate), color: "#d97706" },
+                    { label: "Validation recall", value: (p) => formatPercent(p.val_recall), color: "var(--color-chart-indigo)" },
+                    { label: "Validation contact rate", value: (p) => formatPercent(p.val_contact_rate), color: "var(--color-chart-amber)" },
                     { label: "Validation F1", value: (p) => formatPercent(p.val_f1) },
                     { label: "Test precision", value: (p) => formatPercent(p.test_precision) },
                     { label: "Test recall", value: (p) => formatPercent(p.test_recall) },
@@ -621,14 +621,14 @@ export function ThresholdCurveCharts({
             />
             <Legend wrapperStyle={{ fontSize: 11 }} formatter={(value) => <span className="text-ink-500">{value}</span>} />
             <ReferenceLine x={optimalThreshold} stroke={RISK_META.high.chart} strokeDasharray="4 4" />
-            <ReferenceLine x={capacityThreshold} stroke="#6366f1" strokeDasharray="2 4" />
+            <ReferenceLine x={capacityThreshold} stroke="var(--color-chart-indigo)" strokeDasharray="2 4" />
             <Line type="monotone" dataKey="val_precision_pct" name="Precision" stroke={BRAND.teal} strokeWidth={2.5} dot={false} />
-            <Line type="monotone" dataKey="val_recall_pct" name="Recall" stroke="#6366f1" strokeWidth={2.5} dot={false} />
+            <Line type="monotone" dataKey="val_recall_pct" name="Recall" stroke="var(--color-chart-indigo)" strokeWidth={2.5} dot={false} />
             <Line
               type="monotone"
               dataKey="val_contact_rate_pct"
               name="Contact rate"
-              stroke="#d97706"
+              stroke="var(--color-chart-amber)"
               strokeWidth={2}
               dot={false}
             />
@@ -644,8 +644,8 @@ export function ThresholdCurveCharts({
           <ComposedChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 6 }}>
             <defs>
               <linearGradient id="costGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#e11d48" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="#e11d48" stopOpacity={0.02} />
+                <stop offset="0%" stopColor="var(--color-chart-rose)" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="var(--color-chart-rose)" stopOpacity={0.02} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
@@ -681,7 +681,7 @@ export function ThresholdCurveCharts({
               )}
             />
             <ReferenceLine x={optimalThreshold} stroke={RISK_META.high.chart} strokeDasharray="4 4" />
-            <ReferenceLine x={capacityThreshold} stroke="#6366f1" strokeDasharray="2 4" />
+            <ReferenceLine x={capacityThreshold} stroke="var(--color-chart-indigo)" strokeDasharray="2 4" />
             <Area
               type="monotone"
               dataKey="val_cost_k"
@@ -724,7 +724,7 @@ export function GlobalImportanceChart({
           tick={AXIS_STYLE}
         />
         <Tooltip
-          cursor={{ fill: "rgba(15, 118, 110, 0.05)" }}
+          cursor={{ fill: "var(--color-chart-cursor)" }}
           content={({ active, payload }) => (
             <ChartTooltip
               active={active}
@@ -772,9 +772,9 @@ export function DriverBarsChart({
           axisLine={false}
           tick={AXIS_STYLE}
         />
-        <ReferenceLine x={0} stroke="#cfd8e3" />
+        <ReferenceLine x={0} stroke="var(--color-line-strong)" />
         <Tooltip
-          cursor={{ fill: "rgba(15, 118, 110, 0.05)" }}
+          cursor={{ fill: "var(--color-chart-cursor)" }}
           content={({ active, payload }) => (
             <ChartTooltip
               active={active}
@@ -851,7 +851,7 @@ export function DriftScoreChart({ months }: { months: DriftMonthRow[] }) {
                     p.observed_churn_rate === null
                       ? "n/a (censored)"
                       : formatPercent(p.observed_churn_rate),
-                  color: "#d97706",
+                  color: "var(--color-chart-amber)",
                 },
                 { label: "Accounts", value: (p) => formatNumber(p.accounts) },
                 { label: "Labeled share", value: (p) => formatPercent(p.labeled_share) },
@@ -875,9 +875,9 @@ export function DriftScoreChart({ months }: { months: DriftMonthRow[] }) {
           type="monotone"
           dataKey="observed_pct"
           name="Observed churn (60d)"
-          stroke="#d97706"
+          stroke="var(--color-chart-amber)"
           strokeWidth={2.25}
-          dot={{ r: 3.5, fill: "#d97706" }}
+          dot={{ r: 3.5, fill: "var(--color-chart-amber)" }}
           connectNulls={false}
         />
         <Line
@@ -927,10 +927,10 @@ export function PsiFeatureChart({
           axisLine={false}
           tick={AXIS_STYLE}
         />
-        <ReferenceLine x={lowThreshold} stroke="#d97706" strokeDasharray="4 4" />
+        <ReferenceLine x={lowThreshold} stroke="var(--color-chart-amber)" strokeDasharray="4 4" />
         <ReferenceLine x={moderateThreshold} stroke={RISK_META.high.chart} strokeDasharray="4 4" />
         <Tooltip
-          cursor={{ fill: "rgba(15, 118, 110, 0.05)" }}
+          cursor={{ fill: "var(--color-chart-cursor)" }}
           content={({ active, payload }) => (
             <ChartTooltip
               active={active}
@@ -1003,7 +1003,7 @@ export function RollingOriginChart({ folds }: { folds: RollingOriginFold[] }) {
               label={`Fold ${label}`}
               rows={[
                 { label: "ROC-AUC", value: (p) => formatPercent(p.roc_auc), color: BRAND.teal },
-                { label: "PR-AUC", value: (p) => formatPercent(p.pr_auc), color: "#d97706" },
+                { label: "PR-AUC", value: (p) => formatPercent(p.pr_auc), color: "var(--color-chart-amber)" },
                 { label: "Brier", value: (p) => Number(p.brier_score ?? 0).toFixed(4) },
                 { label: "Train rows", value: (p) => formatNumber(p.train_rows) },
                 { label: "Test rows", value: (p) => formatNumber(p.test_rows) },
@@ -1031,9 +1031,9 @@ export function RollingOriginChart({ folds }: { folds: RollingOriginFold[] }) {
           type="monotone"
           dataKey="pr_pct"
           name="PR-AUC (right)"
-          stroke="#d97706"
+          stroke="var(--color-chart-amber)"
           strokeWidth={2.5}
-          dot={{ r: 3.5, fill: "#d97706" }}
+          dot={{ r: 3.5, fill: "var(--color-chart-amber)" }}
         />
       </LineChart>
     </ResponsiveContainer>
@@ -1042,8 +1042,8 @@ export function RollingOriginChart({ folds }: { folds: RollingOriginFold[] }) {
 
 export const CHART_COLORS = {
   teal: BRAND.teal,
-  amber: "#d97706",
+  amber: "var(--color-chart-amber)",
   rose: RISK_META.high.chart,
-  slate: "#94a3b8",
+  slate: "var(--color-chart-muted)",
   ink: BRAND.ink,
 };

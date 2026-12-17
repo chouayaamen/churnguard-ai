@@ -15,7 +15,7 @@ function cellPresentation(
       title: `${monthLabel} · ${formatPercent(cell.churn_rate)} observed 60-day churn across ${formatNumber(cell.observed_rows)} labeled snapshots (${formatNumber(cell.positives)} churners)`,
       style: {
         backgroundColor: `rgba(190, 18, 60, ${intensity.toFixed(2)})`,
-        color: intensity > 0.5 ? "#ffffff" : "#7f1d1d",
+        color: intensity > 0.5 ? "var(--color-heat-text-strong)" : "var(--color-heat-text)",
       },
       className: "font-semibold",
     };
@@ -25,14 +25,14 @@ function cellPresentation(
       label: "·",
       title: `${monthLabel} · ${formatNumber(cell.observed_rows)} observed labeled snapshots — suppressed because the cell is below the minimum sample size`,
       style: {},
-      className: "bg-slate-50 text-ink-300",
+      className: "bg-panel text-ink-300",
     };
   }
   return {
     label: "–",
     title: `${monthLabel} · no observed labeled snapshots (censored or not yet observed)`,
     style: {},
-    className: "bg-slate-50/60 text-ink-300",
+    className: "bg-panel/60 text-ink-300",
   };
 }
 
@@ -61,7 +61,7 @@ export function CohortHeatmap({
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-10 bg-white px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-500"
+                className="sticky left-0 z-10 bg-surface px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-500"
               >
                 Cohort
               </th>
@@ -88,11 +88,11 @@ export function CohortHeatmap({
               <tr key={row.cohort}>
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 whitespace-nowrap rounded-lg bg-white px-3 py-1.5 text-left text-xs font-semibold text-ink-900"
+                  className="sticky left-0 z-10 whitespace-nowrap rounded-lg bg-surface px-3 py-1.5 text-left text-xs font-semibold text-ink-900"
                 >
                   {row.cohort}
                 </th>
-                <td className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-right text-[11px] tabular text-ink-600">
+                <td className="rounded-lg bg-panel px-2.5 py-1.5 text-right text-[11px] tabular text-ink-600">
                   {formatNumber(row.accounts)}
                 </td>
                 {row.cells.map((cell) => {

@@ -10,7 +10,7 @@ export const RISK_META: Record<
     bg: "bg-risk-high-soft",
     border: "border-rose-200",
     dot: "bg-risk-high",
-    chart: "#e11d48",
+    chart: "var(--color-chart-rose)",
   },
   medium: {
     label: "Medium risk",
@@ -18,7 +18,7 @@ export const RISK_META: Record<
     bg: "bg-risk-medium-soft",
     border: "border-amber-200",
     dot: "bg-risk-medium",
-    chart: "#d97706",
+    chart: "var(--color-chart-amber)",
   },
   low: {
     label: "Low risk",
@@ -26,18 +26,18 @@ export const RISK_META: Record<
     bg: "bg-risk-low-soft",
     border: "border-emerald-200",
     dot: "bg-risk-low",
-    chart: "#059669",
+    chart: "var(--color-chart-emerald)",
   },
 };
 
 export const BRAND = {
-  ink: "#0b1f33",
-  teal: "#0f766e",
-  tealLight: "#5eada6",
-  slate: "#94a3b8",
-  amber: "#d97706",
-  rose: "#e11d48",
-  emerald: "#059669",
+  ink: "var(--color-ink-950)",
+  teal: "var(--color-chart-teal)",
+  tealLight: "var(--color-chart-teal-soft)",
+  slate: "var(--color-chart-muted)",
+  amber: "var(--color-chart-amber)",
+  rose: "var(--color-chart-rose)",
+  emerald: "var(--color-chart-emerald)",
 };
 
 export function cn(...classes: Array<string | false | null | undefined>): string {

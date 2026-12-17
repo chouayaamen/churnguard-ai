@@ -176,6 +176,31 @@ def _drift_level(psi: float) -> str:
     return "high"
 
 
+def _observed_label_mask(
+    history: pd.DataFrame,
+    observation_end: str | date | None,
+    horizon_days: int = 60,
+) -> pd.Series:
+    """Mask positive/negative labels from snapshot months whose 60-day window fully closed.
+
+    In the final, partially observed snapshot month(s), early churners can already have a
+    positive label while everyone else is still censored. Dividing positives by observed
+    labels for such a month would be biased upward (for example 100% with zero negatives), so
+    observed-rate analytics restrict themselves to months whose month-end plus the label
+    horizon falls on or before the end of the observation window.
+    """
+    false_mask = pd.Series(False, index=history.index)
+    if "label_status" not in history.columns or history.empty:
+        return false_mask
+    snapshot = pd.to_datetime(history["snapshot_date"])
+    end = pd.Timestamp(observation_end) if observation_end is not None else snapshot.max()
+    if pd.isna(end):
+        return false_mask
+    cutoff = end - pd.Timedelta(days=horizon_days)
+    month_last_day = snapshot.dt.to_period("M").dt.to_timestamp("M")
+    return history["label_status"].isin(["positive", "negative"]) & (month_last_day <= cutoff)
+
+
 class RiskService:
     """Holds scored accounts/history, the model bundle, and reporting artifacts."""
 
@@ -754,7 +779,12 @@ class RiskService:
                     )
                     if float(group["mrr"].sum()) > 0
                     else 0.0,
-                    "observed_churn_rate": round(positive / observed, 4) if observed else None,
+                    # Only report a monthly churn rate when every label in the month is
+                    # observed; a partially censored month only shows known churners and would
+                    # otherwise produce a misleading rate (e.g. 100% with zero negatives).
+                    "observed_churn_rate": (
+                        round(positive / observed, 4) if observed and censored == 0 else None
+                    ),
                     "positive": positive,
                     "negative": negative,
                     "censored": censored,
@@ -765,9 +795,9 @@ class RiskService:
             "snapshot_date": self.snapshot_date,
             "filters": {"plan": plan, "company_size": company_size, "billing_cycle": billing_cycle},
             "note": (
-                "MRR by risk band per monthly snapshot using the current model. Actual observed "
-                "churn rate is positive/(positive+negative) labels only; censored rows are "
-                "excluded."
+                "MRR by risk band per monthly snapshot using the current model. Observed churn "
+                "rate is positive/(positive+negative) and is shown only for fully observed "
+                "months (no censored labels); censored rows are never treated as negatives."
             ),
         }
 
@@ -830,14 +860,14 @@ class RiskService:
     def segments_summary(self) -> dict[str, Any]:
         latest = self.frame
         history_observed = self.history
+        observation_end = self._manifest.get("observation_end_date") if self._manifest else None
+        observed_mask = _observed_label_mask(history_observed, observation_end)
         rate_by_dimension: dict[str, dict[str, float | None]] = {}
         for dimension in ("plan_code", "company_size", "billing_cycle", "industry"):
             if "label_status" not in history_observed.columns:
                 rate_by_dimension[dimension] = {}
                 continue
-            observed = history_observed[
-                history_observed["label_status"].isin(["positive", "negative"])
-            ]
+            observed = history_observed[observed_mask]
             rates: dict[str, float | None] = {}
             for value, group in observed.groupby(dimension, sort=True):
                 positives = int((group["label_status"] == "positive").sum())
@@ -1016,10 +1046,9 @@ class RiskService:
             (history["snapshot_date"].dt.year - history["cohort_period"].dt.year) * 12
             + (history["snapshot_date"].dt.month - history["cohort_period"].dt.month)
         ).astype(int)
-        observed = history[
-            history["label_status"].isin(["positive", "negative"])
-            & (history["month_index"] < max_months)
-        ].copy()
+        observation_end = self._manifest.get("observation_end_date") if self._manifest else None
+        label_observed = _observed_label_mask(history, observation_end)
+        observed = history[label_observed & (history["month_index"] < max_months)].copy()
         observed["is_churn"] = (observed["label_status"] == "positive").astype(int)
         grouped = (
             observed.groupby(["cohort", "month_index"])["is_churn"].agg(["count", "sum", "mean"])
@@ -1059,15 +1088,16 @@ class RiskService:
                             "suppressed_low_sample": False,
                         }
                     )
-            observed_cohort = int(cohort_slice["label_status"].isin(["positive", "negative"]).sum())
-            cohort_positives = int((cohort_slice["label_status"] == "positive").sum())
+            cohort_labels = cohort_slice[label_observed.loc[cohort_slice.index]]
+            observed_cohort = int(len(cohort_labels))
+            cohort_positives = int((cohort_labels["label_status"] == "positive").sum())
             cohort_rows.append(
                 {
                     "cohort": str(cohort),
                     "accounts": int(cohort_slice["account_id"].nunique()),
                     "cells": cells,
                     "observed_positive": cohort_positives,
-                    "observed_negative": int((cohort_slice["label_status"] == "negative").sum()),
+                    "observed_negative": int((cohort_labels["label_status"] == "negative").sum()),
                     "observed_churn_rate": (
                         round(cohort_positives / observed_cohort, 4)
                         if observed_cohort >= min_cell_rows
@@ -1081,8 +1111,8 @@ class RiskService:
             "max_months": max_months,
             "min_cell_rows": min_cell_rows,
             "metric": (
-                "Observed 60-day churn rate among positive/negative labeled snapshots "
-                "(censored excluded)."
+                "Observed 60-day churn rate among positive/negative labeled snapshots in fully "
+                "observed months (censored and partially observed months excluded)."
             ),
             "cohort_definition": (
                 "Acquisition quarter approximated by each account's first observed monthly "
@@ -1090,8 +1120,10 @@ class RiskService:
             ),
             "note": (
                 "Month index 0 is the account's first observed snapshot month. Censored or "
-                "not-yet-observed cells are blank rather than zero, and cells with fewer than "
-                f"{min_cell_rows} observed accounts are suppressed to avoid noisy 0%/100% rates."
+                "not-yet-observed cells, including months whose 60-day label window has not "
+                "fully closed by the end of the dataset, are blank rather than zero, and cells "
+                f"with fewer than {min_cell_rows} observed accounts are suppressed to avoid "
+                "noisy 0%/100% rates."
             ),
         }
 
@@ -1194,13 +1226,16 @@ class RiskService:
             positive = int(labels.get("positive", 0))
             negative = int(labels.get("negative", 0))
             observed = positive + negative
+            censored = int(labels.get("censored", 0))
             months.append(
                 {
                     "snapshot_date": snapshot_date.isoformat(),
                     "accounts": int(len(group)),
                     "mean_probability": round(float(group["churn_probability"].mean()), 4),
                     "high_risk_share": round(float((group["risk_band"] == "high").mean()), 4),
-                    "observed_churn_rate": round(positive / observed, 4) if observed else None,
+                    "observed_churn_rate": (
+                        round(positive / observed, 4) if observed and censored == 0 else None
+                    ),
                     "labeled_share": round(observed / max(1, len(group)), 4),
                 }
             )

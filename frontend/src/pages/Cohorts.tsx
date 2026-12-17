@@ -158,7 +158,7 @@ export default function Cohorts() {
           />
           <div className="scroll-thin overflow-x-auto rounded-xl border border-line">
             <table className="w-full min-w-[560px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+              <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                 <tr>
                   <th className="px-3 py-2.5 font-semibold">Cohort</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Accounts</th>
@@ -169,7 +169,7 @@ export default function Cohorts() {
               </thead>
               <tbody className="divide-y divide-line">
                 {cohorts.map((cohort) => (
-                  <tr key={cohort.cohort} className="bg-white hover:bg-slate-50/70">
+                  <tr key={cohort.cohort} className="bg-surface hover:bg-panel/70">
                     <td className="px-3 py-2.5 font-medium text-ink-900">{cohort.cohort}</td>
                     <td className="px-3 py-2.5 text-right tabular text-ink-700">
                       {formatNumber(cohort.accounts)}
@@ -224,13 +224,13 @@ export default function Cohorts() {
             <div className="flex flex-wrap gap-2">
               <Link
                 to="/accounts?risk_band=high&sort=priority_desc"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-ink-950 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-ink-900"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-ink-950 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-ink-900 dark:bg-brand-500 dark:text-slate-950 dark:hover:bg-brand-600"
               >
                 Open high-risk accounts
               </Link>
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-ink-700 shadow-sm transition hover:text-brand-700"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-ink-700 shadow-sm transition hover:text-brand-700"
               >
                 Back to Revenue Command Center
               </Link>

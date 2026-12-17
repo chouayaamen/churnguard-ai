@@ -17,6 +17,7 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
 - Ink/navy `#0b1f33`, brand teal `#0f766e`, risk palette: rose `#e11d48` (high), amber `#d97706` (medium), emerald `#059669` (low).
 - Typography: bundled **Inter Variable** for UI and **JetBrains Mono Variable** for identifiers; tabular numerals for money, probabilities, and metrics.
 - Consistent UI primitives: KPI cards, risk pills, delta chips, stat tiles, tabs, select/range fields, skeleton shimmer loaders, actionable error states with retry.
+- **Light & dark themes:** a header toggle (`frontend/src/components/ThemeToggle.tsx`, sun/moon) switches the `dark` class on `<html>`, persists the choice in `localStorage` (`averta-theme`), and otherwise follows the OS `prefers-color-scheme` on first visit. An inline script in `frontend/index.html` applies the theme before first paint. Design tokens (`--color-canvas`, `--color-surface`, `--color-ink-*`, `--color-line`, brand/risk palettes) are CSS variables in `frontend/src/index.css`; `html.dark` overrides them (plus the status palette and chart variables), so all pages, Recharts axes/lines/bars/tooltips, and the cohort heatmap follow the theme automatically.
 - Responsive layout: fixed sidebar on desktop, compact scrolling navigation + stacked cards on smaller screens.
 - Every screen carries a "Synthetic data" badge and non-causal framing where relevant.
 - Brand mark: custom **Averta** logo - a stylized "A" with a signal-pulse crossbar on a teal-to-navy rounded tile (`frontend/src/components/Logo.tsx`), also used as the browser favicon (`frontend/public/favicon.svg`).
@@ -26,7 +27,7 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
 ### `/` — Revenue Command Center
 
 - **KPI strip:** Active accounts, Total MRR, High-risk MRR exposure, MRR at risk (high + medium), Renewing next 3 months, each with prior-snapshot delta chips / contextual subtext.
-- **Trend filters:** plan, company size, billing cycle; filters drive the MRR-at-risk history. Displays observed 60-day churn for the latest labeled two-month window and the prior window.
+- **Trend filters:** plan, company size, billing cycle; filters drive the MRR-at-risk history. Displays observed 60-day churn for the latest fully observed two-month window and the prior fully observed window (partially censored months are excluded to avoid biased rates).
 - **MRR at Risk Over Time:** 24-month stacked area chart (low / medium / high-risk MRR) with detailed tooltip including total MRR and observed 60-day churn (censored months show `n/a`).
 - **Renewal Calendar:** next 12 calendar months of current-MRR renewals, stacked as high-risk vs other risk MRR, with tooltips for accounts, MRR, and high-risk share.
 - **Risk × Value Matrix:** bubble matrix by probability bin (0–1%, 1–2%, 2–3.5%, 3.5–5%, ≥5%) and current MRR tier (`<$100`, `$100–$499`, `≥$500`); bubble size = accounts, color = average risk, count labels inside bubbles, rich tooltip.
@@ -46,7 +47,7 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
 ### `/cohorts` — Retention & Cohorts
 
 - **Cohort churn heatmap:** quarterly cohorts by the quarter of each account's first observed monthly snapshot, with columns M0–M11 for months since first snapshot. Cell color scales with observed 60-day churn rate; each cell shows its rate or a suppressed/blank marker.
-- **Honest missingness:** cells with fewer than 25 observed accounts are suppressed (`·`) instead of showing noisy 0%/100% rates; censored or not-yet-observed cells are blank (`–`).
+- **Honest missingness:** cells with fewer than 25 observed accounts are suppressed (`·`) instead of showing noisy 0%/100% rates; censored or not-yet-observed cells are blank (`–`). Partially observed final snapshot months (whose 60-day label window has not fully closed) are excluded from observed-rate calculations across cohorts, segments, monthly history, and drift series — only fully observed months are shown.
 - **Cohort summary table, KPI tiles, and latest-cohort tile** (cohort count, accounts in cohorts, overall observed churn, peak observed cell, latest cohort's first observable month).
 - Notes explain that cohorts approximate panel entry from the first observed snapshot (not contractual signing date), and censored snapshots are excluded from denominators.
 

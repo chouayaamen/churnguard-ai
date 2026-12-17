@@ -135,7 +135,7 @@ function RollingOriginCard({ backtest }: { backtest?: RollingOriginBacktest }) {
           </div>
           <div className="scroll-thin mt-3 overflow-x-auto rounded-xl border border-line">
             <table className="w-full min-w-[760px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+              <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Test month</th>
                   <th className="px-3 py-2 text-right font-semibold">Train rows</th>
@@ -149,7 +149,7 @@ function RollingOriginCard({ backtest }: { backtest?: RollingOriginBacktest }) {
               </thead>
               <tbody className="divide-y divide-line">
                 {folds.map((fold) => (
-                  <tr key={fold.snapshot_date} className="bg-white">
+                  <tr key={fold.snapshot_date} className="bg-surface">
                     <td className="px-3 py-2 font-medium text-ink-900">
                       {formatShortDate(fold.snapshot_date)}
                     </td>
@@ -235,7 +235,7 @@ function PerformanceTab({ report }: { report: ModelingReport }) {
           />
           <div className="scroll-thin mb-4 overflow-x-auto rounded-xl border border-line">
             <table className="w-full min-w-[600px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+              <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                 <tr>
                   <th className="px-3 py-2.5 font-semibold">Model</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Train ROC</th>
@@ -247,7 +247,7 @@ function PerformanceTab({ report }: { report: ModelingReport }) {
               </thead>
               <tbody className="divide-y divide-line">
                 {comparisonRows.map((row) => (
-                  <tr key={row.name} className={row.selected ? "bg-brand-50/50" : "bg-white"}>
+                  <tr key={row.name} className={row.selected ? "bg-brand-50/50" : "bg-surface"}>
                     <td className="px-3 py-2.5 font-medium text-ink-900">
                       <span className="flex flex-wrap items-center gap-1.5">
                         {row.display}
@@ -266,16 +266,16 @@ function PerformanceTab({ report }: { report: ModelingReport }) {
           </div>
           <ResponsiveContainer width="100%" height={210}>
             <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={4}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8edf3" />
-              <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#64778b" }} />
-              <YAxis tickFormatter={(value) => `${value}%`} width={42} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#64778b" }} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-chart-grid)" />
+              <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-chart-axis)" }} />
+              <YAxis tickFormatter={(value) => `${value}%`} width={42} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-chart-axis)" }} />
               <Tooltip
-                cursor={{ fill: "rgba(15, 118, 110, 0.05)" }}
+                cursor={{ fill: "var(--color-chart-cursor)" }}
                 content={({ active, payload }: any) => {
                   if (!active || !payload || !payload.length) return null;
                   const point = payload[0].payload;
                   return (
-                    <div className="rounded-xl border border-line bg-white/95 px-3 py-2.5 text-xs shadow-pop">
+                    <div className="rounded-xl border border-line bg-surface/95 px-3 py-2.5 text-xs shadow-pop">
                       <p className="mb-1.5 font-semibold text-ink-950">{point.fullName}</p>
                       {[
                         ["Train PR-AUC", point.train_pr],
@@ -291,14 +291,14 @@ function PerformanceTab({ report }: { report: ModelingReport }) {
                   );
                 }}
               />
-              <Bar dataKey="train_pr" name="Train PR-AUC" fill="#94a3b8" radius={[4, 4, 0, 0]} barSize={22}>
+              <Bar dataKey="train_pr" name="Train PR-AUC" fill="var(--color-chart-muted)" radius={[4, 4, 0, 0]} barSize={22}>
                 {chartData.map((entry) => (
-                  <Cell key={entry.fullName} fill={entry.selected ? "#0b615b" : "#94a3b8"} />
+                  <Cell key={entry.fullName} fill={entry.selected ? "var(--color-chart-teal-strong)" : "var(--color-chart-muted)"} />
                 ))}
               </Bar>
-              <Bar dataKey="val_pr" name="Validation PR-AUC" fill="#0f766e" radius={[4, 4, 0, 0]} barSize={22}>
+              <Bar dataKey="val_pr" name="Validation PR-AUC" fill="var(--color-chart-teal)" radius={[4, 4, 0, 0]} barSize={22}>
                 {chartData.map((entry) => (
-                  <Cell key={entry.fullName} fill={entry.selected ? BRAND.teal : "#99c9c4"} />
+                  <Cell key={entry.fullName} fill={entry.selected ? BRAND.teal : "var(--color-chart-teal-soft)"} />
                 ))}
               </Bar>
             </BarChart>
@@ -415,7 +415,7 @@ function PerformanceTab({ report }: { report: ModelingReport }) {
             {(["high", "medium", "low"] as RiskBand[]).map((band) => {
               const summary = report.test_risk_band_summary[band];
               return (
-                <div key={band} className="rounded-xl border border-line bg-white p-3.5">
+                <div key={band} className="rounded-xl border border-line bg-surface p-3.5">
                   <div className="flex items-center justify-between">
                     <RiskPill band={band} />
                     <span className="text-[11px] text-ink-500">{formatNumber(summary?.predicted_accounts ?? 0)} accts</span>
@@ -560,7 +560,7 @@ function ThresholdTab({ defaultThreshold }: { defaultThreshold: number }) {
                   />
                   <div className="scroll-thin overflow-x-auto rounded-xl border border-line">
                     <table className="w-full min-w-[640px] text-left text-xs">
-                      <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+                      <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                         <tr>
                           <th className="px-3 py-2.5 font-semibold">Cutoff policy</th>
                           <th className="px-3 py-2.5 text-right font-semibold">Threshold</th>
@@ -663,7 +663,7 @@ function ExplainabilityTab({ explain }: { explain: ExplainReport }) {
           <GlobalImportanceChart
             rows={explain.global_permutation_importance.features}
             dataKey="importance_mean"
-            color="#d97706"
+            color="var(--color-chart-amber)"
           />
           <p className="mt-2 text-[11px] text-ink-500">
             Sample rows: {formatNumber(explain.global_permutation_importance.sample_rows)} · repeats:{" "}
@@ -774,7 +774,7 @@ function ExplainabilityTab({ explain }: { explain: ExplainReport }) {
         {segmentation.segments?.length ? (
           <div className="scroll-thin overflow-x-auto rounded-xl border border-line">
             <table className="w-full min-w-[720px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+              <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">Segment</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Rows</th>
@@ -906,7 +906,7 @@ function MonitoringTab() {
               { label: "Reference window", period: drift.reference_period, tone: "teal" as const },
               { label: "Current window", period: drift.current_period, tone: "amber" as const },
             ].map(({ label, period, tone }) => (
-              <div key={label} className="rounded-xl border border-line bg-white p-3.5">
+              <div key={label} className="rounded-xl border border-line bg-surface p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold text-ink-900">{label}</p>
                   <Badge tone={tone}>{titleCase(period.name)}</Badge>
@@ -921,7 +921,7 @@ function MonitoringTab() {
             ))}
             <div className="grid gap-3 sm:grid-cols-3">
               {(["high", "medium", "low"] as RiskBand[]).map((band) => (
-                <div key={band} className="rounded-xl border border-line bg-slate-50/70 p-3">
+                <div key={band} className="rounded-xl border border-line bg-panel/70 p-3">
                   <RiskPill band={band} />
                   <p className="mt-2 text-[11px] tabular text-ink-600">
                     {formatPercent(score.reference_risk_band_share[band])} →{" "}
@@ -959,7 +959,7 @@ function MonitoringTab() {
           </div>
           <div className="scroll-thin max-h-[420px] overflow-auto rounded-xl border border-line lg:col-span-6">
             <table className="w-full min-w-[560px] text-left text-xs">
-              <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+              <thead className="sticky top-0 bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Feature</th>
                   <th className="px-3 py-2 font-semibold">Type</th>
@@ -971,7 +971,7 @@ function MonitoringTab() {
               </thead>
               <tbody className="divide-y divide-line">
                 {drift.features.map((feature) => (
-                  <tr key={feature.feature} className="bg-white">
+                  <tr key={feature.feature} className="bg-surface">
                     <td className="px-3 py-2 font-medium text-ink-900">
                       {titleCase(feature.feature)}
                     </td>
@@ -1049,7 +1049,7 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
     train: "bg-brand-500",
     validation: "bg-amber-500",
     test: "bg-indigo-500",
-    excluded: "bg-slate-200",
+    excluded: "bg-line-strong",
   };
   const years = Array.from(new Set(monthKeys.map((key) => key.slice(0, 4))));
   const numericFeatures: string[] = manifest.numeric_features ?? [];
@@ -1094,13 +1094,13 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
           <StatTile label="Feature / label schema" value={`${manifest.feature_schema_version ?? "—"} / ${manifest.label_definition_version ?? "—"}`} sub={`${manifest.model_features?.length ?? 0} model features`} tone="amber" />
         </div>
         <div className="mt-4 grid gap-3 lg:grid-cols-2">
-          <div className="rounded-xl border border-line bg-slate-50/60 p-3">
+          <div className="rounded-xl border border-line bg-panel/60 p-3">
             <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-500">Dataset fingerprint</p>
             <p className="mt-1 break-all font-mono text-[11px] text-ink-800" title={String(manifest.dataset_fingerprint ?? "")}>
               {manifest.dataset_fingerprint ?? "—"}
             </p>
           </div>
-          <div className="rounded-xl border border-line bg-slate-50/60 p-3">
+          <div className="rounded-xl border border-line bg-panel/60 p-3">
             <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-500">Config hash</p>
             <p className="mt-1 break-all font-mono text-[11px] text-ink-800" title={String(manifest.config_hash ?? "")}>
               {manifest.config_hash ?? "—"}
@@ -1129,7 +1129,7 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
                       <div
                         key={key}
                         title={`${label}: ${split === "excluded" ? "excluded (warm-up, embargo gap, or censored)" : split}`}
-                        className={cn("flex h-10 items-center justify-center rounded-lg text-[10px] font-semibold text-white", splitStyles[split] ?? "bg-slate-200", split === "excluded" && "text-ink-500")}
+                        className={cn("flex h-10 items-center justify-center rounded-lg text-[10px] font-semibold", splitStyles[split] ?? "bg-line-strong", split === "excluded" ? "text-ink-500" : "text-white dark:text-slate-950")}
                       >
                         {new Date(`${key}-01T00:00:00`).toLocaleDateString("en-US", { month: "narrow" })}
                       </div>
@@ -1149,7 +1149,7 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
           </div>
           <div className="scroll-thin mt-4 overflow-x-auto rounded-xl border border-line">
             <table className="w-full min-w-[560px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+              <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Split</th>
                   <th className="px-3 py-2 font-semibold">Snapshot dates</th>
@@ -1208,7 +1208,7 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {numericFeatures.map((feature) => (
-                    <span key={feature} className="rounded-md border border-line bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-ink-700">
+                    <span key={feature} className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-ink-700">
                       {feature}
                     </span>
                   ))}
@@ -1220,7 +1220,7 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {categoricalFeatures.map((feature) => (
-                    <span key={feature} className="rounded-md border border-teal-100 bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] text-brand-700">
+                    <span key={feature} className="rounded-md border border-brand-100 bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] text-brand-700">
                       {feature}
                     </span>
                   ))}
@@ -1255,7 +1255,7 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
                   <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-500">{table.title}</p>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(rows).map(([segment, values]: [string, any]) => (
-                      <span key={segment} className="inline-flex items-center gap-2 rounded-lg border border-line bg-slate-50 px-2.5 py-1 text-[11px]">
+                      <span key={segment} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-1 text-[11px]">
                         <span className="font-medium text-ink-800">{titleCase(segment)}</span>
                         <span className="tabular text-ink-500">{formatPercent(values.churn_rate)}</span>
                       </span>
@@ -1273,7 +1273,7 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
           />
           <div className="scroll-thin overflow-x-auto rounded-xl border border-line">
             <table className="w-full min-w-[520px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+              <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                 <tr>
                   <th className="px-3 py-2.5 font-semibold">Feature</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Churned mean</th>
@@ -1302,7 +1302,7 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
                   href={`https://github.com/chouayaamen/churnguard-ai/blob/main/${value}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] font-medium text-ink-600 transition hover:border-teal-200 hover:text-brand-700"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-600 transition hover:border-brand-500/60 hover:text-brand-700"
                 >
                   <BookOpen className="h-3 w-3" /> {titleCase(key)}
                 </a>
@@ -1315,12 +1315,12 @@ function DataPipelineTab({ dataset }: { dataset: DatasetOverview }) {
         <Card>
           <SectionHeading title="Serving & Scoring Notes" subtitle="Transparent definitions used for the Account Explorer and Account 360 views." />
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-line bg-slate-50/60 p-3.5">
+            <div className="rounded-xl border border-line bg-panel/60 p-3.5">
               <p className="text-xs font-semibold text-ink-900">Priority score (heuristic ordering)</p>
               <p className="mt-1 text-[11px] leading-relaxed text-ink-600">{dataset.serving_meta.priority_score.description}</p>
               <p className="mt-2 break-all font-mono text-[11px] text-ink-700">{dataset.serving_meta.priority_score.formula}</p>
             </div>
-            <div className="rounded-xl border border-line bg-slate-50/60 p-3.5">
+            <div className="rounded-xl border border-line bg-panel/60 p-3.5">
               <p className="text-xs font-semibold text-ink-900">Serving snapshot & history</p>
               <p className="mt-1 text-[11px] leading-relaxed text-ink-600">
                 Latest snapshot: {dataset.serving_meta.snapshot_date} · scored accounts: {formatNumber(dataset.serving_meta.accounts_scored)} ·
@@ -1384,7 +1384,7 @@ function LimitationsTab({ explain }: { explain: ExplainReport | null }) {
         />
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((item) => (
-            <div key={item.title} className="rounded-xl border border-line bg-white p-4">
+            <div key={item.title} className="rounded-xl border border-line bg-surface p-4">
               <p className="flex items-start gap-2 text-xs font-semibold text-ink-950">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
                 {item.title}
@@ -1394,7 +1394,7 @@ function LimitationsTab({ explain }: { explain: ExplainReport | null }) {
           ))}
         </div>
         {explain?.wording_and_limitations?.length ? (
-          <div className="mt-4 space-y-1.5 rounded-xl border border-line bg-slate-50/60 p-3.5 text-[11px] leading-relaxed text-ink-600">
+          <div className="mt-4 space-y-1.5 rounded-xl border border-line bg-panel/60 p-3.5 text-[11px] leading-relaxed text-ink-600">
             {explain.wording_and_limitations.map((line, index) => (
               <p key={index}>• {line}</p>
             ))}
@@ -1482,7 +1482,7 @@ export default function ModelLab() {
               href="http://127.0.0.1:8000/docs"
               target="_blank"
               rel="noreferrer"
-              className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink-600 shadow-sm transition hover:text-brand-700"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-600 shadow-sm transition hover:text-brand-700"
             >
               <BookOpen className="h-3.5 w-3.5" /> API docs
             </a>

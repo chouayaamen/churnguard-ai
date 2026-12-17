@@ -72,8 +72,9 @@ const FALLBACK_SIZES = ["startup", "small_business", "medium_business", "large_e
 const FALLBACK_CYCLES = ["monthly", "annual"].map((value) => ({ value, label: titleCase(value) }));
 
 function observedRate(months: HistoryMonth[]): number | null {
-  const positive = months.reduce((sum, month) => sum + month.positive, 0);
-  const total = months.reduce((sum, month) => sum + month.positive + month.negative, 0);
+  const fullyObserved = months.filter((month) => month.observed_churn_rate !== null);
+  const positive = fullyObserved.reduce((sum, month) => sum + month.positive, 0);
+  const total = fullyObserved.reduce((sum, month) => sum + month.positive + month.negative, 0);
   return total > 0 ? positive / total : null;
 }
 
@@ -144,8 +145,9 @@ export default function RevenueCommandCenter() {
     }),
     { accounts: 0, mrr: 0, highMrr: 0 },
   );
-  const observedChurnTwoMonth = observedRate(months.slice(-2));
-  const previousTwoMonthObserved = observedRate(months.slice(-4, -2));
+  const fullyObservedMonths = months.filter((month) => month.observed_churn_rate !== null);
+  const observedChurnTwoMonth = observedRate(fullyObservedMonths.slice(-2));
+  const previousTwoMonthObserved = observedRate(fullyObservedMonths.slice(-4, -2));
 
   const planOptions = [
     { value: "all", label: "All plans" },
@@ -264,13 +266,13 @@ export default function RevenueCommandCenter() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white/70 px-4 py-3 text-xs text-ink-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface/70 px-4 py-3 text-xs text-ink-500">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-ink-700">Trend filters</span>
           <Badge tone="neutral">{latestMonth ? `${formatShortDate(latestMonth.snapshot_date)} snapshot` : summary.snapshot_date}</Badge>
           {observedChurnTwoMonth !== null && (
             <span className="ml-1">
-              Observed 60-day churn (latest labeled 2 months):{" "}
+              Observed 60-day churn (latest fully observed 2 months):{" "}
               <span className="font-semibold text-ink-900">{formatPercent(observedChurnTwoMonth)}</span>
               {previousTwoMonthObserved !== null && (
                 <span className="ml-1 text-ink-400">
@@ -384,7 +386,7 @@ export default function RevenueCommandCenter() {
           <>
             <div className="scroll-thin overflow-x-auto rounded-xl border border-line">
               <table className="w-full min-w-[960px] text-left text-xs">
-                <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+                <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                   <tr>
                     <th className="px-3 py-2.5 font-semibold">Account</th>
                     <th className="px-3 py-2.5 font-semibold">Previous → current risk</th>
@@ -397,7 +399,7 @@ export default function RevenueCommandCenter() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {riskMoversQuery.data.items.map((item) => (
-                    <tr key={item.account_id} className="bg-white transition hover:bg-brand-50/40">
+                    <tr key={item.account_id} className="bg-surface transition hover:bg-brand-50/40">
                       <td className="px-3 py-2.5">
                         <Link
                           to={`/accounts/${item.account_id}`}
@@ -522,7 +524,7 @@ export default function RevenueCommandCenter() {
               <SegmentChurnChart rows={activeSegmentRows} />
               <div className="scroll-thin mt-3 overflow-x-auto rounded-xl border border-line">
                 <table className="w-full min-w-[510px] text-left text-xs">
-                  <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+                  <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                     <tr>
                       <th className="px-3 py-2 font-semibold">Segment</th>
                       <th className="px-3 py-2 text-right font-semibold">Accounts</th>
@@ -541,7 +543,7 @@ export default function RevenueCommandCenter() {
                             `/accounts?${SEGMENT_PARAM[segmentDimension]}=${encodeURIComponent(row.segment)}`,
                           )
                         }
-                        className="group cursor-pointer bg-white transition hover:bg-brand-50/50"
+                        className="group cursor-pointer bg-surface transition hover:bg-brand-50/50"
                         title={`Open ${titleCase(row.segment)} accounts in the Accounts explorer`}
                       >
                         <td className="px-3 py-2 font-medium text-ink-900">

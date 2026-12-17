@@ -1,16 +1,23 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-canvas: #f4f6f9;
   --color-surface: #ffffff;
-  --color-ink-950: #0b1f33;
-  --color-ink-900: #132c45;
-  --color-ink-700: #3b556e;
-  --color-ink-500: #64778b;
+  --color-panel: #f8fafc;
+  --color-panel-strong: #f1f5f9;
+  --color-ink-300: #9aa9bb;
   --color-ink-400: #8698aa;
+  --color-ink-500: #64778b;
+  --color-ink-600: #52667a;
+  --color-ink-700: #3b556e;
+  --color-ink-800: #23405c;
+  --color-ink-900: #132c45;
+  --color-ink-950: #0b1f33;
   --color-line: #e3e8ef;
   --color-line-strong: #cfd8e3;
 
@@ -27,10 +34,112 @@
   --color-risk-low: #059669;
   --color-risk-low-soft: #ecfdf5;
 
+  /* Theme-aware chart and heatmap colors (referenced from TSX via CSS variables). */
+  --color-chart-grid: #e8edf3;
+  --color-chart-axis: #64778b;
+  --color-chart-muted: #94a3b8;
+  --color-chart-teal: #0f766e;
+  --color-chart-teal-strong: #0b615b;
+  --color-chart-teal-soft: #99c9c4;
+  --color-chart-amber: #d97706;
+  --color-chart-rose: #e11d48;
+  --color-chart-emerald: #059669;
+  --color-chart-indigo: #6366f1;
+  --color-chart-cursor: rgba(15, 118, 110, 0.05);
+  --color-heat-text: #7f1d1d;
+  --color-heat-text-strong: #ffffff;
+  --color-bubble-low: #0f766e;
+  --color-bubble-medium: #d97706;
+  --color-bubble-high: #e11d48;
+  --color-bubble-null: #94a3b8;
+  --color-bubble-text: #ffffff;
+
   --shadow-card: 0 1px 2px rgba(11, 31, 51, 0.04), 0 8px 24px -16px rgba(11, 31, 51, 0.18);
   --shadow-pop: 0 12px 32px -12px rgba(11, 31, 51, 0.25);
   --radius-xl: 16px;
   --radius-2xl: 20px;
+}
+
+/* Dark theme: override the design tokens (and the status palette utilities use). */
+html.dark {
+  color-scheme: dark;
+
+  --color-canvas: #080e1a;
+  --color-surface: #101a2c;
+  --color-panel: #16233a;
+  --color-panel-strong: #1c2c47;
+  --color-ink-300: #556a85;
+  --color-ink-400: #7087a1;
+  --color-ink-500: #8fa4bb;
+  --color-ink-600: #a3b6cc;
+  --color-ink-700: #bccadc;
+  --color-ink-800: #d2ddea;
+  --color-ink-900: #e5ecf5;
+  --color-ink-950: #f4f7fb;
+  --color-line: #22314a;
+  --color-line-strong: #334764;
+
+  --color-brand-50: #0f2a2b;
+  --color-brand-100: #1c4443;
+  --color-brand-500: #2dd4bf;
+  --color-brand-600: #5eead4;
+  --color-brand-700: #99f6e4;
+
+  --color-risk-high: #fb7185;
+  --color-risk-high-soft: #3a1622;
+  --color-risk-medium: #fbbf24;
+  --color-risk-medium-soft: #352711;
+  --color-risk-low: #34d399;
+  --color-risk-low-soft: #0f2e25;
+
+  --color-chart-grid: #1f2d45;
+  --color-chart-axis: #8fa4bb;
+  --color-chart-muted: #64748b;
+  --color-chart-teal: #2dd4bf;
+  --color-chart-teal-strong: #5eead4;
+  --color-chart-teal-soft: #1f5a5c;
+  --color-chart-amber: #fbbf24;
+  --color-chart-rose: #fb7185;
+  --color-chart-emerald: #34d399;
+  --color-chart-indigo: #818cf8;
+  --color-chart-cursor: rgba(45, 212, 191, 0.08);
+  --color-heat-text: #fecdd3;
+  --color-heat-text-strong: #ffffff;
+  --color-bubble-low: #2dd4bf;
+  --color-bubble-medium: #fbbf24;
+  --color-bubble-high: #fb7185;
+  --color-bubble-null: #64748b;
+  --color-bubble-text: #08131f;
+
+  --color-rose-50: #35141f;
+  --color-rose-100: #481a29;
+  --color-rose-200: #6b2338;
+  --color-rose-300: #9a324d;
+  --color-rose-500: #fb7185;
+  --color-rose-600: #fda4af;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+  --color-rose-900: #ffe4e6;
+  --color-amber-50: #30230f;
+  --color-amber-100: #3e2d12;
+  --color-amber-200: #65481b;
+  --color-amber-500: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-emerald-50: #0f2c23;
+  --color-emerald-100: #16392d;
+  --color-emerald-200: #1f5742;
+  --color-emerald-500: #34d399;
+  --color-emerald-600: #6ee7b7;
+  --color-emerald-700: #6ee7b7;
+  --color-violet-50: #231b3c;
+  --color-violet-200: #4a3575;
+  --color-violet-700: #c4b5fd;
+  --color-indigo-500: #818cf8;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px -18px rgba(0, 0, 0, 0.65);
+  --shadow-pop: 0 14px 36px -12px rgba(0, 0, 0, 0.7);
 }
 
 @layer base {
@@ -48,13 +157,25 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
+  html.dark body {
+    background:
+      radial-gradient(1200px 520px at 85% -10%, rgba(45, 212, 191, 0.11), transparent 60%),
+      var(--color-canvas);
+  }
   button,
   select,
   input {
     font: inherit;
   }
+  html.dark select option {
+    background-color: var(--color-surface);
+    color: var(--color-ink-900);
+  }
   ::selection {
     background: rgba(15, 118, 110, 0.18);
+  }
+  html.dark ::selection {
+    background: rgba(45, 212, 191, 0.3);
   }
 }
 
@@ -75,7 +196,7 @@
 }
 
 .recharts-cartesian-axis-tick-value {
-  fill: var(--color-ink-500);
+  fill: var(--color-chart-axis);
   font-size: 11px;
 }
 
@@ -92,4 +213,9 @@
   background: linear-gradient(90deg, #eef1f5 0%, #f8fafc 50%, #eef1f5 100%);
   background-size: 800px 100%;
   animation: shimmer 1.4s linear infinite;
+}
+
+html.dark .skeleton {
+  background: linear-gradient(90deg, #17243b 0%, #223352 50%, #17243b 100%);
+  background-size: 800px 100%;
 }

@@ -8,6 +8,18 @@
       content="Averta — account-level churn risk and revenue intelligence dashboard for InsightFlow (synthetic data)."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Apply the saved (or OS) theme before first paint to avoid a light flash.
+      (function () {
+        try {
+          var stored = localStorage.getItem("averta-theme");
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (stored === "dark" || (stored !== "light" && prefersDark)) {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (error) {}
+      })();
+    </script>
     <title>Averta · InsightFlow Revenue &amp; Risk Intelligence</title>
   </head>
   <body>

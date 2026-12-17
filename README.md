@@ -7,7 +7,7 @@
 **Project type:** Professional portfolio project  
 **Fictional SaaS company:** InsightFlow (B2B SaaS Business Intelligence platform)  
 **Domain:** Account-level 60-day churn prediction and retention intelligence  
-**Status:** All implementation phases (0-10), the **React frontend v2**, and the **model/product improvement round** (regularized model + rolling-origin backtest, drift monitoring, risk movers, cohort retention heatmap, clickable drill-downs, lazy-loaded routes) are complete. **165 backend tests pass**, the frontend typechecks/builds, and the full 15,000-account / 24-month synthetic dataset is generated, loaded, modeled, explained, and served.
+**Status:** All implementation phases (0-10), the **React frontend v2**, and the **model/product improvement round** (regularized model + rolling-origin backtest, drift monitoring, risk movers, cohort retention heatmap, clickable drill-downs, lazy-loaded routes, light/dark theme) are complete. **165 backend tests pass**, the frontend typechecks/builds, and the full 15,000-account / 24-month synthetic dataset is generated, loaded, modeled, explained, and served.
 
 > ⚠️ All company, user, and behavioral records are **synthetic** (generated with Python + Faker + NumPy). They are not real customers. Risk scores and explanations describe model associations, not causal effects; retention scenarios are explicitly hypothetical.
 
@@ -118,7 +118,7 @@ npm run dev
 
 Open **http://localhost:5173** for the Revenue Command Center (`/`), Accounts / Account 360 (`/accounts`, `/accounts/:id`), Retention & Cohorts (`/cohorts`), and Model Lab (`/model`). The earlier Streamlit view remains available optionally via `uv run streamlit run src/churnguard/dashboard/app.py` (port 8501).
 
-Frontend v2 uses Vite + React + TypeScript + Tailwind CSS v4 + Recharts + TanStack Query with a light premium fintech design. See [docs/FRONTEND.md](docs/FRONTEND.md) for the full feature tour and design system.
+Frontend v2 uses Vite + React + TypeScript + Tailwind CSS v4 + Recharts + TanStack Query with a light premium fintech design and a **light/dark mode toggle** in the header (persists in `localStorage`, follows the OS preference on first visit). See [docs/FRONTEND.md](docs/FRONTEND.md) for the full feature tour and design system.
 
 Environment variables: `CHURN_GUARD_SCORED_PATH` (default `data/processed/scored_accounts.parquet`), `CHURN_GUARD_MODEL_PATH` (default `models/model.joblib`), `CHURN_GUARD_DATASET_DIR` (default `data/processed`), `CHURN_GUARD_MODELING_REPORT` (default `reports/modeling_report.json`), `CHURN_GUARD_EXPLAINABILITY_REPORT` (default `reports/explainability_report.json`), `CHURN_GUARD_CORS_ORIGINS`, and `VITE_API_BASE_URL` for the frontend (default `http://127.0.0.1:8000`).
 

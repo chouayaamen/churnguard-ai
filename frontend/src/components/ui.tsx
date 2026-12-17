@@ -57,9 +57,9 @@ export function Badge({
   className?: string;
 }) {
   const tones: Record<string, string> = {
-    neutral: "border-line bg-slate-50 text-ink-700",
-    slate: "border-slate-200 bg-slate-100 text-slate-600",
-    teal: "border-teal-200 bg-brand-50 text-brand-700",
+    neutral: "border-line bg-panel text-ink-700",
+    slate: "border-line bg-panel-strong text-ink-600",
+    teal: "border-brand-100 bg-brand-50 text-brand-700",
     amber: "border-amber-200 bg-amber-50 text-amber-800",
     rose: "border-rose-200 bg-rose-50 text-rose-700",
     emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -118,7 +118,7 @@ export function DeltaChip({
       className={cn(
         "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular",
         value === 0
-          ? "bg-slate-100 text-ink-500"
+          ? "bg-panel-strong text-ink-500"
           : good
             ? "bg-emerald-50 text-emerald-700"
             : "bg-rose-50 text-rose-700",
@@ -158,7 +158,7 @@ export function KpiCard({
     teal: "bg-brand-50 text-brand-700",
     rose: "bg-rose-50 text-rose-700",
     amber: "bg-amber-50 text-amber-700",
-    slate: "bg-slate-100 text-ink-700",
+    slate: "bg-panel-strong text-ink-700",
     emerald: "bg-emerald-50 text-emerald-700",
   };
   return (
@@ -222,7 +222,7 @@ export function ErrorState({
             <button
               type="button"
               onClick={onRetry}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-800 transition hover:bg-rose-50"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-surface px-3 py-1.5 text-xs font-medium text-rose-800 transition hover:bg-rose-50"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Retry
             </button>
@@ -237,7 +237,7 @@ export function InfoNote({ children, className }: { children: ReactNode; classNa
   return (
     <div
       className={cn(
-        "flex items-start gap-2 rounded-xl border border-teal-100 bg-brand-50/60 px-3 py-2 text-[11px] leading-relaxed text-brand-700",
+        "flex items-start gap-2 rounded-xl border border-brand-100 bg-brand-50/60 px-3 py-2 text-[11px] leading-relaxed text-brand-700",
         className,
       )}
     >
@@ -270,7 +270,7 @@ export function SelectField({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full appearance-none rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-ink-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15"
+        className="w-full appearance-none rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-ink-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -303,7 +303,7 @@ export function RangeField({
     <label className="block">
       <div className="mb-1.5 flex items-center justify-between gap-3">
         <span className="text-[11px] font-semibold text-ink-700">{label}</span>
-        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-ink-900 tabular">
+        <span className="rounded-md bg-panel-strong px-1.5 py-0.5 text-[11px] font-semibold text-ink-900 tabular">
           {display}
         </span>
       </div>
@@ -314,7 +314,7 @@ export function RangeField({
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-500"
+        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-line-strong accent-brand-500"
       />
     </label>
   );
@@ -334,7 +334,7 @@ export function Tabs({
   return (
     <div
       className={cn(
-        "scroll-thin inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1 shadow-sm",
+        "scroll-thin inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1 shadow-sm",
         className,
       )}
     >
@@ -346,8 +346,8 @@ export function Tabs({
           className={cn(
             "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition",
             active === tab.id
-              ? "bg-ink-950 text-white shadow-sm"
-              : "text-ink-500 hover:bg-slate-50 hover:text-ink-900",
+              ? "bg-ink-950 text-white shadow-sm dark:bg-brand-500/20 dark:text-brand-700 dark:ring-1 dark:ring-brand-500/40"
+              : "text-ink-500 hover:bg-panel hover:text-ink-900",
           )}
         >
           {tab.icon}
@@ -370,11 +370,11 @@ export function StatTile({
   tone?: "neutral" | "rose" | "amber" | "emerald" | "teal";
 }) {
   const toneClass: Record<string, string> = {
-    neutral: "bg-slate-50/80 border-line",
+    neutral: "bg-panel/80 border-line",
     rose: "bg-rose-50/70 border-rose-100",
     amber: "bg-amber-50/70 border-amber-100",
     emerald: "bg-emerald-50/70 border-emerald-100",
-    teal: "bg-brand-50/70 border-teal-100",
+    teal: "bg-brand-50/70 border-brand-100",
   };
   return (
     <div className={cn("rounded-xl border px-3.5 py-3", toneClass[tone])}>

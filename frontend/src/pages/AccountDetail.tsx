@@ -64,7 +64,7 @@ const URGENCY_TONE: Record<string, "rose" | "amber" | "slate"> = {
 
 function PlaybookCard({ suggestion }: { suggestion: PlaybookSuggestion }) {
   return (
-    <div className="rounded-xl border border-line bg-white p-3.5">
+    <div className="rounded-xl border border-line bg-surface p-3.5">
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-semibold text-ink-950">{suggestion.title}</p>
         <Badge tone={URGENCY_TONE[suggestion.urgency] ?? "slate"} className="capitalize">
@@ -213,7 +213,7 @@ export default function AccountDetail() {
             </Badge>
             <Link
               to="/model"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink-700 shadow-sm transition hover:bg-slate-50 hover:text-brand-700"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-700 shadow-sm transition hover:bg-panel hover:text-brand-700"
             >
               How scores work
             </Link>
@@ -299,28 +299,28 @@ export default function AccountDetail() {
             ) : (
               <ResponsiveContainer width="100%" height={260}>
                 <LineChart data={trendData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8edf3" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#64778b" }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-chart-grid)" />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-chart-axis)" }} />
                   <YAxis
                     domain={[0, maxProbability]}
                     tickFormatter={(value) => `${value}%`}
                     width={44}
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fontSize: 11, fill: "#64778b" }}
+                    tick={{ fontSize: 11, fill: "var(--color-chart-axis)" }}
                   />
                   <ReferenceLine
                     y={thresholdPct}
-                    stroke="#94a3b8"
+                    stroke="var(--color-chart-muted)"
                     strokeDasharray="5 4"
-                    label={{ value: "Decision threshold", position: "insideTopRight", fontSize: 10, fill: "#64778b" }}
+                    label={{ value: "Decision threshold", position: "insideTopRight", fontSize: 10, fill: "var(--color-chart-axis)" }}
                   />
                   <Tooltip
                     content={({ active, payload }: any) => {
                       if (!active || !payload || !payload.length) return null;
                       const point = payload[0].payload;
                       return (
-                        <div className="rounded-xl border border-line bg-white/95 px-3 py-2.5 text-xs shadow-pop">
+                        <div className="rounded-xl border border-line bg-surface/95 px-3 py-2.5 text-xs shadow-pop">
                           <p className="mb-1.5 font-semibold text-ink-950">
                             {formatDate(point.snapshot_date)}
                           </p>
@@ -356,7 +356,7 @@ export default function AccountDetail() {
                           cy={props.cy}
                           r={4.5}
                           fill={RISK_META[band].chart}
-                          stroke="#ffffff"
+                          stroke="var(--color-surface)"
                           strokeWidth={2}
                         />
                       );
@@ -419,15 +419,15 @@ export default function AccountDetail() {
                       <stop offset="100%" stopColor={BRAND.teal} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8edf3" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#64778b" }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-chart-grid)" />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-chart-axis)" }} />
                   <YAxis
                     yAxisId="days"
                     domain={[0, activityMax]}
                     width={34}
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fontSize: 11, fill: "#64778b" }}
+                    tick={{ fontSize: 11, fill: "var(--color-chart-axis)" }}
                   />
                   <YAxis
                     yAxisId="logins"
@@ -436,14 +436,14 @@ export default function AccountDetail() {
                     width={38}
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fontSize: 11, fill: "#64778b" }}
+                    tick={{ fontSize: 11, fill: "var(--color-chart-axis)" }}
                   />
                   <Tooltip
                     content={({ active, payload }: any) => {
                       if (!active || !payload || !payload.length) return null;
                       const point = payload[0].payload;
                       return (
-                        <div className="rounded-xl border border-line bg-white/95 px-3 py-2.5 text-xs shadow-pop">
+                        <div className="rounded-xl border border-line bg-surface/95 px-3 py-2.5 text-xs shadow-pop">
                           <p className="mb-1.5 font-semibold text-ink-950">
                             {formatShortDate(point.snapshot_date)}
                           </p>
@@ -518,7 +518,7 @@ export default function AccountDetail() {
                 <DriverBarsChart reasons={explanation.top_reasons} mode="contribution" />
                 <div className="scroll-thin mt-3 overflow-x-auto rounded-xl border border-line">
                   <table className="w-full min-w-[560px] text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+                    <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
                       <tr>
                         <th className="px-3 py-2 font-semibold">Feature</th>
                         <th className="px-3 py-2 font-semibold">Account value</th>
