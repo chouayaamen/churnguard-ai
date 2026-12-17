@@ -138,7 +138,7 @@ For the single-container hosted demo, build the SPA with `VITE_API_BASE_URL=same
 
 ## Verification and limitations
 
-- Backend: **165 Python tests pass** (including history endpoints, account history, summary/playbook, segments, matrix, modeling/explain/dataset endpoints, threshold analysis, risk movers, cohorts, drift, CORS, and priority sorting); Ruff and mypy clean.
+- Backend: **166 Python tests pass** (including history endpoints, account history, summary/playbook, segments, matrix, modeling/explain/dataset endpoints, threshold analysis, risk movers, cohorts, drift, CORS, and priority sorting); Ruff and mypy clean.
 - Frontend: `npm run build` passes TypeScript strict type-check + Vite production build; dev server serves HTTP 200 and was smoke-tested against the live API. CI includes a `frontend-build` job.
 - No screenshots were captured automatically; the UI is best viewed live via the commands above.
 - Routes are lazy-loaded with `React.lazy` + `Suspense`, splitting the bundle into page chunks and a shared Recharts chunk. The initial entry chunk is ~319 kB (~101 kB gzipped); the Recharts vendor chunk is ~507 kB (~138 kB gzipped) and only loads when a chart page opens.

@@ -15,7 +15,7 @@
 > - **Explainability:** SHAP + permutation importance + model-agnostic local contributions show renewal proximity, recent activity, payment history, and tenure as the main drivers. All framed as associations, not causal effects.
 > - **Monitoring & retention analytics:** PSI feature/score drift monitoring, biggest 30-day risk movers, and a cohort churn heatmap with low-sample suppression and censoring handled explicitly.
 > - **Product:** FastAPI serving + a custom **React + TypeScript + Vite + Tailwind + Recharts** app with a Revenue Command Center, Accounts / Account 360, Retention & Cohorts, interactive Scenario Lab, and a Model Lab (Threshold Lab, explainability, drift, limitations). A legacy Streamlit view remains optional.
-> - **Engineering:** 165 automated tests (PostgreSQL constraints/migrations/loader, snapshot/label correctness, leakage and censoring checks, API, explainability, threshold lab), Docker Compose, GitHub Actions CI, Ruff + mypy clean.
+> - **Engineering:** 166 automated tests (PostgreSQL constraints/migrations/loader, snapshot/label correctness, leakage and censoring checks, API, explainability, threshold lab), Docker Compose, GitHub Actions CI, Ruff + mypy clean.
 >
 > What I learned / care about: defining churn precisely (cancellation request vs effective churn), preventing temporal leakage, handling censored labels instead of calling them negatives, regularizing a model after seeing it overfit, and making behavior understandable without overclaiming causality.
 >
