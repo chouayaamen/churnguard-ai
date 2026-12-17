@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import Engine, text
@@ -21,7 +21,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.exc import SQLAlchemyError
 
 from churnguard.generation.generator import SYNTHETIC_SOURCE_NAME
-from churnguard.generation.records import GeneratedDataset, PriceRef
+from churnguard.generation.records import ActivityEventRow, GeneratedDataset, PriceRef
 
 CORE_DATA_TABLES: tuple[str, ...] = (
     "accounts",
@@ -106,13 +106,6 @@ _INSERT_SQL: dict[str, str] = {
             :payment_attempt_id, :invoice_id, :attempted_at, :amount, :outcome, :failure_reason
         )
     """,
-    "activity_events": """
-        INSERT INTO core.activity_events (
-            event_id, account_id, user_id, event_type, occurred_at
-        ) VALUES (
-            :event_id, :account_id, :user_id, :event_type, :occurred_at
-        )
-    """,
     "support_tickets": """
         INSERT INTO core.support_tickets (
             ticket_id, account_id, category, priority, created_at, first_response_at, resolved_at
@@ -132,7 +125,7 @@ class LoaderError(ValueError):
 class LoadSummary:
     """Result returned by a successful dataset load."""
 
-    generation_run_id: int
+    generation_run_id: int | None
     row_counts: dict[str, int]
     duration_seconds: float
     table_sizes_bytes: dict[str, int]
@@ -171,6 +164,30 @@ def _sync_identity(connection: Connection, schema: str, table: str, column: str)
         )
 
 
+def _copy_activity_events(connection: Connection, rows: Sequence[ActivityEventRow]) -> None:
+    """Load activity events with psycopg's COPY protocol (fast path for large tables)."""
+    if not rows:
+        return
+    driver_connection: Any = getattr(
+        connection.connection, "driver_connection", connection.connection
+    )
+    copy_sql = (
+        "COPY core.activity_events "
+        "(event_id, account_id, user_id, event_type, occurred_at) FROM STDIN"
+    )
+    with driver_connection.cursor() as cursor, cursor.copy(copy_sql) as copy:
+        for row in rows:
+            copy.write_row(
+                (
+                    row.event_id,
+                    row.account_id,
+                    row.user_id,
+                    row.event_type,
+                    row.occurred_at,
+                )
+            )
+
+
 def _resolve_price(price_ids: dict[PriceRef, int], ref: PriceRef) -> int:
     try:
         return price_ids[ref]
@@ -198,10 +215,11 @@ def _load_in_transaction(
     *,
     batch_size: int,
     reset: bool,
+    record_run: bool,
     code_commit: str | None,
     source_name: str,
     started_at: datetime,
-) -> tuple[int, dict[str, int], dict[str, int]]:
+) -> tuple[int | None, dict[str, int], dict[str, int]]:
     source_id = connection.execute(
         text("SELECT source_id FROM meta.data_sources WHERE source_name = :name"),
         {"name": source_name},
@@ -349,21 +367,7 @@ def _load_in_transaction(
         ),
         batch_size,
     )
-    _insert_rows(
-        connection,
-        "activity_events",
-        (
-            {
-                "event_id": row.event_id,
-                "account_id": row.account_id,
-                "user_id": row.user_id,
-                "event_type": row.event_type,
-                "occurred_at": row.occurred_at,
-            }
-            for row in dataset.activity_events
-        ),
-        batch_size,
-    )
+    _copy_activity_events(connection, dataset.activity_events)
     _insert_rows(
         connection,
         "support_tickets",
@@ -396,36 +400,40 @@ def _load_in_transaction(
     for table, column in id_columns.items():
         _sync_identity(connection, "core", table, column)
 
-    finished_at = datetime.now(UTC)
     row_counts = dataset.row_counts()
-    generation_run_id = connection.execute(
-        text(
-            """
-            INSERT INTO meta.generation_runs (
-                source_id, seed, config_hash, generator_version, code_commit, status,
-                started_at, finished_at, row_counts, config_snapshot
-            ) VALUES (
-                :source_id, :seed, :config_hash, :generator_version, :code_commit, 'succeeded',
-                :started_at, :finished_at, CAST(:row_counts AS jsonb),
-                CAST(:config_snapshot AS jsonb)
-            )
-            RETURNING generation_run_id
-            """
-        ),
-        {
-            "source_id": source_id,
-            "seed": dataset.seed,
-            "config_hash": dataset.config_hash,
-            "generator_version": dataset.generator_version,
-            "code_commit": code_commit,
-            "started_at": started_at,
-            "finished_at": finished_at,
-            "row_counts": json.dumps(row_counts),
-            "config_snapshot": json.dumps(dataset.config_snapshot),
-        },
-    ).scalar_one()
+    generation_run_id: int | None = None
+    if record_run:
+        finished_at = datetime.now(UTC)
+        generation_run_id = int(
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO meta.generation_runs (
+                        source_id, seed, config_hash, generator_version, code_commit, status,
+                        started_at, finished_at, row_counts, config_snapshot
+                    ) VALUES (
+                        :source_id, :seed, :config_hash, :generator_version, :code_commit,
+                        'succeeded', :started_at, :finished_at, CAST(:row_counts AS jsonb),
+                        CAST(:config_snapshot AS jsonb)
+                    )
+                    RETURNING generation_run_id
+                    """
+                ),
+                {
+                    "source_id": source_id,
+                    "seed": dataset.seed,
+                    "config_hash": dataset.config_hash,
+                    "generator_version": dataset.generator_version,
+                    "code_commit": code_commit,
+                    "started_at": started_at,
+                    "finished_at": finished_at,
+                    "row_counts": json.dumps(row_counts),
+                    "config_snapshot": json.dumps(dataset.config_snapshot),
+                },
+            ).scalar_one()
+        )
     sizes = _table_sizes(connection)
-    return int(generation_run_id), row_counts, sizes
+    return generation_run_id, row_counts, sizes
 
 
 def load_generated_dataset(
@@ -434,6 +442,7 @@ def load_generated_dataset(
     *,
     batch_size: int = 10_000,
     reset: bool = True,
+    record_run: bool = True,
     code_commit: str | None = None,
     source_name: str = SYNTHETIC_SOURCE_NAME,
     started_at: datetime | None = None,
@@ -469,6 +478,7 @@ def load_generated_dataset(
                 dataset,
                 batch_size=batch_size,
                 reset=reset,
+                record_run=record_run,
                 code_commit=code_commit,
                 source_name=source_name,
                 started_at=run_started,
@@ -483,3 +493,112 @@ def load_generated_dataset(
         duration_seconds=duration,
         table_sizes_bytes=sizes,
     )
+
+
+def get_table_sizes(engine: Engine) -> dict[str, int]:
+    """Return total on-disk sizes (table + indexes) for core data tables."""
+    with engine.connect() as connection:
+        return _table_sizes(connection)
+
+
+def record_generation_run(
+    engine: Engine,
+    *,
+    seed: int,
+    config_hash: str,
+    generator_version: str,
+    row_counts: dict[str, int],
+    config_snapshot: dict[str, Any],
+    started_at: datetime,
+    finished_at: datetime,
+    code_commit: str | None = None,
+    source_name: str = SYNTHETIC_SOURCE_NAME,
+) -> int:
+    """Record one successful generation run covering one or more loaded chunks."""
+    with engine.begin() as connection:
+        source_id = connection.execute(
+            text("SELECT source_id FROM meta.data_sources WHERE source_name = :name"),
+            {"name": source_name},
+        ).scalar_one_or_none()
+        if source_id is None:
+            raise LoaderError(
+                f"Data source {source_name!r} is not registered; run churnguard-db-seed first"
+            )
+        run_id = connection.execute(
+            text(
+                """
+                INSERT INTO meta.generation_runs (
+                    source_id, seed, config_hash, generator_version, code_commit, status,
+                    started_at, finished_at, row_counts, config_snapshot
+                ) VALUES (
+                    :source_id, :seed, :config_hash, :generator_version, :code_commit,
+                    'succeeded', :started_at, :finished_at, CAST(:row_counts AS jsonb),
+                    CAST(:config_snapshot AS jsonb)
+                )
+                RETURNING generation_run_id
+                """
+            ),
+            {
+                "source_id": source_id,
+                "seed": seed,
+                "config_hash": config_hash,
+                "generator_version": generator_version,
+                "code_commit": code_commit,
+                "started_at": started_at,
+                "finished_at": finished_at,
+                "row_counts": json.dumps(row_counts),
+                "config_snapshot": json.dumps(config_snapshot),
+            },
+        ).scalar_one()
+    return int(run_id)
+
+
+def create_dataset_version(
+    engine: Engine,
+    *,
+    version_label: str,
+    generation_run_id: int,
+    observation_start_date: date,
+    observation_end_date: date,
+    schema_revision: str = "0002_feature_set_v2",
+    label_definition_version: str = "d1-d5-v1",
+    feature_schema_version: str | None = None,
+    manifest: dict[str, Any] | None = None,
+) -> int:
+    """Create (or update) the dataset version row for a loaded dataset build."""
+    with engine.begin() as connection:
+        dataset_version_id = connection.execute(
+            text(
+                """
+                INSERT INTO meta.dataset_versions (
+                    version_label, generation_run_id, observation_start_date,
+                    observation_end_date, schema_revision, label_definition_version,
+                    feature_schema_version, manifest
+                ) VALUES (
+                    :version_label, :generation_run_id, :observation_start_date,
+                    :observation_end_date, :schema_revision, :label_definition_version,
+                    :feature_schema_version, CAST(:manifest AS jsonb)
+                )
+                ON CONFLICT (version_label) DO UPDATE SET
+                    generation_run_id = EXCLUDED.generation_run_id,
+                    observation_start_date = EXCLUDED.observation_start_date,
+                    observation_end_date = EXCLUDED.observation_end_date,
+                    schema_revision = EXCLUDED.schema_revision,
+                    label_definition_version = EXCLUDED.label_definition_version,
+                    feature_schema_version = EXCLUDED.feature_schema_version,
+                    manifest = EXCLUDED.manifest
+                RETURNING dataset_version_id
+                """
+            ),
+            {
+                "version_label": version_label,
+                "generation_run_id": generation_run_id,
+                "observation_start_date": observation_start_date,
+                "observation_end_date": observation_end_date,
+                "schema_revision": schema_revision,
+                "label_definition_version": label_definition_version,
+                "feature_schema_version": feature_schema_version,
+                "manifest": json.dumps(manifest) if manifest is not None else None,
+            },
+        ).scalar_one()
+    return int(dataset_version_id)

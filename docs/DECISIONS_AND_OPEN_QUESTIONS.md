@@ -123,16 +123,16 @@ A reactivation inside the window does not change a positive label. Censored rows
 - Target overall 60-day churn prevalence approximately 3–6% (calibrated in Phase 3; configurable), with meaningful overlap between churned and retained accounts.
 - Latent generator state (true propensity, profile labels) is never loaded into `core` or `analytics` feature tables.
 
-## 3. Deferred decisions (resolve in the listed phase)
+## 3. Deferred decisions — final resolution status
 
-| Item | Resolve in | Notes |
+| Item | Resolved in | Final resolution |
 |---|---|---|
-| Exact event-rate, behavior-profile parameters, churn prevalence, seasonality, price points | ✅ Resolved in Phase 3 | Calibrated values are in `config/generation.yaml` and documented in `docs/PHASE3_PROTOTYPE_REPORT.md` (baseline activity rate 7.0, 60-day target 4.5%, hazard intercept -4.0, etc.). 24-month calibration check measured 4.54% rolling 60-day churn prevalence. |
-| Partitioning of `activity_events` | Phase 4 | Only if measurements justify it; table is partition-ready. Prototype: 227k activity rows → 30.3 MB; projected full scale ≈ 27.1M rows. |
-| Full-scale generation/load strategy (streaming/chunking, COPY) | Phase 4 | Prototype load used row-wise `executemany` (12.35 s for all rows); change for full scale. |
-| Warm-up handling of the first month's snapshots | Phase 6 | First month has only 30 days of feature history. |
-| Exact train/validation/test dates | Phase 6 | Rule: chronological; next split starts at the first month-end strictly greater than the previous split's last snapshot date + 60 days. |
-| Business cost and Customer Success capacity assumptions for thresholds and risk bands | Phase 7 | Must be documented before choosing thresholds. |
-| Clustering go/no-go | Phase 8 | Only if behavioral segments add business insight. |
-| Public benchmark selection | Phase 6 or 10 | Provenance verified before use; separate from synthetic core. |
-| CI provider and MLflow deployment details | Phase 10 | GitHub Actions optional. |
+| Exact event-rate, behavior-profile parameters, churn prevalence, seasonality, price points | Phase 3 | Calibrated values in `config/generation.yaml`: baseline activity rate 7.0, 60-day churn target 4.5%, hazard intercept -4.0, etc. 24-month calibration check measured 4.54% rolling 60-day churn prevalence; full dataset measured 4.02% among observed labeled snapshots. |
+| Full-scale generation/load strategy (streaming/chunking, COPY) | Phase 4 | Implemented 30 × 500-account chunks with streaming chunk-size-independent hash, per-chunk transactions, psycopg COPY for `activity_events`, batched inserts for other tables. Full run: generation 166 s, validation 34 s, load 904 s. |
+| Partitioning of `activity_events` | Phase 4 | Not partitioned: full table is 3.55 GB for 27.9M rows and analytics build completed in 157 s with existing indexes; partitioning remains a documented option if query volume grows. |
+| Warm-up handling of the first month's snapshots | Phase 6 | `2023-01-31` snapshots (660 rows) excluded from modeling splits because of short feature history. |
+| Exact train/validation/test dates | Phase 6 | Train 2023-02-28..2023-08-31; validation 2023-10-31..2024-02-29; test 2024-04-30..2024-10-31. Embargo gaps are 61 days (>60-day horizon); 2023-09-30 and 2024-03-31 are excluded gap months. |
+| Business cost and Customer Success capacity assumptions for thresholds and risk bands | Phase 7 | Documented as **illustrative** assumptions in `config/modeling.yaml`: missed churner $2,400 vs outreach contact $150; capacity reference top 5%; validation-derived cost threshold 0.0475 and risk bands; must be replaced with real cost data before operational use. |
+| Clustering go/no-go | Phase 8 | Useful at k=2 (silhouette 0.456): 93.8% core segment churn 3.79% vs 6.2% higher-risk segment churn 5.41%; retained as an exploratory report only, not forced into the serving product. |
+| Public benchmark selection | Phase 6/10 | No public dataset merged; dataset is 100% synthetic with provenance in `meta.data_sources`. Public benchmarks remain optional future comparisons after provenance verification. |
+| CI provider and MLflow deployment details | Phase 10 | GitHub Actions CI workflow added (lint, format, mypy, PostgreSQL integration tests). MLflow not enabled (optional enhancement; JSON reports + artifact metadata + dataset fingerprint provide reproducibility). |

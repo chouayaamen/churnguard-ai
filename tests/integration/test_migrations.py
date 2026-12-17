@@ -74,7 +74,7 @@ def test_head_revision_creates_expected_tables(migrated_engine: Engine) -> None:
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'btree_gist')")
         ).scalar_one()
 
-    assert revision == "0001_schema_v1"
+    assert revision == "0002_feature_set_v2"
     assert has_btree_gist is True
 
 
@@ -132,7 +132,7 @@ def test_downgrade_base_and_reupgrade_on_temporary_database(
             revision = connection.execute(
                 text("SELECT version_num FROM public.alembic_version")
             ).scalar_one()
-        assert revision == "0001_schema_v1"
+        assert revision == "0002_feature_set_v2"
         for schema, expected in EXPECTED_TABLES.items():
             assert set(inspect(temp_engine).get_table_names(schema=schema)) == expected
     finally:
@@ -152,7 +152,7 @@ def test_health_check_reports_migrated_database(
     assert health.error is None
     assert health.database == make_url(test_database_url).database
     assert health.server_version
-    assert health.alembic_revision == head == "0001_schema_v1"
+    assert health.alembic_revision == head == "0002_feature_set_v2"
     assert set(health.schemas) == set(REQUIRED_SCHEMAS)
     assert health.migrations_applied is True
 
@@ -192,7 +192,7 @@ def test_health_cli_prints_json_and_exits_zero(
     assert exit_code == 0
     assert payload["ok"] is True
     assert payload["migrations_applied"] is True
-    assert payload["alembic_revision"] == "0001_schema_v1"
+    assert payload["alembic_revision"] == "0002_feature_set_v2"
     assert set(payload["schemas"]) == set(REQUIRED_SCHEMAS)
 
 

@@ -204,7 +204,7 @@ class _ChurnDecision:
 class _DatasetBuilder:
     """Allocates deterministic IDs and appends rows to the dataset."""
 
-    def __init__(self, dataset: GeneratedDataset) -> None:
+    def __init__(self, dataset: GeneratedDataset, start_ids: dict[str, int] | None = None) -> None:
         self.dataset = dataset
         self._next: dict[str, int] = {
             "account": 1,
@@ -217,6 +217,13 @@ class _DatasetBuilder:
             "invoice": 1,
             "payment_attempt": 1,
         }
+        if start_ids is not None:
+            self._next.update(start_ids)
+
+    @property
+    def next_ids(self) -> dict[str, int]:
+        """Next unused ID per entity, for continuing generation in another chunk."""
+        return dict(self._next)
 
     def _take(self, name: str) -> int:
         value = self._next[name]
@@ -1129,27 +1136,8 @@ def _config_hash(config: GenerationConfig) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def generate_dataset(config: GenerationConfig, catalog: CatalogConfig) -> GeneratedDataset:
-    """Generate a synthetic longitudinal InsightFlow dataset.
-
-    The same ``config`` (including ``seed``) always produces identical rows and
-    the same :meth:`GeneratedDataset.content_hash`.
-    """
-    for plan_code in config.business.plans:
-        catalog.plan_for(plan_code)
-
-    dataset = GeneratedDataset(
-        observation_start_date=config.observation_start_date,
-        observation_end_date=config.observation_end_date,
-        seed=config.seed,
-        config_hash=_config_hash(config),
-        generator_version=__version__,
-        config_snapshot=config.model_dump(mode="json"),
-    )
-    builder = _DatasetBuilder(dataset)
-    faker = Faker("en_US")
-    simulator = _AccountSimulator(builder, config, catalog, faker)
-
+def acquisition_dates(config: GenerationConfig) -> list[date]:
+    """Return sorted deterministic acquisition dates for all configured accounts."""
     window_days = (config.observation_end_date - config.observation_start_date).days + 1
     all_days = [
         config.observation_start_date + timedelta(days=offset) for offset in range(window_days)
@@ -1161,9 +1149,61 @@ def generate_dataset(config: GenerationConfig, catalog: CatalogConfig) -> Genera
     chosen_indices = date_rng.choice(
         len(all_days), size=config.account_count, replace=True, p=weights
     )
-    acquisition_dates = sorted(all_days[int(index)] for index in chosen_indices)
+    return sorted(all_days[int(index)] for index in chosen_indices)
 
-    for account_id, start_date in enumerate(acquisition_dates, start=1):
+
+def _new_dataset(config: GenerationConfig) -> GeneratedDataset:
+    return GeneratedDataset(
+        observation_start_date=config.observation_start_date,
+        observation_end_date=config.observation_end_date,
+        seed=config.seed,
+        config_hash=_config_hash(config),
+        generator_version=__version__,
+        config_snapshot=config.model_dump(mode="json"),
+    )
+
+
+def generate_dataset(config: GenerationConfig, catalog: CatalogConfig) -> GeneratedDataset:
+    """Generate a synthetic longitudinal InsightFlow dataset.
+
+    The same ``config`` (including ``seed``) always produces identical rows and
+    the same :meth:`GeneratedDataset.content_hash`.
+    """
+    for plan_code in config.business.plans:
+        catalog.plan_for(plan_code)
+    dataset = _new_dataset(config)
+    builder = _DatasetBuilder(dataset)
+    simulator = _AccountSimulator(builder, config, catalog, Faker("en_US"))
+    for account_id, start_date in enumerate(acquisition_dates(config), start=1):
         simulator.simulate(account_id, start_date)
-
     return dataset
+
+
+def generate_dataset_chunk(
+    config: GenerationConfig,
+    catalog: CatalogConfig,
+    account_dates: Sequence[tuple[int, date]],
+    start_ids: dict[str, int],
+) -> tuple[GeneratedDataset, dict[str, int]]:
+    """Generate rows for a contiguous range of account IDs.
+
+    IDs continue from ``start_ids`` and the deterministic account RNG stream is
+    keyed by the real ``account_id``, so concatenating chunks in account order
+    yields exactly the same rows as generating all accounts in one call.
+    """
+    for plan_code in config.business.plans:
+        catalog.plan_for(plan_code)
+    if not account_dates:
+        return _new_dataset(config), dict(start_ids)
+    first_id = account_dates[0][0]
+    if first_id != start_ids["account"]:
+        raise ValueError(
+            f"first account_id {first_id} must equal start_ids['account'] "
+            f"({start_ids['account']}) so IDs continue deterministically"
+        )
+    dataset = _new_dataset(config)
+    builder = _DatasetBuilder(dataset, start_ids=start_ids)
+    simulator = _AccountSimulator(builder, config, catalog, Faker("en_US"))
+    for account_id, start_date in account_dates:
+        simulator.simulate(account_id, start_date)
+    return dataset, builder.next_ids

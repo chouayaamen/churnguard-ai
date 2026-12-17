@@ -1,0 +1,32 @@
+# ChurnGuard AI modeling configuration.
+# Threshold cost assumptions are ILLUSTRATIVE planning values for a decision-support
+# portfolio project; replace them with real Customer Success / finance assumptions
+# before operational use. They are not causal estimates of retention impact.
+
+random_seed: 42
+output_dataset_dir: "data/processed"
+artifact_dir: "models"
+report_path: "reports/modeling_report.json"
+report_markdown_path: "docs/PHASE7_MODELING_REPORT.md"
+
+threshold_policy:
+  # Cost of missing a churner in the 60-day window vs. cost of a retention contact.
+  # Example interpretation: one missed account costs ~$2,400 in at-risk future value;
+  # one unnecessary outreach contact costs ~$150.
+  cost_false_negative: 2400.0
+  cost_false_positive: 150.0
+  contact_capacity_fraction: 0.05
+  medium_band_quantile: 0.75
+
+logistic:
+  C: 1.0
+  max_iter: 2000
+
+hist_gradient_boosting:
+  max_iter: 250
+  learning_rate: 0.06
+  max_leaf_nodes: 31
+  min_samples_leaf: 50
+  l2_regularization: 1.0
+
+top_k_fraction: 0.05

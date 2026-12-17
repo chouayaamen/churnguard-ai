@@ -124,6 +124,49 @@ def _json_default(value: Any) -> Any:
     raise TypeError(f"Cannot serialize {type(value).__name__} for content hashing")
 
 
+def encode_row(row: Any) -> bytes:
+    """Encode one row deterministically for content hashing."""
+    values = [getattr(row, item.name) for item in fields(row)]
+    encoded = json.dumps(
+        values,
+        default=_json_default,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    return encoded.encode("utf-8") + b"\n"
+
+
+class StreamingDatasetHasher:
+    """Chunk-size-independent content hash over tables concatenated in table order.
+
+    Rows must be fed in table order and in account-id order, which is how chunks
+    are generated. The final digest is computed only from per-table digests, so
+    splitting the same account generation into different chunk sizes yields the
+    same result.
+    """
+
+    def __init__(self) -> None:
+        self._table_hashers = {name: hashlib.sha256() for name in TABLE_ATTRIBUTES}
+
+    def update(self, dataset: GeneratedDataset) -> None:
+        """Feed one chunk dataset whose rows continue in deterministic order."""
+        for name in TABLE_ATTRIBUTES:
+            hasher = self._table_hashers[name]
+            for row in getattr(dataset, name):
+                hasher.update(encode_row(row))
+
+    def hexdigest(self) -> str:
+        """Return the combined SHA-256 hex digest."""
+        combined = hashlib.sha256()
+        for name in TABLE_ATTRIBUTES:
+            combined.update(name.encode("utf-8"))
+            combined.update(b"\n")
+            combined.update(self._table_hashers[name].hexdigest().encode("ascii"))
+            combined.update(b"\n")
+        return combined.hexdigest()
+
+
 @dataclass(slots=True)
 class GeneratedDataset:
     """All generated rows plus reproducibility metadata."""
@@ -158,14 +201,5 @@ class GeneratedDataset:
         for name in TABLE_ATTRIBUTES:
             digest.update(name.encode("utf-8"))
             for row in getattr(self, name):
-                values = [getattr(row, item.name) for item in fields(row)]
-                encoded = json.dumps(
-                    values,
-                    default=_json_default,
-                    separators=(",", ":"),
-                    ensure_ascii=False,
-                    sort_keys=True,
-                )
-                digest.update(encoded.encode("utf-8"))
-                digest.update(b"\n")
+                digest.update(encode_row(row))
         return digest.hexdigest()

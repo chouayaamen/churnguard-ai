@@ -18,6 +18,7 @@ from sqlalchemy.exc import ProgrammingError
 from churnguard.config import GenerationConfig, load_generation_config
 from churnguard.db.catalog import CatalogConfig, load_catalog_config
 from churnguard.db.seed import seed_reference_data
+from churnguard.generation.chunked import run_chunked_generation_pipeline
 from churnguard.generation.cli import main as generate_main
 from churnguard.generation.generator import generate_dataset
 from churnguard.generation.pipeline import run_generation_pipeline
@@ -171,6 +172,54 @@ def test_identity_sequences_are_synchronized_after_explicit_id_load(
             {"source_id": source_id},
         ).scalar_one()
     assert new_id > max_id
+
+
+def test_chunked_pipeline_matches_full_generation_and_records_one_version(
+    isolated_engine: Engine,
+    small_config: GenerationConfig,
+    catalog: CatalogConfig,
+) -> None:
+    outcome = run_chunked_generation_pipeline(
+        small_config, catalog, engine=isolated_engine, chunk_size=25, batch_size=40
+    )
+    full = generate_dataset(small_config, catalog)
+    report = outcome.report
+
+    assert report["mode"] == "chunked_full"
+    assert report["chunks"] == 3
+    assert report["account_count"] == 60
+    assert report["row_counts"] == full.row_counts()
+    assert len(report["content_hash"]) == 64
+    assert report["load"]["generation_run_id"] is not None
+    assert _count(isolated_engine, "core", "accounts") == 60
+    assert _count(isolated_engine, "core", "activity_events") == len(full.activity_events)
+    assert _count(isolated_engine, "meta", "generation_runs") == 1
+    assert _count(isolated_engine, "meta", "dataset_versions") == 1
+
+    with isolated_engine.connect() as connection:
+        version = connection.execute(
+            text("SELECT dataset_version_id, version_label, manifest FROM meta.dataset_versions")
+        ).one()
+        assert version.dataset_version_id == report["load"]["dataset_version_id"]
+        assert version.manifest["content_hash"] == report["content_hash"]
+        assert version.manifest["row_counts"] == full.row_counts()
+        distinct_accounts = connection.execute(
+            text(
+                "SELECT count(DISTINCT account_id), min(account_id), max(account_id) "
+                "FROM core.accounts"
+            )
+        ).one()
+    assert tuple(distinct_accounts) == (60, 1, 60)
+
+    # Repeating the same chunked run replaces data and updates the same version label.
+    again = run_chunked_generation_pipeline(
+        small_config, catalog, engine=isolated_engine, chunk_size=17, batch_size=40
+    )
+    assert again.report["content_hash"] == report["content_hash"]
+    assert again.report["row_counts"] == report["row_counts"]
+    assert _count(isolated_engine, "core", "accounts") == 60
+    assert _count(isolated_engine, "meta", "generation_runs") == 2
+    assert _count(isolated_engine, "meta", "dataset_versions") == 1
 
 
 def test_load_requires_seeded_reference_data(

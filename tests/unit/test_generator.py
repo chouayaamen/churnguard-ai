@@ -8,8 +8,16 @@ from datetime import UTC, date, datetime
 from churnguard.config import GenerationConfig
 from churnguard.db.catalog import CatalogConfig
 from churnguard.generation.analysis import derive_churn_episodes
-from churnguard.generation.generator import generate_dataset
-from churnguard.generation.records import GeneratedDataset
+from churnguard.generation.generator import (
+    acquisition_dates,
+    generate_dataset,
+    generate_dataset_chunk,
+)
+from churnguard.generation.records import (
+    TABLE_ATTRIBUTES,
+    GeneratedDataset,
+    StreamingDatasetHasher,
+)
 from churnguard.validation import validate_dataset
 
 
@@ -147,6 +155,57 @@ def test_reactivation_creates_a_linked_new_subscription(
     assert parent_ids.issubset({s.subscription_id for s in dataset.subscriptions})
     # No subscription is reactivated more than once.
     assert len(parent_ids) == len(reactivated)
+
+
+def test_chunked_generation_matches_full_generation_and_is_chunk_size_independent(
+    prototype_config: GenerationConfig, catalog: CatalogConfig
+) -> None:
+    config = prototype_config.model_copy(
+        deep=True,
+        update={
+            "seed": 7,
+            "account_count": 37,
+            "history_months": 4,
+            "observation_end_date": date(2023, 4, 30),
+        },
+    )
+    full = generate_dataset(config, catalog)
+    dates = acquisition_dates(config)
+    assert len(dates) == 37
+
+    def run_chunks(chunk_size: int) -> tuple[list[GeneratedDataset], str]:
+        start_ids = {
+            "account": 1,
+            "user": 1,
+            "subscription": 1,
+            "period": 1,
+            "subscription_event": 1,
+            "activity_event": 1,
+            "ticket": 1,
+            "invoice": 1,
+            "payment_attempt": 1,
+        }
+        chunks: list[GeneratedDataset] = []
+        hasher = StreamingDatasetHasher()
+        for start in range(0, len(dates), chunk_size):
+            slice_dates = dates[start : start + chunk_size]
+            account_dates = [(start + offset + 1, day) for offset, day in enumerate(slice_dates)]
+            chunk, start_ids = generate_dataset_chunk(config, catalog, account_dates, start_ids)
+            validate_dataset(chunk, config, catalog)
+            hasher.update(chunk)
+            chunks.append(chunk)
+        return chunks, hasher.hexdigest()
+
+    chunks_13, hash_13 = run_chunks(13)
+    chunks_9, hash_9 = run_chunks(9)
+    assert hash_13 == hash_9
+
+    for attribute in TABLE_ATTRIBUTES:
+        full_rows = getattr(full, attribute)
+        concatenated = [row for chunk in chunks_13 for row in getattr(chunk, attribute)]
+        assert concatenated == full_rows, attribute
+        assert [row for chunk in chunks_9 for row in getattr(chunk, attribute)] == full_rows
+        assert len(concatenated) == full.row_counts()[attribute]
 
 
 def test_prototype_generation_is_stable_across_repeat_calls(

@@ -1,0 +1,84 @@
+# Phase 9 — API and Dashboard Report
+
+**Status:** Complete (2026-12-17). FastAPI serving API and Streamlit retention dashboard implemented and smoke-tested against the full-dataset artifacts.
+
+## Serving data
+
+- Command: `uv run churnguard-score --json` (0.33 s).
+- Scores the latest available snapshot per account (`snapshot_date = 2024-12-31`) from `data/processed/dataset_all.parquet` using `models/model.joblib`, writing `data/processed/scored_accounts.parquet` plus `scored_accounts_meta.json` (git-ignored).
+- Scored accounts: **12,138** active accounts at 2024-12-31.
+- Risk band distribution at the validation-derived bands (low < 0.041321 <= medium < 0.047506 <= high):
+  - High: 2,348 accounts (19.34%), MRR $500,733.68.
+  - Medium: 451 accounts (3.72%), MRR $103,244.75.
+  - Low: 9,339 accounts (76.94%), MRR $2,921,989.94.
+  - Total MRR: $3,525,968.37.
+- Top-ranked account in the smoke test: account 12136 (Professional, $199 MRR, probability 0.48163). Its top model-agnostic contributions were days since last successful payment (42 days, +0.455 probability points), days to renewal (12 days, +0.442), logins_60d (118, +0.088), and financial services industry (-0.082). These are model associations, not causal effects.
+
+## FastAPI application (`src/churnguard/api/main.py`)
+
+Run: `uv run uvicorn churnguard.api.main:app --port 8000` (interactive docs at `/docs`).
+
+Endpoints:
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Service status, model name, snapshot date, number of scored accounts. |
+| GET | `/model/info` | Model metadata: threshold, risk bands, threshold/cost policy, features and baseline, dataset version/fingerprint, validation/test metrics, library versions. |
+| GET | `/accounts` | Ranked/filterable account list: `risk_band`, `plan`, `company_size`, `min_probability`, `sort` (`probability_desc` / `probability_asc` / `mrr_desc`), `limit` (1..200), `offset`. |
+| GET | `/accounts/{account_id}` | Account context, score, risk band, model feature values. 404 when unknown. |
+| GET | `/accounts/{account_id}/explanation` | Local explanation: top `top_n` baseline-replacement contributions in probability points, decision threshold, risk bands, non-causal disclaimer. |
+| GET | `/analytics/summary` | Portfolio totals, MRR, risk-band distribution (accounts, share, MRR, share of MRR, mean probability), breakdowns by plan, company size, billing cycle; exposure note. |
+| GET | `/analytics/retention-scenario` | Hypothetical scenario: `risk_band`, `contact_coverage_fraction` (0..1), `hypothetical_success_rate` (0..1) → contacted accounts/MRR, simulated monthly and annualized MRR preserved, explicit non-causal disclaimer. |
+
+Validation: FastAPI/Pydantic returns 422 for invalid query values (e.g., limit > 200, unknown risk band, probability outside 0..1). The service loads the model bundle and scored table at application startup; missing artifacts produce a clear startup error.
+
+Smoke test with real artifacts via `TestClient(create_app())`:
+
+- `GET /health` → `status=ok`, `model_name=hist_gradient_boosting`, `scored_accounts=12138`, `snapshot_date=2024-12-31`.
+- `GET /analytics/summary` → totals above; high-risk share 19.34%; enterprise 3,332 accounts/$2.43M MRR, professional 4,944/$0.92M, starter 3,862/$0.18M.
+- `GET /analytics/retention-scenario?risk_band=high&contact_coverage_fraction=1&hypothetical_success_rate=0.2` → 2,348 contacted accounts, $500,733.68 contacted MRR, **$100,146.74 simulated monthly MRR preserved**, $1,201,760.83 annualized — explicitly marked hypothetical and not a causal estimate.
+- Uvicorn server started successfully on 127.0.0.1:8000 and served `/health`.
+
+## Streamlit dashboard (`src/churnguard/dashboard/app.py`)
+
+Run: `uv run streamlit run src/churnguard/dashboard/app.py` (API must be running; `CHURN_GUARD_API_URL` defaults to `http://127.0.0.1:8000`).
+
+Features:
+
+- Sidebar model/data context and refresh button; graceful error message with API start instructions when unreachable.
+- KPI cards: active accounts, total MRR, high-risk accounts/share, high-risk MRR exposure.
+- Risk distribution table + MRR bar chart.
+- Filterable account risk ranking table (plan, company size, risk band, row limit).
+- Account detail panel with churn probability, risk band, MRR, plan/billing/size/industry/tenure/renewal context, and top explanation reasons table with disclaimer.
+- Retention scenario controls (band, contact coverage, assumed success rate) showing contacted accounts, contacted MRR, simulated monthly MRR preserved and the warning disclaimer.
+- Plan and company-size breakdown tables.
+- Explicit synthetic-data and non-causal disclaimers throughout.
+
+Smoke test: Streamlit server started successfully on 127.0.0.1:8501 (`Uvicorn server started on 127.0.0.1:8501`, app URL printed); helper functions (`format_currency`, `risk_badge`, `risk_table`) covered by unit tests. The page calls the live API; end-to-end API responses verified with the real artifacts above.
+
+## Docker Compose (full stack)
+
+`docker-compose.yml` now defines:
+
+- `postgres` (PostgreSQL 17, healthcheck, named volume, port `${POSTGRES_PORT:-5432}`).
+- `api` (built from `Dockerfile`, mounts `./data/processed` and `./models` read-only, exposes 8000, healthcheck).
+- `dashboard` (Streamlit on 8501, depends on healthy `api`, `CHURN_GUARD_API_URL=http://api:8000`).
+
+Usage after generating artifacts locally:
+
+```powershell
+docker compose up -d postgres
+uv run churnguard-generate --config config/generation.yaml --chunk-size 500
+uv run churnguard-build-analytics --json
+uv run churnguard-export-dataset --json
+uv run churnguard-train --json
+uv run churnguard-score --json
+docker compose up -d --build api dashboard
+```
+
+Then open http://localhost:8000/docs and http://localhost:8501. The Dockerfile and compose file were syntax-validated; container builds were not executed on this machine to keep the local run focused on the native Windows environment.
+
+## Tests
+
+- Unit test module `tests/unit/test_ml_serving.py` builds a synthetic dataset, trains models, runs explainability (including SHAP), builds scored accounts, and exercises API endpoints (health, model info, account listing/filtering/pagination/validation, account detail/404, explanation/404, analytics summary, retention scenario/disclaimer/invalid params) and dashboard helpers.
+- All assertions use explicit non-causal disclaimers and verify no label/ID columns leak into model features.

@@ -71,7 +71,7 @@ def _is_active(periods: list[SubscriptionPeriodRow], day: date) -> bool:
     return any(period.start_date <= day < period.end_date for period in periods)
 
 
-def _active_account_day_count(dataset: GeneratedDataset) -> int:
+def active_account_days(dataset: GeneratedDataset) -> int:
     obs_start = dataset.observation_start_date
     obs_end = dataset.observation_end_date
     total = 0
@@ -379,19 +379,17 @@ def build_report(dataset: GeneratedDataset, config: GenerationConfig) -> dict[st
     """Build the complete measurement/quality report for the dataset."""
     counts = dataset.row_counts()
     accounts = len(dataset.accounts)
-    active_account_days = _active_account_day_count(dataset)
+    account_days = active_account_days(dataset)
     window_days = (dataset.observation_end_date - dataset.observation_start_date).days + 1
     events = len(dataset.activity_events)
-    events_per_active_day = round(events / active_account_days, 4) if active_account_days else 0.0
+    events_per_active_day = round(events / account_days, 4) if account_days else 0.0
     history_months = config.history_months
     account_scale = FULL_SCALE_ACCOUNT_COUNT / accounts
     month_scale = FULL_SCALE_HISTORY_MONTHS / history_months
     scale_factor = account_scale * month_scale
-    projected_active_account_days = round(active_account_days * scale_factor)
+    projected_active_account_days = round(account_days * scale_factor)
     projected_events = round(events_per_active_day * projected_active_account_days)
-    tickets_per_active_day = (
-        counts["support_tickets"] / active_account_days if active_account_days else 0.0
-    )
+    tickets_per_active_day = counts["support_tickets"] / account_days if account_days else 0.0
     projected_tickets = round(tickets_per_active_day * projected_active_account_days)
     # Stock tables scale with accounts; recurring flow tables scale with
     # account-months (approximate for annual billing; see note below).
@@ -423,8 +421,8 @@ def build_report(dataset: GeneratedDataset, config: GenerationConfig) -> dict[st
         "lifecycle": lifecycle,
         "engagement": {
             "observation_window_days": window_days,
-            "active_account_days": active_account_days,
-            "average_active_accounts": round(active_account_days / window_days, 2),
+            "active_account_days": account_days,
+            "average_active_accounts": round(account_days / window_days, 2),
             "events_per_active_account_day": events_per_active_day,
             "events_per_account": round(events / accounts, 2) if accounts else 0.0,
             "events_per_account_month": round(events / (accounts * history_months), 2)

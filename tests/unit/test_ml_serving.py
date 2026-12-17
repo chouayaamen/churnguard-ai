@@ -1,0 +1,370 @@
+"""End-to-end tests for training, explainability, scoring, API, and dashboard helpers."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from churnguard.api.main import create_app
+from churnguard.dashboard.app import format_currency, risk_badge, risk_table
+from churnguard.features.schema import (
+    DEFAULT_SPLIT_POLICY,
+    MODEL_FEATURES,
+)
+from churnguard.modeling.config import ModelingConfig
+from churnguard.modeling.explain import run_explainability
+from churnguard.modeling.serve_data import build_scored_accounts
+from churnguard.modeling.train import train_and_evaluate
+
+
+def _synthetic_frame(n: int, rng: np.random.Generator, start_id: int) -> pd.DataFrame:
+    frame = pd.DataFrame(index=range(n))
+    frame["account_id"] = np.arange(start_id, start_id + n)
+    frame["snapshot_date"] = date(2024, 10, 31)
+    frame["country_code"] = "US"
+    frame["dataset_version_id"] = 1
+    frame["subscription_id"] = frame["account_id"]
+    frame["plan_id"] = 1
+    frame["tenure_days"] = rng.integers(15, 720, size=n)
+    frame["days_to_renewal"] = rng.integers(1, 366, size=n)
+    frame["mrr"] = rng.choice([49.0, 199.0, 799.0], size=n)
+    frame["mrr_change_30d"] = rng.choice([None, 0.0, 50.0, -50.0], size=n)
+    frame["active_users_30d"] = rng.integers(0, 25, size=n)
+    frame["logins_30d"] = rng.poisson(28, size=n)
+    frame["logins_60d"] = frame["logins_30d"] + rng.poisson(25, size=n)
+    frame["logins_90d"] = frame["logins_60d"] + rng.poisson(25, size=n)
+    frame["active_days_30d"] = np.minimum(frame["logins_30d"], rng.integers(0, 31, size=n))
+    frame["active_days_60d"] = frame["active_days_30d"] + rng.integers(0, 25, size=n)
+    frame["active_days_90d"] = frame["active_days_60d"] + rng.integers(0, 25, size=n)
+    frame["events_30d"] = frame["logins_30d"] * rng.integers(3, 7, size=n)
+    frame["feature_adoption_count"] = rng.integers(0, 9, size=n)
+    frame["support_tickets_30d"] = rng.poisson(0.3, size=n)
+    frame["high_priority_tickets_30d"] = rng.poisson(0.08, size=n)
+    frame["unresolved_tickets_at_snapshot"] = rng.poisson(0.2, size=n)
+    frame["avg_resolution_hours_90d"] = rng.choice([None, 4.0, 12.0, 30.0], size=n)
+    frame["failed_payments_90d"] = rng.poisson(0.15, size=n)
+    frame["days_since_last_successful_payment"] = rng.choice([None, 5, 20, 45], size=n)
+    frame["plan_changes_90d"] = rng.poisson(0.1, size=n)
+    frame["plan_code"] = rng.choice(
+        ["starter", "professional", "enterprise"], size=n, p=[0.4, 0.4, 0.2]
+    )
+    frame["billing_cycle"] = rng.choice(["monthly", "annual"], size=n, p=[0.65, 0.35])
+    frame["company_size"] = rng.choice(
+        ["startup", "small_business", "medium_business", "large_enterprise"],
+        size=n,
+        p=[0.35, 0.35, 0.2, 0.1],
+    )
+    frame["industry"] = rng.choice(
+        ["technology", "retail", "healthcare", "financial_services"], size=n
+    )
+    logit = (
+        -1.4
+        - 0.05 * (frame["logins_30d"] - 28)
+        - 0.08 * (frame["active_days_30d"] - 16)
+        - 0.25 * (frame["feature_adoption_count"] - 4)
+        + 1.2 * frame["failed_payments_90d"]
+        + 0.6 * frame["high_priority_tickets_30d"]
+        + 0.6 * (frame["support_tickets_30d"] >= 1)
+        + 0.5 * (frame["plan_code"] == "starter")
+        - 0.4 * (frame["company_size"] == "large_enterprise")
+        + rng.normal(0, 0.5, size=n)
+    )
+    probability = 1.0 / (1.0 + np.exp(-logit))
+    churned = rng.random(n) < probability
+    frame["label_status"] = np.where(churned, "positive", "negative")
+    frame["churn_within_horizon"] = churned
+    frame["target_churn_date"] = [date(2024, 12, 15) if flag else None for flag in churned]
+    return frame
+
+
+def _build_synthetic_dataset(base: Path) -> Path:
+    rng = np.random.default_rng(42)
+    data_dir = base / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    frames: dict[str, pd.DataFrame] = {}
+    next_id = 1
+    for name, rows in (("train", 1400), ("validation", 600), ("test", 700)):
+        frames[name] = _synthetic_frame(rows, rng, next_id)
+        next_id += rows + 1000
+        frames[name]["split"] = name
+        frames[name]["is_observed_label"] = True
+    all_frame = pd.concat(frames.values(), ignore_index=True)
+    for name, frame in frames.items():
+        frame.to_parquet(data_dir / f"{name}.parquet", index=False)
+    all_frame.to_parquet(data_dir / "dataset_all.parquet", index=False)
+    windows = {window.name: window for window in DEFAULT_SPLIT_POLICY}
+    split_counts = {}
+    for name, frame in frames.items():
+        positives = int((frame["label_status"] == "positive").sum())
+        split_counts[name] = {
+            "start_date": windows[name].start_date.isoformat(),
+            "end_date": windows[name].end_date.isoformat(),
+            "rows": int(len(frame)),
+            "positives": positives,
+            "negatives": int(len(frame) - positives),
+            "churn_rate": round(positives / len(frame), 4),
+        }
+    manifest: dict[str, Any] = {
+        "dataset_version_id": 1,
+        "version_label": "synthetic-unit-test",
+        "observation_start_date": "2023-01-01",
+        "observation_end_date": "2024-12-31",
+        "seed": 42,
+        "config_hash": "f" * 64,
+        "generator_version": "test",
+        "feature_schema_version": "v2",
+        "label_definition_version": "d1-d5-v1",
+        "split_policy": [
+            {
+                "name": window.name,
+                "start_date": window.start_date.isoformat(),
+                "end_date": window.end_date.isoformat(),
+            }
+            for window in DEFAULT_SPLIT_POLICY
+        ],
+        "split_counts": split_counts,
+        "dataset_fingerprint": "e" * 64,
+        "files": {},
+    }
+    (data_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return data_dir
+
+
+def _modeling_config(base: Path) -> ModelingConfig:
+    return ModelingConfig.model_validate(
+        {
+            "random_seed": 42,
+            "output_dataset_dir": str(base / "data"),
+            "artifact_dir": str(base / "models"),
+            "report_path": str(base / "reports" / "modeling_report.json"),
+            "report_markdown_path": str(base / "reports" / "modeling_report.md"),
+            "threshold_policy": {
+                "cost_false_negative": 2400.0,
+                "cost_false_positive": 150.0,
+                "contact_capacity_fraction": 0.05,
+                "medium_band_quantile": 0.75,
+            },
+            "logistic": {"C": 1.0, "max_iter": 500},
+            "hist_gradient_boosting": {
+                "max_iter": 80,
+                "learning_rate": 0.08,
+                "max_leaf_nodes": 15,
+                "min_samples_leaf": 20,
+                "l2_regularization": 1.0,
+            },
+            "top_k_fraction": 0.05,
+        }
+    )
+
+
+@pytest.fixture(scope="module")
+def trained_pipeline(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    base = tmp_path_factory.mktemp("ml_pipeline")
+    data_dir = _build_synthetic_dataset(base)
+    config = _modeling_config(base)
+    train_outcome = train_and_evaluate(config)
+    explain_outcome = run_explainability(
+        dataset_dir=data_dir,
+        artifact_dir=base / "models",
+        report_path=base / "reports" / "explain.json",
+        markdown_path=base / "reports" / "explain.md",
+        sample_size=300,
+        top_accounts=4,
+    )
+    score_outcome = build_scored_accounts(
+        dataset_dir=data_dir,
+        artifact_dir=base / "models",
+        output_path=data_dir / "scored_accounts.parquet",
+    )
+    app = create_app(data_dir / "scored_accounts.parquet", base / "models" / "model.joblib")
+    return {
+        "base": base,
+        "data_dir": data_dir,
+        "config": config,
+        "train": train_outcome,
+        "explain": explain_outcome,
+        "score": score_outcome,
+        "app": app,
+    }
+
+
+def test_training_selects_model_saves_artifact_and_reports(
+    trained_pipeline: dict[str, Any],
+) -> None:
+    outcome = trained_pipeline["train"]
+    base: Path = trained_pipeline["base"]
+    assert outcome.model_name in {"logistic_regression", "hist_gradient_boosting"}
+    assert outcome.validation_pr_auc is not None and outcome.validation_pr_auc > 0.20
+    assert outcome.test_pr_auc is not None and outcome.test_pr_auc > 0.15
+    assert outcome.test_roc_auc is not None and outcome.test_roc_auc > 0.65
+    assert Path(outcome.artifact_path).exists()
+    assert Path(outcome.metadata_path).exists()
+    metadata = json.loads(Path(outcome.metadata_path).read_text(encoding="utf-8"))
+    assert metadata["features"]["model_features"] == list(MODEL_FEATURES)
+    assert set(metadata["features"]["feature_baseline"]) == set(MODEL_FEATURES)
+    assert metadata["threshold_policy"]["decision_threshold"] == outcome.decision_threshold
+    assert set(metadata["risk_bands"]) == {"low", "medium", "high"}
+
+    report = json.loads((base / "reports" / "modeling_report.json").read_text(encoding="utf-8"))
+    assert set(report["model_comparison"]) == {
+        "dummy_prior",
+        "logistic_regression",
+        "hist_gradient_boosting",
+    }
+    assert report["selected_model"]["name"] == outcome.model_name
+    assert report["test_metrics"]["confusion_matrix"].keys() == {
+        "true_negative",
+        "false_positive",
+        "false_negative",
+        "true_positive",
+    }
+    assert report["test_metrics"]["calibration_curve"]
+    assert report["test_top_k_summary"]["k"] >= 1
+    assert len(report["temporal_stability"]["test_by_month"]) >= 1
+    markdown = (base / "reports" / "modeling_report.md").read_text(encoding="utf-8")
+    assert "Candidate comparison" in markdown
+    assert "Limitations" in markdown
+
+
+def test_explainability_and_scoring_outputs(trained_pipeline: dict[str, Any]) -> None:
+    outcome = trained_pipeline["explain"]
+    base: Path = trained_pipeline["base"]
+    assert outcome.selected_model in {"logistic_regression", "hist_gradient_boosting"}
+    assert 1 <= len(outcome.top_global_features) <= 15
+    report = json.loads((base / "reports" / "explain.json").read_text(encoding="utf-8"))
+    assert len(report["global_permutation_importance"]["features"]) == 24
+    assert len(report["local_explanations"]) == 4
+    for explanation in report["local_explanations"]:
+        assert 0.0 <= explanation["churn_probability"] <= 1.0
+        assert len(explanation["top_reasons"]) == 6
+        contributions = [abs(reason["contribution"]) for reason in explanation["top_reasons"]]
+        assert contributions == sorted(contributions, reverse=True)
+        assert "not causal" in explanation["method"]
+    assert "segmentation" in report
+    assert "segments" in report["segmentation"] or report["segmentation"]["useful"] is False
+    markdown = (base / "reports" / "explain.md").read_text(encoding="utf-8")
+    assert "Global feature importance" in markdown
+
+    score = trained_pipeline["score"]
+    assert score.scored_accounts == 1400 + 600 + 700
+    assert (
+        score.high_risk_accounts + score.medium_risk_accounts + score.low_risk_accounts
+        == score.scored_accounts
+    )
+    scored_path = trained_pipeline["data_dir"] / "scored_accounts.parquet"
+    scored = pd.read_parquet(scored_path)
+    assert scored["churn_probability"].is_monotonic_decreasing
+    assert list(scored["risk_rank"]) == list(range(1, len(scored) + 1))
+
+
+def test_api_endpoints_with_scored_accounts(trained_pipeline: dict[str, Any]) -> None:
+    app = trained_pipeline["app"]
+    with TestClient(app) as client:
+        health_response = client.get("/health")
+        assert health_response.status_code == 200, health_response.text
+        health = health_response.json()
+        assert health["status"] == "ok"
+        assert health["scored_accounts"] == 2700
+        assert health["snapshot_date"] == "2024-10-31"
+
+        info = client.get("/model/info").json()
+        assert info["features"]["model_features"] == list(MODEL_FEATURES)
+        assert info["serving_snapshot_date"] == "2024-10-31"
+        assert "test_metrics" in info
+
+        listed = client.get("/accounts", params={"limit": 10}).json()
+        assert listed["total"] == 2700
+        assert len(listed["items"]) == 10
+        probabilities = [item["churn_probability"] for item in listed["items"]]
+        assert probabilities == sorted(probabilities, reverse=True)
+        top_account_id = listed["items"][0]["account_id"]
+
+        high = client.get("/accounts", params={"risk_band": "high", "limit": 200}).json()
+        assert all(item["risk_band"] == "high" for item in high["items"])
+        assert high["total"] >= 1
+        starter = client.get("/accounts", params={"plan": "starter", "limit": 200}).json()
+        assert all(item["plan_code"] == "starter" for item in starter["items"])
+        filtered = client.get("/accounts", params={"min_probability": 0.5, "limit": 200}).json()
+        assert all(item["churn_probability"] >= 0.5 for item in filtered["items"])
+        assert client.get("/accounts", params={"limit": 500}).status_code == 422
+
+        detail = client.get(f"/accounts/{top_account_id}").json()
+        assert detail["account_id"] == top_account_id
+        assert set(detail["features"]) == set(MODEL_FEATURES)
+        assert client.get("/accounts/99999999").status_code == 404
+
+        explanation = client.get(f"/accounts/{top_account_id}/explanation").json()
+        assert explanation["account_id"] == top_account_id
+        assert len(explanation["top_reasons"]) == 6
+        assert "not causal" in explanation["disclaimer"].lower()
+        assert client.get("/accounts/99999999/explanation").status_code == 404
+
+        summary = client.get("/analytics/summary").json()
+        assert summary["total_accounts"] == 2700
+        band_total = sum(summary["risk_bands"][b]["accounts"] for b in ("high", "medium", "low"))
+        assert band_total == 2700
+        assert (
+            abs(
+                sum(summary["risk_bands"][b]["mrr"] for b in ("high", "medium", "low"))
+                - summary["total_mrr"]
+            )
+            < 0.1
+        )
+        assert set(summary["by_plan"]) <= {"starter", "professional", "enterprise"}
+        assert "exposure_note" in summary
+
+        scenario = client.get(
+            "/analytics/retention-scenario",
+            params={
+                "risk_band": "high",
+                "contact_coverage_fraction": 0.5,
+                "hypothetical_success_rate": 0.2,
+            },
+        ).json()
+        assert scenario["risk_band"] == "high"
+        assert scenario["contacted_accounts"] == round(scenario["accounts_in_band"] * 0.5)
+        assert scenario["simulated_monthly_mrr_preserved"] == pytest.approx(
+            scenario["contacted_mrr"] * 0.2, abs=0.01
+        )
+        assert "not a causal estimate" in scenario["disclaimer"].lower()
+        assert (
+            client.get("/analytics/retention-scenario", params={"risk_band": "extreme"}).status_code
+            == 422
+        )
+        assert (
+            client.get(
+                "/analytics/retention-scenario", params={"hypothetical_success_rate": 1.5}
+            ).status_code
+            == 422
+        )
+
+
+def test_dashboard_helper_functions() -> None:
+    assert format_currency(12345.67) == "$12,346"
+    assert risk_badge("high") == "HIGH"
+    assert risk_badge("low") == "LOW"
+    accounts = [
+        {
+            "risk_rank": 1,
+            "account_id": 5,
+            "churn_probability": 0.8,
+            "risk_band": "high",
+            "plan_code": "starter",
+            "billing_cycle": "monthly",
+            "company_size": "startup",
+            "mrr": 49.0,
+            "tenure_days": 100,
+            "days_to_renewal": 10,
+            "industry": "technology",
+        }
+    ]
+    table = risk_table(accounts)
+    assert list(table.columns)[:3] == ["risk_rank", "account_id", "churn_probability"]
+    assert risk_table([]).empty

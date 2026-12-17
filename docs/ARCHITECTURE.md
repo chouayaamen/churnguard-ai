@@ -25,15 +25,15 @@
 | Config | Pydantic v2 + pydantic-settings + YAML | Selected (Phase 1) |
 | Logging | Standard-library structured logging (JSON/text) | Selected (Phase 1) |
 | Validation | SQL constraints + pytest + custom validation | Selected; Pandera only if justified later |
-| ML baseline | scikit-learn | Proposed (Phase 7) |
-| Advanced ML | XGBoost or LightGBM | Optional after baseline |
-| Explainability | SHAP | Proposed (Phase 8) |
-| API | FastAPI | Proposed (Phase 9) |
-| Dashboard | Streamlit | Proposed (Phase 9) |
-| Experiment tracking | MLflow | Proposed, later phase (Phase 10) |
-| Packaging | Docker Compose: PostgreSQL in Phase 2; full stack in Phase 10 | Selected |
-| CI | GitHub Actions | Optional (Phase 10) |
-| Visualization | Matplotlib / Seaborn / Plotly | To decide when needed |
+| ML baseline | scikit-learn: Dummy, Logistic Regression, HistGradientBoosting | Implemented (Phase 7) |
+| Advanced ML | XGBoost or LightGBM | Not needed; HistGradientBoosting evaluated |
+| Explainability | SHAP (TreeExplainer/linear), permutation importance, occlusion contributions, KMeans segmentation | Implemented (Phase 8) |
+| API | FastAPI + uvicorn | Implemented (Phase 9) |
+| Dashboard | Streamlit | Implemented (Phase 9) |
+| Experiment tracking | MLflow | Optional, not enabled; JSON reports + metadata + dataset fingerprint used |
+| Packaging | Dockerfile + Docker Compose: PostgreSQL, API, dashboard | Implemented |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) | Implemented |
+| Data/ML tooling | pandas, pyarrow, joblib | Implemented (Phases 6–9) |
 
 Avoid adding infrastructure merely to make the stack look impressive. Every dependency must have a clear purpose.
 
@@ -70,16 +70,14 @@ Avoid adding infrastructure merely to make the stack look impressive. Every depe
 │       ├── logging.py
 │       ├── config/           # settings, models, YAML loader (Phase 1)
 │       ├── db/               # engine, health check, catalog models, seed (Phase 2)
-│       ├── generation/       # records, simulator, metrics, pipeline, CLI (Phase 3)
+│       ├── generation/       # simulator, metrics, chunked pipeline, CLI (Phases 3-4)
 │       ├── validation/       # dataset business-rule/temporal validator (Phase 3)
-│       ├── ingestion/        # transactional PostgreSQL loader (Phase 3)
-│       ├── snapshots/        # Phase 5
-│       ├── labeling/         # Phase 5
-│       ├── features/         # Phase 6
-│       ├── modeling/         # Phase 7
-│       ├── explainability/   # Phase 8
-│       ├── api/              # Phase 9
-│       └── dashboard/        # Phase 9
+│       ├── ingestion/        # transactional PostgreSQL loader + COPY fast path
+│       ├── analytics/        # usage daily, churn episodes, snapshots, labels (Phase 5)
+│       ├── features/         # schema, split policy, Parquet export, EDA (Phase 6)
+│       ├── modeling/         # train/eval/threshold, artifact, SHAP/explain, score (Phases 7-8)
+│       ├── api/              # FastAPI risk/explanations/analytics/scenario (Phase 9)
+│       └── dashboard/        # Streamlit retention intelligence dashboard (Phase 9)
 ├── docs/
 └── tests/
     ├── conftest.py
@@ -91,10 +89,23 @@ Keep application code inside the importable `churnguard` package.
 
 ## 4. Data flow
 
-Synthetic generator -> source/raw outputs + `meta` records -> validation -> PostgreSQL `core` -> derived `analytics` (daily usage, churn episodes, monthly snapshots, 60-day labels) -> chronological feature dataset + manifest -> model training/evaluation -> model artifact -> FastAPI -> Streamlit dashboard.
+```mermaid
+flowchart LR
+  CFG[config/generation.yaml] --> GEN[Chunked generator + validator]
+  GEN --> CORE[(PostgreSQL core)]
+  GEN --> META[(meta.generation_runs / dataset_versions)]
+  CORE --> AN[Analytics builder: usage_daily, churn_episodes, snapshots, labels]
+  AN --> EXP[Parquet export + manifest + EDA]
+  EXP --> TRAIN[Train/select/evaluate: Dummy, Logistic, HistGB]
+  TRAIN --> ART[models/model.joblib + metadata]
+  ART --> EXPL[SHAP + permutation + occlusion + segmentation]
+  ART --> SCORE[churnguard-score latest snapshot]
+  SCORE --> API[FastAPI risk/explanation/analytics/scenario]
+  API --> DASH[Streamlit dashboard]
+```
 
-Labels are generated independently from features. Features use only information available on or before the snapshot date.
+Labels are generated independently from features. Features use only information available on or before the snapshot date. Retention scenarios are labelled hypothetical and non-causal.
 
 ## 5. Deployment approach
 
-Start locally with PostgreSQL and the application. A Docker Compose PostgreSQL service makes local setup reproducible from Phase 2; full application containers arrive in Phase 10. Cloud deployment is not a first milestone. Secrets belong in environment variables, `.env` is ignored by Git, and only `.env.example` is committed.
+Local development uses Docker Compose PostgreSQL 17 (port 5433 in this environment because local PostgreSQL 18 uses 5432) plus native Python/uv processes. `Dockerfile` and Compose services for `api` and `dashboard` allow a reproducible full-stack demo after artifacts (`data/processed/scored_accounts.parquet`, `models/model.joblib`) are generated. Cloud deployment is not a project goal. Secrets belong in environment variables, `.env` is ignored by Git, and only `.env.example` is committed.

@@ -23,5 +23,51 @@ services:
       retries: 10
     shm_size: 256mb
 
+  api:
+    build: .
+    container_name: churnguard-api
+    restart: unless-stopped
+    environment:
+      CHURN_GUARD_SCORED_PATH: /app/data/processed/scored_accounts.parquet
+      CHURN_GUARD_MODEL_PATH: /app/models/model.joblib
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+      - ./models:/app/models:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  dashboard:
+    build: .
+    container_name: churnguard-dashboard
+    restart: unless-stopped
+    command:
+      [
+        "streamlit",
+        "run",
+        "src/churnguard/dashboard/app.py",
+        "--server.address=0.0.0.0",
+        "--server.port=8501",
+        "--server.headless=true",
+      ]
+    environment:
+      CHURN_GUARD_API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   churnguard_pgdata:
