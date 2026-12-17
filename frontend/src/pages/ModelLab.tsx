@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  Activity,
   BarChart3,
   BookOpen,
   Database,
@@ -26,8 +27,11 @@ import {
 import {
   CalibrationChart,
   DriverBarsChart,
+  DriftScoreChart,
   GlobalImportanceChart,
   MonthlyStabilityChart,
+  PsiFeatureChart,
+  RollingOriginChart,
   ThresholdCurveCharts,
 } from "../components/charts";
 import {
@@ -47,9 +51,11 @@ import {
   apiGet,
   type DatasetOverview,
   type ExplainReport,
+  type ModelDriftResponse,
   type ModelInfo,
   type ModelingReport,
   type RiskBand,
+  type RollingOriginBacktest,
   type ThresholdAnalysis,
 } from "../lib/api";
 import {
@@ -74,12 +80,115 @@ const TAB_ITEMS = [
   { id: "performance", label: "Performance", icon: <BarChart3 className="h-3.5 w-3.5" /> },
   { id: "threshold", label: "Threshold Lab", icon: <SlidersHorizontal className="h-3.5 w-3.5" /> },
   { id: "explainability", label: "Explainability", icon: <Sparkles className="h-3.5 w-3.5" /> },
+  { id: "monitoring", label: "Monitoring & Drift", icon: <Activity className="h-3.5 w-3.5" /> },
   { id: "data", label: "Data & Pipeline", icon: <Database className="h-3.5 w-3.5" /> },
   { id: "limitations", label: "Limitations", icon: <TriangleAlert className="h-3.5 w-3.5" /> },
 ];
 
 function modelLabel(name: string): string {
   return MODEL_LABELS[name] ?? titleCase(name);
+}
+
+function RollingOriginCard({ backtest }: { backtest?: RollingOriginBacktest }) {
+  const summary = backtest?.summary ?? null;
+  const folds = backtest?.folds ?? [];
+  return (
+    <Card>
+      <SectionHeading
+        title="Rolling-Origin Walk-Forward Backtest"
+        subtitle={
+          summary
+            ? summary.method
+            : backtest?.note ?? "No rolling-origin folds were reported in the modeling artifact."
+        }
+        action={
+          <Badge tone={summary ? "teal" : "neutral"}>
+            {summary ? `${summary.n_folds} monthly folds` : "Not available"}
+          </Badge>
+        }
+      />
+      {!summary ? (
+        <InfoNote>
+          {backtest?.note ??
+            "Rolling-origin results are not available. Re-run churnguard-train to generate them."}
+        </InfoNote>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+            <StatTile
+              label="Mean ROC-AUC"
+              value={formatPercent(summary.mean_roc_auc)}
+              sub="across test-period folds"
+              tone="teal"
+            />
+            <StatTile label="Mean PR-AUC" value={formatPercent(summary.mean_pr_auc)} tone="amber" />
+            <StatTile
+              label="Mean Brier"
+              value={summary.mean_brier_score?.toFixed(4) ?? "—"}
+            />
+            <StatTile label="Mean precision" value={formatPercent(summary.mean_precision)} />
+            <StatTile label="Mean recall" value={formatPercent(summary.mean_recall)} />
+            <StatTile label="Mean F1" value={formatPercent(summary.mean_f1)} />
+          </div>
+          <div className="mt-4">
+            <RollingOriginChart folds={folds} />
+          </div>
+          <div className="scroll-thin mt-3 overflow-x-auto rounded-xl border border-line">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">Test month</th>
+                  <th className="px-3 py-2 text-right font-semibold">Train rows</th>
+                  <th className="px-3 py-2 text-right font-semibold">Test rows</th>
+                  <th className="px-3 py-2 text-right font-semibold">ROC-AUC</th>
+                  <th className="px-3 py-2 text-right font-semibold">PR-AUC</th>
+                  <th className="px-3 py-2 text-right font-semibold">Brier</th>
+                  <th className="px-3 py-2 text-right font-semibold">Precision</th>
+                  <th className="px-3 py-2 text-right font-semibold">Recall</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {folds.map((fold) => (
+                  <tr key={fold.snapshot_date} className="bg-white">
+                    <td className="px-3 py-2 font-medium text-ink-900">
+                      {formatShortDate(fold.snapshot_date)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular text-ink-700">
+                      {formatNumber(fold.train_rows)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular text-ink-700">
+                      {formatNumber(fold.test_rows)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-semibold tabular text-ink-950">
+                      {formatPercent(fold.roc_auc)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-semibold tabular text-ink-950">
+                      {formatPercent(fold.pr_auc)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular text-ink-700">
+                      {fold.brier_score === null ? "—" : fold.brier_score.toFixed(4)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular text-ink-700">
+                      {formatPercent(fold.precision)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular text-ink-700">
+                      {formatPercent(fold.recall)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
+            Each fold trains a fresh copy of the regularized pipeline on all observed history up to 61
+            days before the test month, then scores that month with the fixed validation-derived
+            threshold. Walk-forward folds use more recent training data than the single train split,
+            so the fold average can differ from the static test-split result above.
+          </p>
+        </>
+      )}
+    </Card>
+  );
 }
 
 function PerformanceTab({ report }: { report: ModelingReport }) {
@@ -195,10 +304,15 @@ function PerformanceTab({ report }: { report: ModelingReport }) {
             </BarChart>
           </ResponsiveContainer>
           <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
-            Note: HistGradientBoosting shows a wide train/validation PR-AUC gap (train{" "}
-            {formatPercent(training?.pr_auc)} vs validation {formatPercent(report.validation_metrics.pr_auc)}), indicating
-            overfitting; Logistic Regression has higher validation ROC-AUC ({formatPercent(report.model_comparison.logistic_regression?.validation.roc_auc)}) and
-            lower Brier score, but slightly lower validation PR-AUC. This trade-off is documented in the model card.
+            Note: HistGradientBoosting is deliberately regularized (small trees, minimum 200 rows per
+            leaf, strong L2) to narrow the original train/validation PR-AUC gap (0.649 vs 0.119) to
+            train {formatPercent(training?.pr_auc)} vs validation{" "}
+            {formatPercent(report.validation_metrics.pr_auc)}. It is selected by validation PR-AUC
+            ({formatPercent(report.validation_metrics.pr_auc)} vs{" "}
+            {formatPercent(report.model_comparison.logistic_regression?.validation.pr_auc)} for
+            Logistic Regression). Logistic Regression still has higher validation ROC-AUC (
+            {formatPercent(report.model_comparison.logistic_regression?.validation.roc_auc)}) and a
+            slightly better Brier score, so this trade-off is documented in the model card.
           </p>
         </Card>
 
@@ -252,8 +366,9 @@ function PerformanceTab({ report }: { report: ModelingReport }) {
             <p className="py-8 text-center text-xs text-ink-500">Calibration data not available.</p>
           )}
           <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
-            Low-probability bins under-predict risk and the highest bin slightly over-predicts; treat probabilities as
-            ranking signals and recalibrate before operational use.
+            The lowest-risk bins contain very few or zero observed churners in the test split, so
+            their observed rates are noisy; higher-risk bins track more closely. Treat probabilities
+            as ranking signals and recalibrate before operational use.
           </p>
         </Card>
         <Card className="xl:col-span-7">
@@ -265,6 +380,8 @@ function PerformanceTab({ report }: { report: ModelingReport }) {
           <MonthlyStabilityChart rows={report.temporal_stability.test_by_month} />
         </Card>
       </div>
+
+      <RollingOriginCard backtest={report.rolling_origin_backtest} />
 
       <div className="grid gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-5">
@@ -699,6 +816,207 @@ function ExplainabilityTab({ explain }: { explain: ExplainReport }) {
   );
 }
 
+function driftTone(level: string): "emerald" | "amber" | "rose" {
+  if (level === "high") return "rose";
+  if (level === "moderate") return "amber";
+  return "emerald";
+}
+
+function MonitoringTab() {
+  const driftQuery = useQuery({
+    queryKey: ["model-drift"],
+    queryFn: () => apiGet<ModelDriftResponse>("/model/drift"),
+  });
+
+  if (driftQuery.isError) {
+    return (
+      <ErrorState
+        title="Drift monitoring unavailable"
+        message={driftQuery.error instanceof Error ? driftQuery.error.message : "Unknown error"}
+        onRetry={() => driftQuery.refetch()}
+      />
+    );
+  }
+  if (!driftQuery.data) {
+    return (
+      <div className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Card key={index} className="p-5">
+              <Skeleton className="h-16 w-full" />
+            </Card>
+          ))}
+        </div>
+        <Card className="h-[360px]">
+          <Skeleton className="h-full w-full" />
+        </Card>
+      </div>
+    );
+  }
+
+  const drift = driftQuery.data;
+  const score = drift.score_drift;
+  const topFeature = drift.features[0];
+  const thresholds = drift.psi_thresholds;
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile
+          label="Score PSI drift"
+          value={score.psi.toFixed(3)}
+          sub={`${titleCase(score.drift_level)} drift · thresholds: low < ${thresholds.low_lt}, moderate < ${thresholds.moderate_lt}`}
+          tone={driftTone(score.drift_level)}
+        />
+        <StatTile
+          label="Mean predicted risk"
+          value={`${formatPercent(score.reference_mean)} → ${formatPercent(score.current_mean)}`}
+          sub={`${titleCase(drift.reference_period.name)} → ${titleCase(drift.current_period.name)} period`}
+          tone="teal"
+        />
+        <StatTile
+          label="High-risk band share"
+          value={`${formatPercent(score.reference_risk_band_share.high)} → ${formatPercent(score.current_risk_band_share.high)}`}
+          sub="reference → current period"
+          tone="amber"
+        />
+        <StatTile
+          label="Monitored snapshots"
+          value={formatNumber(drift.months.length)}
+          sub={`${drift.reference_period.start_date} → ${drift.current_period.end_date}`}
+        />
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-12">
+        <Card className="xl:col-span-7">
+          <SectionHeading
+            title="Score Distribution & Observed Churn Over Time"
+            subtitle="Monthly mean predicted risk, high-risk band share, and observed 60-day churn among labeled snapshots. Censored months show no observed churn point."
+            action={<Badge tone="neutral">{formatNumber(drift.months.length)} snapshots</Badge>}
+          />
+          <DriftScoreChart months={drift.months} />
+        </Card>
+        <Card className="xl:col-span-5">
+          <SectionHeading
+            title="Reference vs Current Window"
+            subtitle="PSI compares the training-period distribution against the test-period distribution on saved scored history."
+          />
+          <div className="space-y-3">
+            {[
+              { label: "Reference window", period: drift.reference_period, tone: "teal" as const },
+              { label: "Current window", period: drift.current_period, tone: "amber" as const },
+            ].map(({ label, period, tone }) => (
+              <div key={label} className="rounded-xl border border-line bg-white p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-ink-900">{label}</p>
+                  <Badge tone={tone}>{titleCase(period.name)}</Badge>
+                </div>
+                <p className="mt-1.5 font-mono text-[11px] text-ink-600">
+                  {period.start_date} .. {period.end_date}
+                </p>
+                <p className="mt-1 text-[11px] text-ink-500">
+                  {formatNumber(period.rows)} scored snapshot rows
+                </p>
+              </div>
+            ))}
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(["high", "medium", "low"] as RiskBand[]).map((band) => (
+                <div key={band} className="rounded-xl border border-line bg-slate-50/70 p-3">
+                  <RiskPill band={band} />
+                  <p className="mt-2 text-[11px] tabular text-ink-600">
+                    {formatPercent(score.reference_risk_band_share[band])} →{" "}
+                    <span className="font-semibold text-ink-950">
+                      {formatPercent(score.current_risk_band_share[band])}
+                    </span>
+                  </p>
+                  <p className="text-[10px] text-ink-400">share of accounts</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <Card>
+        <SectionHeading
+          title="Feature Drift (Population Stability Index)"
+          subtitle="PSI by model input, sorted from largest to smallest shift. Dashed lines mark the conventional 0.10 (moderate) and 0.25 (high) reference thresholds."
+          action={
+            <span className="flex flex-wrap items-center gap-2">
+              <Badge tone="emerald">Low &lt; {thresholds.low_lt}</Badge>
+              <Badge tone="amber">Moderate &lt; {thresholds.moderate_lt}</Badge>
+              <Badge tone="rose">High ≥ {thresholds.moderate_lt}</Badge>
+            </span>
+          }
+        />
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <PsiFeatureChart
+              features={drift.features}
+              lowThreshold={thresholds.low_lt}
+              moderateThreshold={thresholds.moderate_lt}
+            />
+          </div>
+          <div className="scroll-thin max-h-[420px] overflow-auto rounded-xl border border-line lg:col-span-6">
+            <table className="w-full min-w-[560px] text-left text-xs">
+              <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">Feature</th>
+                  <th className="px-3 py-2 font-semibold">Type</th>
+                  <th className="px-3 py-2 text-right font-semibold">PSI</th>
+                  <th className="px-3 py-2 font-semibold">Level</th>
+                  <th className="px-3 py-2 font-semibold">Reference</th>
+                  <th className="px-3 py-2 font-semibold">Current</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {drift.features.map((feature) => (
+                  <tr key={feature.feature} className="bg-white">
+                    <td className="px-3 py-2 font-medium text-ink-900">
+                      {titleCase(feature.feature)}
+                    </td>
+                    <td className="px-3 py-2 text-[11px] text-ink-500">
+                      {titleCase(feature.feature_type)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-semibold tabular text-ink-950">
+                      {feature.psi.toFixed(3)}
+                    </td>
+                    <td className="px-3 py-2">
+                      <Badge tone={driftTone(feature.drift_level)}>
+                        {titleCase(feature.drift_level)}
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-2 text-[11px] text-ink-600">
+                      {feature.reference_summary}
+                    </td>
+                    <td className="px-3 py-2 text-[11px] text-ink-600">
+                      {feature.current_summary}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="mt-4 space-y-2">
+          <InfoNote>{drift.note}</InfoNote>
+          {topFeature && (
+            <p className="px-1 text-[11px] leading-relaxed text-ink-500">
+              Largest shift:{" "}
+              <span className="font-semibold text-ink-800">{titleCase(topFeature.feature)}</span>{" "}
+              (PSI {topFeature.psi.toFixed(2)}; {topFeature.reference_summary} →{" "}
+              {topFeature.current_summary}).{" "}
+              {topFeature.feature === "tenure_days"
+                ? "This is expected in a maturing synthetic panel: accounts age over the 24-month observation window, so later snapshots contain older accounts than the training window. A production monitor should track this shift and retrain on recent snapshots."
+                : "Inspect the reference and current summaries to understand whether the change is an expected business shift or a data pipeline issue."}
+            </p>
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 function monthKeysBetween(start: string, end: string): string[] {
   const startDate = new Date(`${start.slice(0, 7)}-01T00:00:00`);
   const endDate = new Date(`${end.slice(0, 7)}-01T00:00:00`);
@@ -1025,7 +1343,7 @@ function LimitationsTab({ explain }: { explain: ExplainReport | null }) {
     },
     {
       title: "Model choice trade-off / overfitting",
-      body: "HistGradientBoosting showed a large train/validation PR-AUC gap (train 0.649 vs validation 0.119) and only narrowly beat Logistic Regression on validation PR-AUC, while Logistic Regression had higher validation ROC-AUC and better Brier score. The test split was not used to override the validation selection rule.",
+      body: "HistGradientBoosting is deliberately regularized (7 leaves, minimum 200 rows per leaf, L2=10), which narrowed the original train/validation PR-AUC gap (0.649 vs 0.119) to roughly 0.227 vs 0.135. It is selected because the pre-registered rule is validation PR-AUC, where it now leads Logistic Regression (0.135 vs 0.122); however, Logistic Regression still has higher validation ROC-AUC (0.784 vs 0.763) and a slightly better Brier score, so the advantage is modest. The test split was not used to override the validation selection rule.",
     },
     {
       title: "Renewal timing dominates",
@@ -1033,7 +1351,11 @@ function LimitationsTab({ explain }: { explain: ExplainReport | null }) {
     },
     {
       title: "Calibration & thresholds",
-      body: "Low-probability bins under-predict risk and the highest bin slightly over-predicts; probabilities are best used as ranking signals and should be recalibrated before operational use. Cost assumptions ($2,400 missed churner / $150 outreach contact; 5% capacity) are illustrative, not real finance inputs.",
+      body: "Probabilities track observed churn moderately well in aggregate, but low-risk bins have very few observed churners and bin-level rates are noisy. Treat scores as ranking signals and recalibrate before operational use. Cost assumptions ($2,400 missed churner / $150 outreach contact; 5% capacity) are illustrative, not real finance inputs.",
+    },
+    {
+      title: "Drift monitoring is offline",
+      body: "PSI drift compares the train-period and test-period feature distributions on saved synthetic history; it is not a live production alarm. tenure_days shifts most because accounts age as the 24-month panel matures, so later snapshots contain older accounts than the training window.",
     },
     {
       title: "No causal retention effect",
@@ -1204,6 +1526,8 @@ export default function ModelLab() {
         ) : (
           <ExplainabilityTab explain={explain} />
         ))}
+
+      {activeTab === "monitoring" && <MonitoringTab />}
 
       {activeTab === "data" &&
         (datasetQuery.isError ? (

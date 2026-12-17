@@ -9,12 +9,13 @@
 - Command: `uv run churnguard-score --json` (0.33 s).
 - Scores the latest available snapshot per account (`snapshot_date = 2024-12-31`) from `data/processed/dataset_all.parquet` using `models/model.joblib`, writing `data/processed/scored_accounts.parquet` plus `scored_accounts_meta.json` (git-ignored).
 - Scored accounts: **12,138** active accounts at 2024-12-31.
-- Risk band distribution at the validation-derived bands (low < 0.041321 <= medium < 0.047506 <= high):
-  - High: 2,348 accounts (19.34%), MRR $500,733.68.
-  - Medium: 451 accounts (3.72%), MRR $103,244.75.
-  - Low: 9,339 accounts (76.94%), MRR $2,921,989.94.
+- Risk band distribution at the validation-derived bands (low < 0.051796 <= medium < 0.056062 <= high):
+  - High: 2,703 accounts (22.27%), MRR $562,437.17.
+  - Medium: 425 accounts (3.50%), MRR $90,076.47.
+  - Low: 9,010 accounts (74.23%), MRR $2,873,454.73.
   - Total MRR: $3,525,968.37.
-- Top-ranked account in the smoke test: account 12136 (Professional, $199 MRR, probability 0.48163). Its top model-agnostic contributions were days since last successful payment (42 days, +0.455 probability points), days to renewal (12 days, +0.442), logins_60d (118, +0.088), and financial services industry (-0.082). These are model associations, not causal effects.
+- Top-ranked account in the smoke test: account 14131 (Starter, $49 MRR, probability 0.38722). Its top model-agnostic driver is days since last successful payment (+0.254 probability points); its 30-day risk delta is +0.295. These are model associations, not causal effects.
+- **Update — improvement round (v2.1):** the serving/history artifacts were rescored with the regularized model (decision threshold 0.056062), and new endpoints were added: `GET /analytics/risk-movers`, `GET /analytics/cohorts`, `GET /model/drift`. The modeling report now includes a `rolling_origin_backtest` block. See `docs/FRONTEND.md` and `docs/MODEL_CARD.md` for details.
 
 ## FastAPI application (`src/churnguard/api/main.py`)
 

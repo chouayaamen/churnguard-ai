@@ -20,10 +20,13 @@ import {
 } from "recharts";
 
 import type {
+  DriftFeatureRow,
+  DriftMonthRow,
   HistoryMonth,
   MonthlyRow,
   RenewalBucket,
   RiskValueMatrixResponse,
+  RollingOriginFold,
   SegmentRow,
   ThresholdGridPoint,
 } from "../lib/api";
@@ -792,6 +795,247 @@ export function DriverBarsChart({
           ))}
         </Bar>
       </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function DriftScoreChart({ months }: { months: DriftMonthRow[] }) {
+  const data = months.map((month) => ({
+    ...month,
+    label: formatShortDate(month.snapshot_date),
+    mean_prop_pct: Number((month.mean_probability * 100).toFixed(2)),
+    high_share_pct: Number((month.high_risk_share * 100).toFixed(2)),
+    observed_pct:
+      month.observed_churn_rate === null
+        ? null
+        : Number((month.observed_churn_rate * 100).toFixed(2)),
+  }));
+  return (
+    <ResponsiveContainer width="100%" height={280}>
+      <LineChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID_STROKE} />
+        <XAxis
+          dataKey="label"
+          tickLine={false}
+          axisLine={false}
+          minTickGap={22}
+          tick={AXIS_STYLE}
+        />
+        <YAxis
+          tickFormatter={(value) => `${value}%`}
+          width={46}
+          tickLine={false}
+          axisLine={false}
+          tick={AXIS_STYLE}
+        />
+        <Tooltip
+          content={({ active, payload, label }) => (
+            <ChartTooltip
+              active={active}
+              payload={payload as any}
+              label={String(label)}
+              rows={[
+                {
+                  label: "Mean predicted risk",
+                  value: (p) => formatPercent(p.mean_probability),
+                  color: BRAND.teal,
+                },
+                {
+                  label: "High-risk band share",
+                  value: (p) => formatPercent(p.high_risk_share),
+                  color: RISK_META.high.chart,
+                },
+                {
+                  label: "Observed 60-day churn",
+                  value: (p) =>
+                    p.observed_churn_rate === null
+                      ? "n/a (censored)"
+                      : formatPercent(p.observed_churn_rate),
+                  color: "#d97706",
+                },
+                { label: "Accounts", value: (p) => formatNumber(p.accounts) },
+                { label: "Labeled share", value: (p) => formatPercent(p.labeled_share) },
+              ]}
+            />
+          )}
+        />
+        <Legend
+          wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
+          formatter={(value) => <span className="text-ink-500">{value}</span>}
+        />
+        <Line
+          type="monotone"
+          dataKey="mean_prop_pct"
+          name="Mean predicted risk"
+          stroke={BRAND.teal}
+          strokeWidth={2.5}
+          dot={{ r: 3, fill: BRAND.teal }}
+        />
+        <Line
+          type="monotone"
+          dataKey="observed_pct"
+          name="Observed churn (60d)"
+          stroke="#d97706"
+          strokeWidth={2.25}
+          dot={{ r: 3.5, fill: "#d97706" }}
+          connectNulls={false}
+        />
+        <Line
+          type="monotone"
+          dataKey="high_share_pct"
+          name="High-risk band share"
+          stroke={RISK_META.high.chart}
+          strokeWidth={1.75}
+          strokeDasharray="5 4"
+          dot={false}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function PsiFeatureChart({
+  features,
+  lowThreshold = 0.1,
+  moderateThreshold = 0.25,
+}: {
+  features: DriftFeatureRow[];
+  lowThreshold?: number;
+  moderateThreshold?: number;
+}) {
+  const data = features.slice(0, 12).map((feature) => ({
+    ...feature,
+    label: titleCase(feature.feature),
+    psi_value: feature.psi,
+  }));
+  return (
+    <ResponsiveContainer width="100%" height={Math.max(250, data.length * 27 + 36)}>
+      <BarChart data={data} layout="vertical" margin={{ top: 10, right: 26, left: 8, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={GRID_STROKE} />
+        <XAxis
+          type="number"
+          tickLine={false}
+          axisLine={false}
+          tick={AXIS_STYLE}
+          domain={[0, (dataMax: number) => Math.max(dataMax * 1.06, moderateThreshold * 1.2)]}
+        />
+        <YAxis
+          type="category"
+          dataKey="label"
+          width={188}
+          tickLine={false}
+          axisLine={false}
+          tick={AXIS_STYLE}
+        />
+        <ReferenceLine x={lowThreshold} stroke="#d97706" strokeDasharray="4 4" />
+        <ReferenceLine x={moderateThreshold} stroke={RISK_META.high.chart} strokeDasharray="4 4" />
+        <Tooltip
+          cursor={{ fill: "rgba(15, 118, 110, 0.05)" }}
+          content={({ active, payload }) => (
+            <ChartTooltip
+              active={active}
+              payload={payload as any}
+              label={payload?.[0]?.payload?.label as string}
+              rows={[
+                { label: "PSI", value: (p) => Number(p.psi).toFixed(4) },
+                { label: "Drift level", value: (p) => titleCase(p.drift_level) },
+                { label: "Reference period", value: (p) => p.reference_summary },
+                { label: "Current period", value: (p) => p.current_summary },
+              ]}
+            />
+          )}
+        />
+        <Bar dataKey="psi_value" barSize={13} radius={[0, 4, 4, 0]}>
+          {data.map((entry) => (
+            <Cell
+              key={entry.feature}
+              fill={
+                entry.drift_level === "high"
+                  ? RISK_META.high.chart
+                  : entry.drift_level === "moderate"
+                    ? RISK_META.medium.chart
+                    : RISK_META.low.chart
+              }
+            />
+          ))}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function RollingOriginChart({ folds }: { folds: RollingOriginFold[] }) {
+  const data = folds.map((fold) => ({
+    ...fold,
+    label: formatShortDate(fold.snapshot_date),
+    roc_pct: fold.roc_auc === null ? null : Number((fold.roc_auc * 100).toFixed(2)),
+    pr_pct: fold.pr_auc === null ? null : Number((fold.pr_auc * 100).toFixed(2)),
+  }));
+  return (
+    <ResponsiveContainer width="100%" height={260}>
+      <LineChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID_STROKE} />
+        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={AXIS_STYLE} />
+        <YAxis
+          yAxisId="roc"
+          domain={["dataMin - 3", "dataMax + 3"]}
+          tickFormatter={(value) => `${value}%`}
+          width={46}
+          tickLine={false}
+          axisLine={false}
+          tick={AXIS_STYLE}
+        />
+        <YAxis
+          yAxisId="pr"
+          orientation="right"
+          domain={[0, "dataMax + 6"]}
+          tickFormatter={(value) => `${value}%`}
+          width={42}
+          tickLine={false}
+          axisLine={false}
+          tick={AXIS_STYLE}
+        />
+        <Tooltip
+          content={({ active, payload, label }) => (
+            <ChartTooltip
+              active={active}
+              payload={payload as any}
+              label={`Fold ${label}`}
+              rows={[
+                { label: "ROC-AUC", value: (p) => formatPercent(p.roc_auc), color: BRAND.teal },
+                { label: "PR-AUC", value: (p) => formatPercent(p.pr_auc), color: "#d97706" },
+                { label: "Brier", value: (p) => Number(p.brier_score ?? 0).toFixed(4) },
+                { label: "Train rows", value: (p) => formatNumber(p.train_rows) },
+                { label: "Test rows", value: (p) => formatNumber(p.test_rows) },
+                { label: "Precision", value: (p) => formatPercent(p.precision) },
+                { label: "Recall", value: (p) => formatPercent(p.recall) },
+              ]}
+            />
+          )}
+        />
+        <Legend
+          wrapperStyle={{ fontSize: 11 }}
+          formatter={(value) => <span className="text-ink-500">{value}</span>}
+        />
+        <Line
+          yAxisId="roc"
+          type="monotone"
+          dataKey="roc_pct"
+          name="ROC-AUC (left)"
+          stroke={BRAND.teal}
+          strokeWidth={2.5}
+          dot={{ r: 3.5, fill: BRAND.teal }}
+        />
+        <Line
+          yAxisId="pr"
+          type="monotone"
+          dataKey="pr_pct"
+          name="PR-AUC (right)"
+          stroke="#d97706"
+          strokeWidth={2.5}
+          dot={{ r: 3.5, fill: "#d97706" }}
+        />
+      </LineChart>
     </ResponsiveContainer>
   );
 }

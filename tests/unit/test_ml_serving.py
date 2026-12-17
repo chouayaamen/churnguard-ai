@@ -476,6 +476,44 @@ def test_extended_analytics_history_model_lab_and_threshold_endpoints(
             == 422
         )
 
+        movers = client.get("/analytics/risk-movers", params={"direction": "up", "limit": 5})
+        assert movers.status_code == 200, movers.text
+        movers_payload = movers.json()
+        assert movers_payload["direction"] == "up"
+        assert len(movers_payload["items"]) <= 5
+        assert "note" in movers_payload
+        assert (
+            client.get("/analytics/risk-movers", params={"direction": "sideways"}).status_code
+            == 422
+        )
+
+        cohorts = client.get("/analytics/cohorts", params={"max_months": 12})
+        assert cohorts.status_code == 200, cohorts.text
+        cohorts_payload = cohorts.json()
+        assert cohorts_payload["min_cell_rows"] == 25
+        assert cohorts_payload["cohorts"]
+        for cohort_row in cohorts_payload["cohorts"]:
+            assert len(cohort_row["cells"]) == cohorts_payload["max_month_index"] + 1
+            for cell in cohort_row["cells"]:
+                if cell["churn_rate"] is not None:
+                    assert cell["observed_rows"] >= cohorts_payload["min_cell_rows"]
+                    assert 0.0 <= cell["churn_rate"] <= 1.0
+        assert client.get("/analytics/cohorts", params={"max_months": 1}).status_code == 422
+
+        drift = client.get("/model/drift")
+        assert drift.status_code == 200, drift.text
+        drift_payload = drift.json()
+        assert drift_payload["features"]
+        assert all(feature["psi"] >= 0.0 for feature in drift_payload["features"])
+        assert all(
+            feature["drift_level"] in {"low", "moderate", "high"}
+            for feature in drift_payload["features"]
+        )
+        assert drift_payload["score_drift"]["drift_level"] in {"low", "moderate", "high"}
+        assert drift_payload["months"]
+        assert "reference_period" in drift_payload and "current_period" in drift_payload
+        assert "rolling_origin_backtest" in report
+
         cors = client.options(
             "/health",
             headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"},

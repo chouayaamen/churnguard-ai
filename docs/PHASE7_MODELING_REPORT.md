@@ -1,9 +1,9 @@
 # Phase 7 - Churn Model Training and Evaluation Report
 
-**Generated:** 2026-12-17T00:34:45.941599+00:00  
+**Generated:** 2026-12-17T20:57:41.305752+00:00  
 **Selected model:** `hist_gradient_boosting` (selected on validation PR-AUC)  
 **Dataset:** insightflow_20230101_20241231_seed42_d926f72a (id=1, fingerprint `c9cd6ff7db2db7c7...`)  
-**Decision threshold (validation, cost-optimal):** 0.047506
+**Decision threshold (validation, cost-optimal):** 0.056062
 
 ## Setup
 
@@ -18,51 +18,66 @@
 | Model | Train ROC-AUC | Train PR-AUC | Val ROC-AUC | Val PR-AUC | Val Brier |
 |---|---|---|---|---|---|
 | dummy_prior | 0.5000 | 0.0406 | 0.5000 | 0.0383 | 0.0369 |
-| logistic_regression | 0.7888 | 0.1289 | 0.7803 | 0.1151 | 0.0354 |
-| hist_gradient_boosting | 0.9564 | 0.6488 | 0.7476 | 0.1193 | 0.0357 |
+| logistic_regression | 0.7881 | 0.1310 | 0.7840 | 0.1223 | 0.0353 |
+| hist_gradient_boosting | 0.8357 | 0.2275 | 0.7628 | 0.1350 | 0.0352 |
 
 ## Selected model at the validation-derived decision threshold
 
 | Split | Rows | Churn rate | ROC-AUC | PR-AUC | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|---|
-| validation | 33807 | 0.0383 | 0.7476 | 0.1193 | 0.0877 | 0.4807 | 0.1484 |
-| test (evaluated once) | 70506 | 0.0384 | 0.7484 | 0.1357 | 0.087 | 0.4399 | 0.1453 |
+| validation | 33807 | 0.0383 | 0.7628 | 0.135 | 0.0949 | 0.5448 | 0.1617 |
+| test (evaluated once) | 70506 | 0.0384 | 0.765 | 0.16 | 0.0938 | 0.514 | 0.1586 |
 
-Validation confusion matrix at threshold 0.047506: `{"true_negative": 26034, "false_positive": 6477, "false_negative": 673, "true_positive": 623}`  
-Test confusion matrix at the same threshold: `{"true_negative": 55294, "false_positive": 12502, "false_negative": 1518, "true_positive": 1192}`  
-Test Brier score: 0.0355
+Validation confusion matrix at threshold 0.056062: `{"true_negative": 25779, "false_positive": 6732, "false_negative": 590, "true_positive": 706}`  
+Test confusion matrix at the same threshold: `{"true_negative": 54332, "false_positive": 13464, "false_negative": 1317, "true_positive": 1393}`  
+Test Brier score: 0.0349
 
 ### Threshold policy (validation-derived)
 
-- Decision threshold (minimizes C_FN x FN + C_FP x FP): **0.047506**
-- Cost-optimal validation expected cost: $2,586,750, precision 0.0877, recall 0.4807, contact rate 21.0%
-- Capacity reference threshold (top 5% on validation): 0.112071
-- Risk bands: low < 0.041321 <= medium < 0.047506 <= high
+- Decision threshold (minimizes C_FN x FN + C_FP x FP): **0.056062**
+- Cost-optimal validation expected cost: $2,425,800, precision 0.0949, recall 0.5448, contact rate 22.0%
+- Capacity reference threshold (top 5% on validation): 0.109525
+- Risk bands: low < 0.051796 <= medium < 0.056062 <= high
 
 ## Temporal stability on test months (threshold applied)
 
 | Snapshot | Rows | Positives | Churn rate | ROC-AUC | PR-AUC | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| 2024-04-30 | 8837 | 377 | 0.0427 | 0.7427 | 0.1512 | 0.0914 | 0.435 |
-| 2024-05-31 | 9297 | 373 | 0.0401 | 0.741 | 0.114 | 0.0843 | 0.4102 |
-| 2024-06-30 | 9682 | 344 | 0.0355 | 0.753 | 0.1299 | 0.0837 | 0.4855 |
-| 2024-07-31 | 10052 | 378 | 0.0376 | 0.755 | 0.1548 | 0.0863 | 0.4656 |
-| 2024-08-31 | 10410 | 416 | 0.04 | 0.7432 | 0.1314 | 0.084 | 0.4279 |
-| 2024-09-30 | 10862 | 412 | 0.0379 | 0.7532 | 0.1306 | 0.0925 | 0.4369 |
-| 2024-10-31 | 11366 | 410 | 0.0361 | 0.7501 | 0.1416 | 0.0877 | 0.4244 |
+| 2024-04-30 | 8837 | 377 | 0.0427 | 0.7638 | 0.1712 | 0.0997 | 0.504 |
+| 2024-05-31 | 9297 | 373 | 0.0401 | 0.7513 | 0.1452 | 0.0892 | 0.4558 |
+| 2024-06-30 | 9682 | 344 | 0.0355 | 0.7697 | 0.1594 | 0.0884 | 0.5552 |
+| 2024-07-31 | 10052 | 378 | 0.0376 | 0.7752 | 0.1794 | 0.0932 | 0.5529 |
+| 2024-08-31 | 10410 | 416 | 0.04 | 0.767 | 0.1535 | 0.0966 | 0.5649 |
+| 2024-09-30 | 10862 | 412 | 0.0379 | 0.7635 | 0.1496 | 0.0961 | 0.4976 |
+| 2024-10-31 | 11366 | 410 | 0.0361 | 0.7643 | 0.171 | 0.0928 | 0.4707 |
+
+## Rolling-origin walk-forward backtest (test-period months)
+
+- Folds: 7; mean ROC-AUC 0.799; mean PR-AUC 0.1978; mean Brier 0.0339; mean precision 0.0991; mean recall 0.6222
+- Method: Walk-forward retraining on expanding observed history with a 61-day embargo before each test month; each fold uses a fresh clone of the selected pipeline and the fixed validation-derived decision threshold.
+
+| Fold snapshot | Train rows | Test rows | ROC-AUC | PR-AUC | Brier | Precision | Recall |
+|---|---|---|---|---|---|---|---|
+| 2024-04-30 | 60571 | 8837 | 0.7958 | 0.2085 | 0.0374 | 0.1086 | 0.6021 |
+| 2024-05-31 | 68897 | 9297 | 0.7854 | 0.1785 | 0.0359 | 0.1009 | 0.5979 |
+| 2024-06-30 | 77734 | 9682 | 0.799 | 0.1929 | 0.0314 | 0.0876 | 0.657 |
+| 2024-07-31 | 87031 | 10052 | 0.7996 | 0.2061 | 0.0328 | 0.0925 | 0.6481 |
+| 2024-08-31 | 96713 | 10410 | 0.8025 | 0.1928 | 0.0352 | 0.0999 | 0.6779 |
+| 2024-09-30 | 106765 | 10862 | 0.8081 | 0.1989 | 0.0333 | 0.1034 | 0.6165 |
+| 2024-10-31 | 117175 | 11366 | 0.8025 | 0.2068 | 0.0315 | 0.1007 | 0.5561 |
 
 ## Calibration (test, quantile bins)
 
 | Mean predicted | Observed churn rate |
 |---|---|
-| 0.0001 | 0.0 |
-| 0.0001 | 0.0 |
-| 0.0041 | 0.0146 |
-| 0.013 | 0.0342 |
-| 0.0207 | 0.0432 |
-| 0.0313 | 0.0519 |
-| 0.0498 | 0.0616 |
-| 0.1237 | 0.1021 |
+| 0.0005 | 0.0 |
+| 0.0006 | 0.0 |
+| 0.0116 | 0.0133 |
+| 0.0275 | 0.0326 |
+| 0.0349 | 0.0387 |
+| 0.0443 | 0.0473 |
+| 0.0609 | 0.0613 |
+| 0.1166 | 0.1144 |
 
 ## Reproducibility
 

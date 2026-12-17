@@ -1,10 +1,13 @@
+import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import Layout from "./components/Layout";
-import AccountDetail from "./pages/AccountDetail";
-import AccountsExplorer from "./pages/AccountsExplorer";
-import ModelLab from "./pages/ModelLab";
-import RevenueCommandCenter from "./pages/RevenueCommandCenter";
+
+const RevenueCommandCenter = lazy(() => import("./pages/RevenueCommandCenter"));
+const AccountsExplorer = lazy(() => import("./pages/AccountsExplorer"));
+const AccountDetail = lazy(() => import("./pages/AccountDetail"));
+const Cohorts = lazy(() => import("./pages/Cohorts"));
+const ModelLab = lazy(() => import("./pages/ModelLab"));
 
 export default function App() {
   return (
@@ -13,6 +16,7 @@ export default function App() {
         <Route path="/" element={<RevenueCommandCenter />} />
         <Route path="/accounts" element={<AccountsExplorer />} />
         <Route path="/accounts/:accountId" element={<AccountDetail />} />
+        <Route path="/cohorts" element={<Cohorts />} />
         <Route path="/model" element={<ModelLab />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

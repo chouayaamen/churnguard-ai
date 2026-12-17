@@ -3,7 +3,7 @@
 **Project type:** Professional portfolio project  
 **Fictional SaaS company:** InsightFlow (B2B SaaS Business Intelligence platform)  
 **Domain:** Account-level 60-day churn prediction and retention intelligence  
-**Status:** All implementation phases (0-10) plus the **React frontend v2** are complete. **165 backend tests pass**, the frontend typechecks/builds, and the full 15,000-account / 24-month synthetic dataset is generated, loaded, modeled, explained, and served.
+**Status:** All implementation phases (0-10), the **React frontend v2**, and the **model/product improvement round** (regularized model + rolling-origin backtest, drift monitoring, risk movers, cohort retention heatmap, clickable drill-downs, lazy-loaded routes) are complete. **165 backend tests pass**, the frontend typechecks/builds, and the full 15,000-account / 24-month synthetic dataset is generated, loaded, modeled, explained, and served.
 
 > ⚠️ All company, user, and behavioral records are **synthetic** (generated with Python + Faker + NumPy). They are not real customers. Risk scores and explanations describe model associations, not causal effects; retention scenarios are explicitly hypothetical.
 
@@ -13,9 +13,9 @@
 2. Loads normalized operational data into PostgreSQL (schemas `meta`, `core`, `analytics`) with migrations, constraints, provenance, and dataset versions.
 3. Builds leakage-safe monthly account snapshots and 60-day churn labels with correct right censoring and effective-churn semantics.
 4. Exports versioned chronological train/validation/test datasets (Parquet + manifest) with >60-day embargo gaps.
-5. Trains Dummy, Logistic Regression, and HistGradientBoosting models; selects on validation PR-AUC; evaluates once on test; chooses thresholds using illustrative business costs and a capacity reference.
+5. Trains Dummy, Logistic Regression, and regularized HistGradientBoosting models; selects on validation PR-AUC; evaluates once on test; runs a rolling-origin walk-forward backtest; chooses thresholds using illustrative business costs and a capacity reference.
 6. Explains predictions with SHAP, permutation importance, and model-agnostic occlusion contributions, plus an optional behavioral segmentation.
-7. Serves risk rankings, account details, explanations, analytics, and a clearly labelled hypothetical retention scenario through FastAPI and a custom **React + TypeScript + Vite + Tailwind + Recharts** frontend (plus a legacy Streamlit view in `src/churnguard/dashboard/`).
+7. Serves risk rankings, account details, explanations, analytics, drift diagnostics, risk movers, cohort retention, and a clearly labelled hypothetical retention scenario through FastAPI and a custom **React + TypeScript + Vite + Tailwind + Recharts** frontend (plus a legacy Streamlit view in `src/churnguard/dashboard/`).
 
 ## Key results (full synthetic dataset, seed 42)
 
@@ -25,10 +25,11 @@
 | Churn episodes (24 months) | 3,071 (2,383 voluntary, 688 involuntary); 209 reactivations; 47 accounts with >1 episode |
 | Snapshots / labels | 163,333 month-end snapshots: 5,615 positive, 133,991 negative, 23,727 censored; 4.02% churn among labeled |
 | Modeling splits (rows / churn) | train 20,986 / 4.06%; validation 33,807 / 3.83%; test 70,506 / 3.84% |
-| Selected model | HistGradientBoostingClassifier (validation PR-AUC 0.1193 vs Logistic 0.1151, Dummy 0.0383) |
-| Test performance | ROC-AUC **0.748**, PR-AUC **0.136** (3.84% base), Brier 0.0355; top-5% risk ranking lifts churn capture **3.71×** |
-| Threshold policy (illustrative) | Cost-optimal threshold 0.0475 (recall 0.44, precision 0.087 on test); capacity top-5% threshold 0.1121 |
-| Serving (snapshot 2024-12-31) | 12,138 scored accounts; 2,348 high risk (19.3%, $500,734 MRR exposure); total MRR $3.53M |
+| Selected model | Regularized HistGradientBoostingClassifier (validation PR-AUC **0.1350** vs Logistic 0.1223, Dummy 0.0383; train PR-AUC gap narrowed from 0.649 vs 0.119 to 0.228 vs 0.135) |
+| Test performance | ROC-AUC **0.765**, PR-AUC **0.160** (3.84% base), Brier 0.0349, precision 0.094 / recall 0.514; top-5% risk ranking lifts churn capture **4.22×** |
+| Rolling-origin backtest | 7 monthly walk-forward folds (61-day embargo, retrained each fold): mean ROC-AUC **0.799**, mean PR-AUC **0.198**, mean Brier 0.0339 |
+| Threshold policy (illustrative) | Cost-optimal threshold 0.0561 (recall 0.514, precision 0.094 on test, 21.1% contact rate); capacity top-5% threshold 0.1095; bands: low < 0.0518 ≤ medium < 0.0561 ≤ high |
+| Serving (snapshot 2024-12-31) | 12,138 scored accounts; 2,703 high risk (22.3%, $562,437 MRR exposure); 425 medium risk; total MRR $3.53M |
 | Runtime | Full generation 166 s, validation 34 s, load 904 s (~15 min), analytics build 157 s, train/export/explain/score seconds |
 
 Detailed reports:
@@ -40,7 +41,7 @@ Detailed reports:
 - [docs/PHASE7_MODELING_REPORT.md](docs/PHASE7_MODELING_REPORT.md) — model comparison, threshold policy, monthly stability, calibration (auto-generated by training).
 - [docs/PHASE8_EXPLAINABILITY_REPORT.md](docs/PHASE8_EXPLAINABILITY_REPORT.md) — SHAP/permutation importance, local explanations, segmentation (auto-generated).
 - [docs/PHASE9_API_DASHBOARD.md](docs/PHASE9_API_DASHBOARD.md) — API endpoints, legacy dashboard, scenario outputs.
-- [docs/FRONTEND.md](docs/FRONTEND.md) — **React frontend v2**: Revenue Command Center, Accounts / Account 360, Model Lab, design system, and new backend endpoints.
+- [docs/FRONTEND.md](docs/FRONTEND.md) — **React frontend v2**: Revenue Command Center, Accounts / Account 360, Retention & Cohorts, Model Lab (including Monitoring & Drift and rolling-origin backtest), design system, and new backend endpoints.
 - [docs/MODEL_CARD.md](docs/MODEL_CARD.md), [docs/DATA_CARD.md](docs/DATA_CARD.md), [docs/LINKEDIN_SUMMARY.md](docs/LINKEDIN_SUMMARY.md).
 - [docs/DECISIONS_AND_OPEN_QUESTIONS.md](docs/DECISIONS_AND_OPEN_QUESTIONS.md), [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -111,7 +112,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** for the Revenue Command Center, Accounts / Account 360, and Model Lab. The earlier Streamlit view remains available optionally via `uv run streamlit run src/churnguard/dashboard/app.py` (port 8501).
+Open **http://localhost:5173** for the Revenue Command Center (`/`), Accounts / Account 360 (`/accounts`, `/accounts/:id`), Retention & Cohorts (`/cohorts`), and Model Lab (`/model`). The earlier Streamlit view remains available optionally via `uv run streamlit run src/churnguard/dashboard/app.py` (port 8501).
 
 Frontend v2 uses Vite + React + TypeScript + Tailwind CSS v4 + Recharts + TanStack Query with a light premium fintech design. See [docs/FRONTEND.md](docs/FRONTEND.md) for the full feature tour and design system.
 
@@ -120,8 +121,8 @@ Environment variables: `CHURN_GUARD_SCORED_PATH` (default `data/processed/scored
 **API endpoints:**
 - System: `GET /health`, `GET /model/info`
 - Accounts: `GET /accounts` (filters `risk_band`, `plan`, `company_size`, `billing_cycle`, `min_probability`, `search`; sort `priority_desc`, `probability_desc`, `probability_asc`, `mrr_desc`, `renewal_asc`, `risk_rank_asc`; pagination `limit`, `offset`), `GET /accounts/{id}`, `GET /accounts/{id}/history`, `GET /accounts/{id}/explanation` (with plain-English summary and heuristic playbook)
-- Portfolio: `GET /analytics/summary`, `GET /analytics/mrr-at-risk-history`, `GET /analytics/renewals`, `GET /analytics/segments`, `GET /analytics/risk-value-matrix`, `GET /analytics/retention-scenario`
-- Model Lab: `GET /model/report`, `GET /model/explain`, `GET /model/dataset`, `GET /model/threshold-analysis`
+- Portfolio: `GET /analytics/summary`, `GET /analytics/mrr-at-risk-history`, `GET /analytics/renewals`, `GET /analytics/segments`, `GET /analytics/risk-value-matrix`, `GET /analytics/retention-scenario`, `GET /analytics/risk-movers`, `GET /analytics/cohorts`
+- Model Lab: `GET /model/report`, `GET /model/explain`, `GET /model/dataset`, `GET /model/threshold-analysis`, `GET /model/drift`
 
 ### Full stack with Docker Compose
 
@@ -147,13 +148,13 @@ uv run ruff format --check .
 uv run mypy src tests
 ```
 
-Current: **165 backend tests pass** against the Docker PostgreSQL 17 test database (unit + integration: schema/constraints, migrations up/down/up, seed, loader COPY/idempotency/sequences, chunked generation, analytics snapshot/label correctness, dataset export, generator, validation corruption, SHAP/segmentation, extended API/history/Model Lab/threshold endpoints, dashboard helpers). Ruff and mypy are clean. Frontend: `cd frontend; npm run build` passes TypeScript strict typecheck + Vite production build. GitHub Actions CI (`.github/workflows/ci.yml`) runs backend lint/types/tests with a PostgreSQL 17 service and a separate `frontend-build` job.
+Current: **165 backend tests pass** against the Docker PostgreSQL 17 test database (unit + integration: schema/constraints, migrations up/down/up, seed, loader COPY/idempotency/sequences, chunked generation, analytics snapshot/label correctness, dataset export, generator, validation corruption, SHAP/segmentation, extended API/history/Model Lab/threshold/risk-movers/cohorts/drift endpoints, dashboard helpers). Ruff and mypy are clean. Frontend: `cd frontend; npm run build` passes TypeScript strict typecheck + Vite production build; routes are lazy-loaded so the initial JS bundle is ~319 kB (100 kB gzipped) plus a shared Recharts chunk. GitHub Actions CI (`.github/workflows/ci.yml`) runs backend lint/types/tests with a PostgreSQL 17 service and a separate `frontend-build` job.
 
 ## Project structure
 
 ```text
 .
-├── AGENTS.md · README.md · pyproject.toml · uv.lock
+├── AGENTS.md · README.md · LICENSE (MIT) · pyproject.toml · uv.lock
 ├── alembic.ini · Dockerfile · docker-compose.yml · .env.example
 ├── .github/workflows/ci.yml
 ├── config/
@@ -167,8 +168,8 @@ Current: **165 backend tests pass** against the Docker PostgreSQL 17 test databa
 ├── models/                # git-ignored generated model artifact + metadata
 ├── reports/               # git-ignored generated JSON reports
 ├── frontend/              # React + Vite + TypeScript + Tailwind + Recharts app (primary UI)
-│   ├── src/components/    # Layout, charts, UI primitives
-│   ├── src/pages/         # RevenueCommandCenter, AccountsExplorer, AccountDetail, ModelLab
+│   ├── src/components/    # Layout, charts, CohortHeatmap, UI primitives
+│   ├── src/pages/         # RevenueCommandCenter, AccountsExplorer, AccountDetail, Cohorts, ModelLab
 │   └── Dockerfile · nginx.conf · README.md
 ├── docs/                  # specs, design decisions, phase reports, frontend doc, model/data cards
 ├── src/churnguard/
@@ -215,9 +216,15 @@ No secrets, generated data, model artifacts, or reports are committed.
 ## Limitations and notes
 
 - All data is synthetic; metrics reflect recovering the simulator's structure, not real-world customer behavior.
-- HistGradientBoosting overfits training (train PR-AUC 0.649 vs validation 0.119) and only narrowly beat Logistic Regression on validation PR-AUC; this trade-off is documented in the model card.
+- HistGradientBoosting is deliberately regularized; the initial train/validation PR-AUC gap (0.649 vs 0.119) narrowed to 0.228 vs 0.135. Its validation PR-AUC edge over Logistic Regression (0.135 vs 0.122) is modest, and Logistic Regression still has higher validation ROC-AUC (0.784 vs 0.763); this trade-off is documented in the model card. No post-hoc probability calibration layer is applied — treat scores as ranking signals.
+- Cohort heatmap rates are observed 60-day churn by first-observed quarter, not contractual acquisition cohorts; cells with fewer than 25 observed accounts are suppressed.
+- Drift monitoring is an offline PSI diagnostic on saved synthetic history, not a live production alarm.
 - Renewal-boundary timing (`days_to_renewal`) is the dominant signal by design; real data would be noisier.
 - Threshold costs ($2,400 missed churner / $150 outreach contact) and the 5% capacity reference are illustrative assumptions.
 - Censored labels are never treated as negatives; retention scenarios are hypothetical and non-causal.
 - Full 27.9M-event load took ~15 minutes via Python-streamed COPY for activity events + batched inserts; binary/file-based COPY could speed this up later.
 - MLflow tracking is not enabled (optional Phase 10 enhancement); reproducibility is provided by configs, seeds, dataset fingerprint, saved metadata/report JSON, and tests.
+
+## License
+
+MIT — see [LICENSE](LICENSE). ChurnGuard AI is a synthetic portfolio project; all company names, accounts, and behavioral records are fictional.

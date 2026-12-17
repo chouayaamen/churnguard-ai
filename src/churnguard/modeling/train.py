@@ -6,7 +6,7 @@ import json
 import platform
 import time
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -146,6 +146,99 @@ def _md_table(headers: list[str], rows: list[list[Any]]) -> str:
     return "\n".join(lines)
 
 
+def _rolling_origin_backtest(
+    config: ModelingConfig,
+    dataset_dir: Path,
+    model_name: str,
+    split_policy: list[dict[str, Any]],
+    decision_threshold: float,
+) -> dict[str, Any]:
+    """Walk-forward retraining on expanding history with a 61-day embargo per fold.
+
+    For each observed test-period month-end ``t``:
+      - train on observed snapshots with ``snapshot_date <= t - 61 days`` so the
+        previous labels' 60-day windows end before ``t``;
+      - fit a fresh clone of the selected model pipeline;
+      - evaluate on observed snapshots at ``t`` using the fixed deployment threshold.
+    """
+    dataset_all_path = dataset_dir / "dataset_all.parquet"
+    if not dataset_all_path.exists():
+        return {"folds": [], "summary": None, "note": "dataset_all.parquet not found"}
+    frame = pd.read_parquet(dataset_all_path)
+    frame["snapshot_date"] = pd.to_datetime(frame["snapshot_date"]).dt.date
+    observed = frame[frame["label_status"].isin(["positive", "negative"])].copy()
+    test_policy = next((item for item in split_policy if item.get("name") == "test"), None)
+    if test_policy is None or observed.empty:
+        return {"folds": [], "summary": None, "note": "No test split policy for backtest"}
+    test_start = date.fromisoformat(str(test_policy["start_date"]))
+    test_end = date.fromisoformat(str(test_policy["end_date"]))
+    fold_dates = sorted(
+        day for day in observed["snapshot_date"].unique() if test_start <= day <= test_end
+    )
+    folds: list[dict[str, Any]] = []
+    features = list(MODEL_FEATURES)
+    for fold_date in fold_dates:
+        cutoff = fold_date - timedelta(days=61)
+        train_rows = observed[observed["snapshot_date"] <= cutoff]
+        test_rows = observed[observed["snapshot_date"] == fold_date]
+        if len(train_rows) < 50 or len(test_rows) == 0:
+            continue
+        y_train = (train_rows["label_status"] == "positive").astype(int).to_numpy()
+        y_test = (test_rows["label_status"] == "positive").astype(int).to_numpy()
+        if len(set(y_train)) < 2 or len(set(y_test)) < 2:
+            continue
+        pipeline = _build_models(config)[model_name]
+        pipeline.fit(train_rows[features], y_train)
+        probabilities = _positive_proba(pipeline, test_rows[features])
+        metrics = binary_metrics(y_test, probabilities, decision_threshold)
+        folds.append(
+            {
+                "snapshot_date": fold_date.isoformat(),
+                "train_cutoff_date": cutoff.isoformat(),
+                "train_rows": int(len(train_rows)),
+                "train_positives": int(y_train.sum()),
+                "test_rows": metrics["rows"],
+                "test_positives": metrics["positives"],
+                "test_churn_rate": metrics["churn_rate"],
+                "roc_auc": metrics["roc_auc"],
+                "pr_auc": metrics["pr_auc"],
+                "brier_score": metrics["brier_score"],
+                "precision": metrics["precision"],
+                "recall": metrics["recall"],
+                "f1": metrics["f1"],
+                "predicted_positive_rate": metrics["predicted_positive_rate"],
+            }
+        )
+    if not folds:
+        return {
+            "folds": [],
+            "summary": None,
+            "note": (
+                "No evaluable rolling-origin folds (insufficient history or single-class folds)"
+            ),
+        }
+
+    def _mean(key: str) -> float | None:
+        values = [float(fold[key]) for fold in folds if fold[key] is not None]
+        return round(sum(values) / len(values), 4) if values else None
+
+    summary = {
+        "n_folds": len(folds),
+        "mean_roc_auc": _mean("roc_auc"),
+        "mean_pr_auc": _mean("pr_auc"),
+        "mean_brier_score": _mean("brier_score"),
+        "mean_precision": _mean("precision"),
+        "mean_recall": _mean("recall"),
+        "mean_f1": _mean("f1"),
+        "method": (
+            "Walk-forward retraining on expanding observed history with a 61-day embargo before "
+            "each test month; each fold uses a fresh clone of the selected pipeline and the "
+            "fixed validation-derived decision threshold."
+        ),
+    }
+    return {"folds": folds, "summary": summary, "note": "Rolling-origin backtest completed"}
+
+
 def _write_markdown(report: dict[str, Any], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     comparison_rows = []
@@ -168,6 +261,7 @@ def _write_markdown(report: dict[str, Any], path: Path) -> None:
     capacity_fraction = report["threshold_policy"]["capacity_fraction"]
     cost_optimal = threshold_metrics["cost_optimal"]
     risk_bands = threshold_metrics["risk_bands"]
+    backtest = report.get("rolling_origin_backtest", {"folds": [], "summary": None})
     selection_rows = [
         [
             "validation",
@@ -279,6 +373,48 @@ def _write_markdown(report: dict[str, Any], path: Path) -> None:
                 "Recall",
             ],
             monthly_rows,
+        ),
+        "",
+        "## Rolling-origin walk-forward backtest (test-period months)",
+        "",
+        *(
+            [
+                f"- Folds: {backtest['summary']['n_folds']}; mean ROC-AUC "
+                f"{backtest['summary']['mean_roc_auc']}; mean PR-AUC "
+                f"{backtest['summary']['mean_pr_auc']}; mean Brier "
+                f"{backtest['summary']['mean_brier_score']}; mean precision "
+                f"{backtest['summary']['mean_precision']}; mean recall "
+                f"{backtest['summary']['mean_recall']}",
+                f"- Method: {backtest['summary']['method']}",
+                "",
+                _md_table(
+                    [
+                        "Fold snapshot",
+                        "Train rows",
+                        "Test rows",
+                        "ROC-AUC",
+                        "PR-AUC",
+                        "Brier",
+                        "Precision",
+                        "Recall",
+                    ],
+                    [
+                        [
+                            fold["snapshot_date"],
+                            fold["train_rows"],
+                            fold["test_rows"],
+                            fold["roc_auc"],
+                            fold["pr_auc"],
+                            fold["brier_score"],
+                            fold["precision"],
+                            fold["recall"],
+                        ]
+                        for fold in backtest["folds"]
+                    ],
+                ),
+            ]
+            if backtest.get("summary")
+            else ["- " + str(backtest.get("note", "No evaluable folds"))]
         ),
         "",
         "## Calibration (test, quantile bins)",
@@ -466,12 +602,22 @@ def train_and_evaluate(
     metadata_path = artifacts / "metadata.json"
     metadata_path.write_text(json.dumps(metadata, indent=2, default=str), encoding="utf-8")
 
+    backtest = _rolling_origin_backtest(
+        resolved_config,
+        dataset_path,
+        best_name,
+        list(manifest.get("split_policy", [])),
+        decision_threshold,
+    )
+    metadata["rolling_origin_backtest_summary"] = backtest.get("summary")
+
     report: dict[str, Any] = {
         "trained_at_utc": trained_at,
         "duration_seconds": round(time.perf_counter() - clock, 3),
         "random_seed": resolved_config.random_seed,
         "dataset": metadata["dataset"],
         "model_comparison": comparison,
+        "rolling_origin_backtest": backtest,
         "selected_model": {
             "name": best_name,
             "selection_metric": "validation_pr_auc",

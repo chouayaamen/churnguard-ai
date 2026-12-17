@@ -391,6 +391,7 @@ export interface ModelingReport {
     validation_by_month: MonthlyRow[];
     test_by_month: MonthlyRow[];
   };
+  rolling_origin_backtest?: RollingOriginBacktest;
   library_versions: Record<string, string>;
   artifact_path: string;
   metadata_path: string;
@@ -545,4 +546,112 @@ export interface ScoredAccount {
   churn_probability: number;
   risk_band: RiskBand;
   risk_rank?: number;
+}
+
+export interface RollingOriginFold {
+  snapshot_date: string;
+  train_cutoff_date: string;
+  train_rows: number;
+  train_positives: number;
+  test_rows: number;
+  test_positives: number;
+  test_churn_rate: number;
+  roc_auc: number | null;
+  pr_auc: number | null;
+  brier_score: number | null;
+  precision: number;
+  recall: number;
+  f1: number;
+  predicted_positive_rate: number;
+}
+
+export interface RollingOriginSummary {
+  n_folds: number;
+  mean_roc_auc: number | null;
+  mean_pr_auc: number | null;
+  mean_brier_score: number | null;
+  mean_precision: number | null;
+  mean_recall: number | null;
+  mean_f1: number | null;
+  method: string;
+}
+
+export interface RollingOriginBacktest {
+  folds: RollingOriginFold[];
+  summary: RollingOriginSummary | null;
+  note?: string;
+}
+
+export interface RiskMoverItem extends AccountSummary {
+  previous_probability?: number;
+}
+
+export interface RiskMoversResponse {
+  direction: "up" | "down";
+  snapshot_date: string;
+  total_with_delta: number;
+  items: RiskMoverItem[];
+  note: string;
+}
+
+export interface CohortCell {
+  month_index: number;
+  observed_rows: number;
+  positives: number;
+  churn_rate: number | null;
+  suppressed_low_sample?: boolean;
+}
+
+export interface CohortRow {
+  cohort: string;
+  accounts: number;
+  cells: CohortCell[];
+  observed_positive: number;
+  observed_negative: number;
+  observed_churn_rate: number | null;
+}
+
+export interface CohortsResponse {
+  cohorts: CohortRow[];
+  max_month_index: number;
+  max_months: number;
+  min_cell_rows: number;
+  metric: string;
+  cohort_definition: string;
+  note: string;
+}
+
+export interface DriftFeatureRow {
+  feature: string;
+  feature_type: "numeric" | "categorical";
+  psi: number;
+  drift_level: "low" | "moderate" | "high";
+  reference_summary: string;
+  current_summary: string;
+}
+
+export interface DriftMonthRow {
+  snapshot_date: string;
+  accounts: number;
+  mean_probability: number;
+  high_risk_share: number;
+  observed_churn_rate: number | null;
+  labeled_share: number;
+}
+
+export interface ModelDriftResponse {
+  reference_period: { name: string; start_date: string; end_date: string; rows: number };
+  current_period: { name: string; start_date: string; end_date: string; rows: number };
+  features: DriftFeatureRow[];
+  score_drift: {
+    psi: number;
+    drift_level: "low" | "moderate" | "high";
+    reference_mean: number;
+    current_mean: number;
+    reference_risk_band_share: Record<RiskBand, number>;
+    current_risk_band_share: Record<RiskBand, number>;
+  };
+  months: DriftMonthRow[];
+  psi_thresholds: { low_lt: number; moderate_lt: number };
+  note: string;
 }

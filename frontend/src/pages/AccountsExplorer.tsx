@@ -8,7 +8,7 @@ import {
   Search,
 } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   Badge,
@@ -67,15 +67,28 @@ function exportRows(items: AccountSummary[]) {
   }));
 }
 
+function parseRiskBandParam(value: string | null): "all" | RiskBand {
+  return value === "high" || value === "medium" || value === "low" ? value : "all";
+}
+
+function parseSortParam(value: string | null): string {
+  return SORT_OPTIONS.some((option) => option.value === value) ? String(value) : "priority_desc";
+}
+
 export default function AccountsExplorer() {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
   const deferredSearch = useDeferredValue(search);
-  const [riskBand, setRiskBand] = useState<"all" | RiskBand>("all");
-  const [plan, setPlan] = useState("all");
-  const [companySize, setCompanySize] = useState("all");
-  const [billingCycle, setBillingCycle] = useState("all");
-  const [sort, setSort] = useState("priority_desc");
+  const [riskBand, setRiskBand] = useState<"all" | RiskBand>(() =>
+    parseRiskBandParam(searchParams.get("risk_band")),
+  );
+  const [plan, setPlan] = useState(() => searchParams.get("plan") ?? "all");
+  const [companySize, setCompanySize] = useState(() => searchParams.get("company_size") ?? "all");
+  const [billingCycle, setBillingCycle] = useState(
+    () => searchParams.get("billing_cycle") ?? "all",
+  );
+  const [sort, setSort] = useState(() => parseSortParam(searchParams.get("sort")));
   const [limit, setLimit] = useState(25);
   const [offset, setOffset] = useState(0);
 
@@ -156,6 +169,7 @@ export default function AccountsExplorer() {
     setSort("priority_desc");
     setLimit(25);
     setOffset(0);
+    if (searchParams.toString()) setSearchParams({}, { replace: true });
   };
 
   const hasActiveFilters =

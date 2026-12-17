@@ -16,17 +16,23 @@ threshold_policy:
   cost_false_negative: 2400.0
   cost_false_positive: 150.0
   contact_capacity_fraction: 0.05
-  medium_band_quantile: 0.75
+  # Medium band starts at this validation score quantile when it is below the
+  # cost-optimal high-risk threshold, keeping the medium tier informative.
+  medium_band_quantile: 0.60
 
 logistic:
-  C: 1.0
+  # C is the inverse L2 regularization strength (alpha = 1 / C).
+  C: 100.0
   max_iter: 2000
 
 hist_gradient_boosting:
-  max_iter: 250
-  learning_rate: 0.06
-  max_leaf_nodes: 31
-  min_samples_leaf: 50
-  l2_regularization: 1.0
+  # Regularized configuration selected from validation experiments:
+  # smaller trees + large leaf minimum + strong L2 shrink the train/validation
+  # PR-AUC gap while improving validation/test PR-AUC over the initial baseline.
+  max_iter: 200
+  learning_rate: 0.04
+  max_leaf_nodes: 7
+  min_samples_leaf: 200
+  l2_regularization: 10.0
 
 top_k_fraction: 0.05

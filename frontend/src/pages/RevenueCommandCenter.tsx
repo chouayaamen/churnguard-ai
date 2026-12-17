@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, DollarSign, Gauge, ShieldAlert, Users } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarClock,
+  DollarSign,
+  Gauge,
+  ShieldAlert,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import {
   MrrAtRiskChart,
@@ -16,6 +24,7 @@ import {
   InfoNote,
   KpiCard,
   RangeField,
+  RiskPill,
   SectionHeading,
   SelectField,
   Skeleton,
@@ -28,6 +37,7 @@ import {
   type MrrHistoryResponse,
   type RenewalsResponse,
   type RiskBand,
+  type RiskMoversResponse,
   type RiskValueMatrixResponse,
   type ScenarioResponse,
   type SegmentsResponse,
@@ -37,6 +47,7 @@ import {
   cn,
   formatCompactCurrency,
   formatCurrency,
+  formatDate,
   formatNumber,
   formatPercent,
   formatShortDate,
@@ -44,6 +55,12 @@ import {
 } from "../lib/format";
 
 type SegmentDimension = "plan" | "company_size" | "billing_cycle";
+
+const SEGMENT_PARAM: Record<SegmentDimension, string> = {
+  plan: "plan",
+  company_size: "company_size",
+  billing_cycle: "billing_cycle",
+};
 
 const FALLBACK_PLANS = ["starter", "professional", "enterprise"].map((value) => ({
   value,
@@ -61,7 +78,9 @@ function observedRate(months: HistoryMonth[]): number | null {
 }
 
 export default function RevenueCommandCenter() {
+  const navigate = useNavigate();
   const [segmentDimension, setSegmentDimension] = useState<SegmentDimension>("plan");
+  const [moverDirection, setMoverDirection] = useState<"up" | "down">("up");
   const [band, setBand] = useState<RiskBand>("high");
   const [coverage, setCoverage] = useState(1);
   const [successRate, setSuccessRate] = useState(0.2);
@@ -93,6 +112,14 @@ export default function RevenueCommandCenter() {
   const matrixQuery = useQuery({
     queryKey: ["risk-value-matrix"],
     queryFn: () => apiGet<RiskValueMatrixResponse>("/analytics/risk-value-matrix"),
+  });
+  const riskMoversQuery = useQuery({
+    queryKey: ["risk-movers", moverDirection, 8],
+    queryFn: () =>
+      apiGet<RiskMoversResponse>("/analytics/risk-movers", {
+        direction: moverDirection,
+        limit: 8,
+      }),
   });
   const scenarioQuery = useQuery({
     queryKey: ["scenario", band, coverage, successRate],
@@ -322,6 +349,127 @@ export default function RevenueCommandCenter() {
         </Card>
       </div>
 
+      <Card>
+        <SectionHeading
+          title="Biggest 30-Day Risk Movers"
+          subtitle="Largest increases or decreases in predicted 60-day churn probability versus the previous monthly snapshot. Useful for catching accounts whose risk is changing, not just accounts that are already high risk."
+          action={
+            <Tabs
+              tabs={[
+                { id: "up", label: "Rising risk" },
+                { id: "down", label: "Falling risk" },
+              ]}
+              active={moverDirection}
+              onChange={(value) => setMoverDirection(value as "up" | "down")}
+            />
+          }
+        />
+        {riskMoversQuery.isError ? (
+          <ErrorState
+            title="Risk movers unavailable"
+            message={
+              riskMoversQuery.error instanceof Error
+                ? riskMoversQuery.error.message
+                : "Unknown error"
+            }
+            onRetry={() => riskMoversQuery.refetch()}
+          />
+        ) : !riskMoversQuery.data ? (
+          <Skeleton className="h-[260px] w-full" />
+        ) : riskMoversQuery.data.items.length === 0 ? (
+          <p className="py-8 text-center text-xs text-ink-500">
+            No accounts have a prior-snapshot comparison on this dataset yet.
+          </p>
+        ) : (
+          <>
+            <div className="scroll-thin overflow-x-auto rounded-xl border border-line">
+              <table className="w-full min-w-[960px] text-left text-xs">
+                <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
+                  <tr>
+                    <th className="px-3 py-2.5 font-semibold">Account</th>
+                    <th className="px-3 py-2.5 font-semibold">Previous → current risk</th>
+                    <th className="px-3 py-2.5 font-semibold">30-day change</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">MRR</th>
+                    <th className="px-3 py-2.5 font-semibold">Renewal</th>
+                    <th className="px-3 py-2.5 font-semibold">Top risk driver</th>
+                    <th className="px-3 py-2.5 font-semibold">Band</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {riskMoversQuery.data.items.map((item) => (
+                    <tr key={item.account_id} className="bg-white transition hover:bg-brand-50/40">
+                      <td className="px-3 py-2.5">
+                        <Link
+                          to={`/accounts/${item.account_id}`}
+                          className="font-semibold text-ink-950 underline-offset-2 hover:text-brand-600 hover:underline"
+                        >
+                          Account #{item.account_id}
+                        </Link>
+                        <p className="mt-0.5 text-[11px] text-ink-500">
+                          {titleCase(item.plan_code)} · {titleCase(item.billing_cycle)} ·{" "}
+                          {titleCase(item.company_size)}
+                        </p>
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap tabular text-ink-700">
+                        <span className="text-ink-400">
+                          {formatPercent(item.previous_probability)}
+                        </span>{" "}
+                        →{" "}
+                        <span className="font-semibold text-ink-950">
+                          {formatPercent(item.churn_probability)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <DeltaChip
+                          value={
+                            item.risk_delta_30d === null || item.risk_delta_30d === undefined
+                              ? null
+                              : item.risk_delta_30d * 100
+                          }
+                          suffix=" pts"
+                          positiveIsGood={false}
+                        />
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-medium tabular text-ink-900">
+                        {formatCurrency(item.mrr)}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <p className="font-medium text-ink-900">{formatDate(item.renewal_date)}</p>
+                        <p className="text-[11px] text-ink-500">in {item.days_to_renewal} days</p>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        {item.top_driver ? (
+                          <Badge tone="neutral" className="normal-case">
+                            {titleCase(item.top_driver.replace("_", " "))}
+                          </Badge>
+                        ) : (
+                          <span className="text-ink-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <RiskPill band={item.risk_band} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-500">
+              <span>
+                {riskMoversQuery.data.note} {formatNumber(riskMoversQuery.data.total_with_delta)}{" "}
+                accounts have a prior-snapshot comparison.
+              </span>
+              <Link
+                to="/accounts?sort=priority_desc"
+                className="font-medium text-brand-700 hover:underline"
+              >
+                Open all accounts →
+              </Link>
+            </div>
+          </>
+        )}
+      </Card>
+
       <div className="grid gap-5 xl:grid-cols-12">
         <Card className="xl:col-span-6">
           <SectionHeading
@@ -373,7 +521,7 @@ export default function RevenueCommandCenter() {
             <>
               <SegmentChurnChart rows={activeSegmentRows} />
               <div className="scroll-thin mt-3 overflow-x-auto rounded-xl border border-line">
-                <table className="w-full min-w-[480px] text-left text-xs">
+                <table className="w-full min-w-[510px] text-left text-xs">
                   <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.06em] text-ink-500">
                     <tr>
                       <th className="px-3 py-2 font-semibold">Segment</th>
@@ -381,12 +529,26 @@ export default function RevenueCommandCenter() {
                       <th className="px-3 py-2 text-right font-semibold">MRR</th>
                       <th className="px-3 py-2 text-right font-semibold">High-risk MRR</th>
                       <th className="px-3 py-2 text-right font-semibold">Observed churn</th>
+                      <th className="px-2 py-2" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {activeSegmentRows.map((row) => (
-                      <tr key={row.segment} className="bg-white hover:bg-slate-50/70">
-                        <td className="px-3 py-2 font-medium text-ink-900">{titleCase(row.segment)}</td>
+                      <tr
+                        key={row.segment}
+                        onClick={() =>
+                          navigate(
+                            `/accounts?${SEGMENT_PARAM[segmentDimension]}=${encodeURIComponent(row.segment)}`,
+                          )
+                        }
+                        className="group cursor-pointer bg-white transition hover:bg-brand-50/50"
+                        title={`Open ${titleCase(row.segment)} accounts in the Accounts explorer`}
+                      >
+                        <td className="px-3 py-2 font-medium text-ink-900">
+                          <span className="underline-offset-2 group-hover:text-brand-700 group-hover:underline">
+                            {titleCase(row.segment)}
+                          </span>
+                        </td>
                         <td className="px-3 py-2 text-right tabular text-ink-700">{formatNumber(row.accounts)}</td>
                         <td className="px-3 py-2 text-right tabular text-ink-700">{formatCurrency(row.mrr)}</td>
                         <td className="px-3 py-2 text-right font-medium tabular text-rose-700">
@@ -395,12 +557,17 @@ export default function RevenueCommandCenter() {
                         <td className="px-3 py-2 text-right tabular text-ink-700">
                           {formatPercent(row.observed_churn_rate)}
                         </td>
+                        <td className="px-2 py-2 text-right">
+                          <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-ink-300 transition group-hover:text-brand-600" />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-[11px] text-ink-500">{segmentsQuery.data?.note}</p>
+              <p className="mt-2 text-[11px] text-ink-500">
+                Click a row to open those accounts in the Accounts explorer. {segmentsQuery.data?.note}
+              </p>
             </>
           )}
         </Card>

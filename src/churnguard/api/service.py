@@ -11,6 +11,7 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
+from churnguard.features.schema import CATEGORICAL_FEATURES, NUMERIC_FEATURES
 from churnguard.modeling.artifact import ArtifactError, ModelBundle, load_model_bundle, score_frame
 from churnguard.modeling.evaluation import (
     binary_metrics,
@@ -130,6 +131,49 @@ def _load_json_if_exists(path: Path | None) -> dict[str, Any] | None:
 
 class ServiceError(ValueError):
     """Raised when the serving data is missing or invalid."""
+
+
+def _psi_from_proportions(reference: np.ndarray, current: np.ndarray) -> float:
+    epsilon = 1e-6
+    ref = np.clip(reference, epsilon, None)
+    cur = np.clip(current, epsilon, None)
+    ref = ref / ref.sum()
+    cur = cur / cur.sum()
+    return float(np.sum((cur - ref) * np.log(cur / ref)))
+
+
+def _psi_numeric(reference: pd.Series, current: pd.Series, bins: int = 10) -> float:
+    ref_values = pd.to_numeric(reference, errors="coerce").dropna().to_numpy(dtype=float)
+    cur_values = pd.to_numeric(current, errors="coerce").dropna().to_numpy(dtype=float)
+    if len(ref_values) == 0 or len(cur_values) == 0:
+        return 0.0
+    edges = np.unique(np.quantile(ref_values, np.linspace(0.0, 1.0, bins + 1)))
+    if len(edges) < 2:
+        return 0.0
+    edges[0] = -np.inf
+    edges[-1] = np.inf
+    ref_counts, _ = np.histogram(ref_values, bins=edges)
+    cur_counts, _ = np.histogram(cur_values, bins=edges)
+    return _psi_from_proportions(ref_counts.astype(float), cur_counts.astype(float))
+
+
+def _psi_categorical(reference: pd.Series, current: pd.Series) -> float:
+    ref = reference.dropna().astype(str)
+    cur = current.dropna().astype(str)
+    if len(ref) == 0 or len(cur) == 0:
+        return 0.0
+    categories = sorted(set(ref.unique()) | set(cur.unique()))
+    ref_counts = ref.value_counts().reindex(categories, fill_value=0).to_numpy(dtype=float)
+    cur_counts = cur.value_counts().reindex(categories, fill_value=0).to_numpy(dtype=float)
+    return _psi_from_proportions(ref_counts, cur_counts)
+
+
+def _drift_level(psi: float) -> str:
+    if psi < 0.10:
+        return "low"
+    if psi < 0.25:
+        return "moderate"
+    return "high"
 
 
 class RiskService:
@@ -913,6 +957,284 @@ class RiskService:
             else 0,
         }
         return {"snapshot_date": self.snapshot_date, "flags": counts}
+
+    def risk_movers(
+        self,
+        *,
+        direction: Literal["up", "down"] = "up",
+        limit: int = 10,
+        plan: str | None = None,
+        company_size: str | None = None,
+        billing_cycle: str | None = None,
+    ) -> dict[str, Any]:
+        frame = self.frame.copy()
+        if "risk_delta_30d" not in frame.columns:
+            return {
+                "direction": direction,
+                "snapshot_date": self.snapshot_date,
+                "items": [],
+                "total_with_delta": 0,
+            }
+        frame = frame[frame["risk_delta_30d"].notna()].copy()
+        if plan:
+            frame = frame[frame["plan_code"] == plan]
+        if company_size:
+            frame = frame[frame["company_size"] == company_size]
+        if billing_cycle:
+            frame = frame[frame["billing_cycle"] == billing_cycle]
+        frame = frame.sort_values(
+            ["risk_delta_30d", "churn_probability", "account_id"],
+            ascending=[direction == "down", False, True],
+        )
+        items: list[dict[str, Any]] = []
+        for _, row in frame.head(limit).iterrows():
+            item = self.account_summary(row)
+            item["previous_probability"] = round(
+                float(row["churn_probability"]) - float(row["risk_delta_30d"]), 6
+            )
+            items.append(item)
+        return {
+            "direction": direction,
+            "snapshot_date": self.snapshot_date,
+            "total_with_delta": int(len(frame)),
+            "items": items,
+            "note": (
+                "Change in predicted 60-day churn probability versus the previous monthly snapshot "
+                "(only accounts with a prior snapshot within 45 days)."
+            ),
+        }
+
+    def cohort_analysis(self, *, max_months: int = 12) -> dict[str, Any]:
+        history = self.history.copy()
+        history["snapshot_date"] = pd.to_datetime(history["snapshot_date"])
+        first_dates = history.groupby("account_id")["snapshot_date"].transform("min")
+        history["cohort_period"] = first_dates.dt.to_period("M")
+        history["cohort"] = history["cohort_period"].apply(
+            lambda period: f"{period.year}-Q{period.quarter}"
+        )
+        history["month_index"] = (
+            (history["snapshot_date"].dt.year - history["cohort_period"].dt.year) * 12
+            + (history["snapshot_date"].dt.month - history["cohort_period"].dt.month)
+        ).astype(int)
+        observed = history[
+            history["label_status"].isin(["positive", "negative"])
+            & (history["month_index"] < max_months)
+        ].copy()
+        observed["is_churn"] = (observed["label_status"] == "positive").astype(int)
+        grouped = (
+            observed.groupby(["cohort", "month_index"])["is_churn"].agg(["count", "sum", "mean"])
+            if not observed.empty
+            else pd.DataFrame()
+        )
+        max_month = int(history["month_index"].max()) if len(history) else 0
+        max_month_index = min(max_months - 1, max_month)
+        min_cell_rows = 25
+        cohort_rows: list[dict[str, Any]] = []
+        for cohort in sorted(history["cohort"].unique()):
+            cohort_slice = history[history["cohort"] == cohort]
+            cells: list[dict[str, Any]] = []
+            for month_index in range(max_month_index + 1):
+                if not grouped.empty and (cohort, month_index) in grouped.index:
+                    row = grouped.loc[(cohort, month_index)]
+                    count = int(row["count"])
+                    positives = int(row["sum"])
+                    cells.append(
+                        {
+                            "month_index": month_index,
+                            "observed_rows": count,
+                            "positives": positives,
+                            "churn_rate": (
+                                round(positives / count, 4) if count >= min_cell_rows else None
+                            ),
+                            "suppressed_low_sample": 0 < count < min_cell_rows,
+                        }
+                    )
+                else:
+                    cells.append(
+                        {
+                            "month_index": month_index,
+                            "observed_rows": 0,
+                            "positives": 0,
+                            "churn_rate": None,
+                            "suppressed_low_sample": False,
+                        }
+                    )
+            observed_cohort = int(cohort_slice["label_status"].isin(["positive", "negative"]).sum())
+            cohort_positives = int((cohort_slice["label_status"] == "positive").sum())
+            cohort_rows.append(
+                {
+                    "cohort": str(cohort),
+                    "accounts": int(cohort_slice["account_id"].nunique()),
+                    "cells": cells,
+                    "observed_positive": cohort_positives,
+                    "observed_negative": int((cohort_slice["label_status"] == "negative").sum()),
+                    "observed_churn_rate": (
+                        round(cohort_positives / observed_cohort, 4)
+                        if observed_cohort >= min_cell_rows
+                        else None
+                    ),
+                }
+            )
+        return {
+            "cohorts": cohort_rows,
+            "max_month_index": max_month_index,
+            "max_months": max_months,
+            "min_cell_rows": min_cell_rows,
+            "metric": (
+                "Observed 60-day churn rate among positive/negative labeled snapshots "
+                "(censored excluded)."
+            ),
+            "cohort_definition": (
+                "Acquisition quarter approximated by each account's first observed monthly "
+                "snapshot."
+            ),
+            "note": (
+                "Month index 0 is the account's first observed snapshot month. Censored or "
+                "not-yet-observed cells are blank rather than zero, and cells with fewer than "
+                f"{min_cell_rows} observed accounts are suppressed to avoid noisy 0%/100% rates."
+            ),
+        }
+
+    def model_drift(self) -> dict[str, Any]:
+        history = self.history.copy()
+        history["snapshot_date"] = pd.to_datetime(history["snapshot_date"]).dt.date
+        policy: list[dict[str, Any]] = []
+        if self._modeling_report and isinstance(self._modeling_report.get("dataset"), dict):
+            policy = list(self._modeling_report["dataset"].get("split_policy", []))
+        if not policy and self._manifest:
+            policy = list(self._manifest.get("split_policy", []))
+        train_window = next((item for item in policy if item.get("name") == "train"), None)
+        test_window = next((item for item in policy if item.get("name") == "test"), None)
+        if train_window and test_window:
+            reference = history[
+                (history["snapshot_date"] >= date.fromisoformat(str(train_window["start_date"])))
+                & (history["snapshot_date"] <= date.fromisoformat(str(train_window["end_date"])))
+            ]
+            current = history[
+                (history["snapshot_date"] >= date.fromisoformat(str(test_window["start_date"])))
+                & (history["snapshot_date"] <= date.fromisoformat(str(test_window["end_date"])))
+            ]
+        else:
+            dates = sorted(history["snapshot_date"].unique())
+            midpoint = max(1, len(dates) // 2)
+            reference = history[history["snapshot_date"].isin(dates[:midpoint])]
+            current = history[history["snapshot_date"].isin(dates[midpoint:])]
+        if reference.empty:
+            reference = history
+        if current.empty:
+            current = history
+
+        features: list[dict[str, Any]] = []
+        for feature in NUMERIC_FEATURES:
+            if feature not in history.columns:
+                continue
+            psi = _psi_numeric(reference[feature], current[feature])
+            reference_mean = pd.to_numeric(reference[feature], errors="coerce").mean()
+            current_mean = pd.to_numeric(current[feature], errors="coerce").mean()
+            features.append(
+                {
+                    "feature": feature,
+                    "feature_type": "numeric",
+                    "psi": round(psi, 4),
+                    "drift_level": _drift_level(psi),
+                    "reference_summary": f"mean {float(reference_mean):.2f}"
+                    if pd.notna(reference_mean)
+                    else "n/a",
+                    "current_summary": f"mean {float(current_mean):.2f}"
+                    if pd.notna(current_mean)
+                    else "n/a",
+                }
+            )
+        for feature in CATEGORICAL_FEATURES:
+            if feature not in history.columns:
+                continue
+            psi = _psi_categorical(reference[feature], current[feature])
+            ref_counts = reference[feature].astype(str).value_counts(normalize=True)
+            cur_counts = current[feature].astype(str).value_counts(normalize=True)
+            ref_top = (
+                f"top: {str(ref_counts.index[0])} ({ref_counts.iloc[0]:.0%})"
+                if len(ref_counts)
+                else "n/a"
+            )
+            cur_top = (
+                f"top: {str(cur_counts.index[0])} ({cur_counts.iloc[0]:.0%})"
+                if len(cur_counts)
+                else "n/a"
+            )
+            features.append(
+                {
+                    "feature": feature,
+                    "feature_type": "categorical",
+                    "psi": round(psi, 4),
+                    "drift_level": _drift_level(psi),
+                    "reference_summary": ref_top,
+                    "current_summary": cur_top,
+                }
+            )
+        features.sort(key=lambda item: float(item["psi"]), reverse=True)
+
+        score_psi = _psi_numeric(reference["churn_probability"], current["churn_probability"])
+        score_reference_mean = float(reference["churn_probability"].mean())
+        score_current_mean = float(current["churn_probability"].mean())
+        band_share_reference = {
+            band: round(float((reference["risk_band"] == band).mean()), 4)
+            for band in ("high", "medium", "low")
+        }
+        band_share_current = {
+            band: round(float((current["risk_band"] == band).mean()), 4)
+            for band in ("high", "medium", "low")
+        }
+        months: list[dict[str, Any]] = []
+        for snapshot_date, group in history.groupby("snapshot_date", sort=True):
+            labels = (
+                group["label_status"].value_counts()
+                if "label_status" in group
+                else pd.Series(dtype=int)
+            )
+            positive = int(labels.get("positive", 0))
+            negative = int(labels.get("negative", 0))
+            observed = positive + negative
+            months.append(
+                {
+                    "snapshot_date": snapshot_date.isoformat(),
+                    "accounts": int(len(group)),
+                    "mean_probability": round(float(group["churn_probability"].mean()), 4),
+                    "high_risk_share": round(float((group["risk_band"] == "high").mean()), 4),
+                    "observed_churn_rate": round(positive / observed, 4) if observed else None,
+                    "labeled_share": round(observed / max(1, len(group)), 4),
+                }
+            )
+        return {
+            "reference_period": {
+                "name": "train" if train_window else "earlier_snapshots",
+                "start_date": str(reference["snapshot_date"].min()),
+                "end_date": str(reference["snapshot_date"].max()),
+                "rows": int(len(reference)),
+            },
+            "current_period": {
+                "name": "test" if test_window else "later_snapshots",
+                "start_date": str(current["snapshot_date"].min()),
+                "end_date": str(current["snapshot_date"].max()),
+                "rows": int(len(current)),
+            },
+            "features": features,
+            "score_drift": {
+                "psi": round(score_psi, 4),
+                "drift_level": _drift_level(score_psi),
+                "reference_mean": round(score_reference_mean, 4),
+                "current_mean": round(score_current_mean, 4),
+                "reference_risk_band_share": band_share_reference,
+                "current_risk_band_share": band_share_current,
+            },
+            "months": months,
+            "psi_thresholds": {"low_lt": 0.10, "moderate_lt": 0.25},
+            "note": (
+                "Population Stability Index (PSI) compares the train-period feature distribution "
+                "with the test-period distribution using the saved scored history. This is an "
+                "offline monitoring diagnostic on synthetic data, not a live production drift "
+                "alarm."
+            ),
+        }
 
     # ------------------------------------------------------------------
     # Model Lab artifacts

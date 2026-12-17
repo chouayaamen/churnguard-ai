@@ -6,7 +6,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -218,6 +218,30 @@ def create_app(
     def risk_value_matrix(service: ServiceDep) -> dict[str, Any]:
         return service.risk_value_matrix()
 
+    @app.get("/analytics/risk-movers", tags=["analytics"])
+    def risk_movers(
+        service: ServiceDep,
+        direction: Annotated[Literal["up", "down"], Query()] = "up",
+        limit: Annotated[int, Query(ge=1, le=50)] = 10,
+        plan: Annotated[str | None, Query()] = None,
+        company_size: Annotated[str | None, Query()] = None,
+        billing_cycle: Annotated[str | None, Query()] = None,
+    ) -> dict[str, Any]:
+        return service.risk_movers(
+            direction=direction,
+            limit=limit,
+            plan=plan,
+            company_size=company_size,
+            billing_cycle=billing_cycle,
+        )
+
+    @app.get("/analytics/cohorts", tags=["analytics"])
+    def cohort_analysis(
+        service: ServiceDep,
+        max_months: Annotated[int, Query(ge=3, le=24)] = 12,
+    ) -> dict[str, Any]:
+        return service.cohort_analysis(max_months=max_months)
+
     @app.get("/analytics/retention-scenario", tags=["analytics"])
     def retention_scenario(
         service: ServiceDep,
@@ -273,6 +297,10 @@ def create_app(
             )
         except ServiceError as exc:
             raise _service_error(exc) from exc
+
+    @app.get("/model/drift", tags=["model"])
+    def model_drift(service: ServiceDep) -> dict[str, Any]:
+        return service.model_drift()
 
     return app
 

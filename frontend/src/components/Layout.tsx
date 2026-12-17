@@ -5,15 +5,17 @@ import {
   ExternalLink,
   FlaskConical,
   LayoutDashboard,
+  Layers,
   ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
+import { Suspense } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { apiGet, type HealthResponse } from "../lib/api";
 import { cn } from "../lib/format";
-import { Badge } from "./ui";
+import { Badge, Skeleton } from "./ui";
 
 const NAV_ITEMS = [
   {
@@ -24,6 +26,7 @@ const NAV_ITEMS = [
     end: true,
   },
   { to: "/accounts", label: "Accounts", shortLabel: "Accounts", icon: Users, end: false },
+  { to: "/cohorts", label: "Retention & Cohorts", shortLabel: "Cohorts", icon: Layers, end: false },
   { to: "/model", label: "Model Lab", shortLabel: "Model Lab", icon: FlaskConical, end: false },
 ];
 
@@ -44,9 +47,14 @@ const PAGE_TITLES: Array<{ match: (pathname: string) => boolean; title: string; 
     subtitle: "Account context, risk trend, model drivers, and suggested retention playbook.",
   },
   {
+    match: (pathname) => pathname.startsWith("/cohorts"),
+    title: "Retention & Cohorts",
+    subtitle: "Observed 60-day churn by first-observed cohort quarter and months since first snapshot.",
+  },
+  {
     match: (pathname) => pathname.startsWith("/model"),
     title: "Model Lab",
-    subtitle: "Model performance, threshold economics, explainability, and data lineage.",
+    subtitle: "Model performance, threshold economics, explainability, drift monitoring, and data lineage.",
   },
 ];
 
@@ -229,7 +237,20 @@ export default function Layout() {
         </header>
 
         <main className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="space-y-5">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <Skeleton key={index} className="h-[104px] w-full" />
+                  ))}
+                </div>
+                <Skeleton className="h-[360px] w-full" />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
 
         <footer className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center justify-between gap-2 px-4 pb-8 text-[11px] text-ink-400 sm:px-6 lg:px-8">
