@@ -1,0 +1,1250 @@
+{
+  "generated_at_utc": "2026-12-17T21:06:03.367642+00:00",
+  "model": {
+    "name": "hist_gradient_boosting",
+    "decision_threshold": 0.056062,
+    "risk_bands": {
+      "high": {
+        "min_probability_inclusive": 0.056062
+      },
+      "medium": {
+        "min_probability_inclusive": 0.051796,
+        "max_probability_exclusive": 0.056062
+      },
+      "low": {
+        "max_probability_exclusive": 0.051796
+      }
+    },
+    "artifact": "models\\model.joblib",
+    "dataset_fingerprint": "c9cd6ff7db2db7c781220a224c2b381ee18cd560a8c38fb3543893aae17f1884",
+    "version_label": "insightflow_20230101_20241231_seed42_d926f72a"
+  },
+  "global_permutation_importance": {
+    "method": "sklearn permutation_importance (ROC-AUC drop), test split sample",
+    "sample_rows": 4000,
+    "n_repeats": 5,
+    "features": [
+      {
+        "feature": "days_to_renewal",
+        "importance_mean": 0.2313,
+        "importance_std": 0.01464
+      },
+      {
+        "feature": "days_since_last_successful_payment",
+        "importance_mean": 0.05185,
+        "importance_std": 0.00935
+      },
+      {
+        "feature": "events_30d",
+        "importance_mean": 0.03757,
+        "importance_std": 0.01149
+      },
+      {
+        "feature": "failed_payments_90d",
+        "importance_mean": 0.0046,
+        "importance_std": 0.00084
+      },
+      {
+        "feature": "active_days_60d",
+        "importance_mean": 0.00302,
+        "importance_std": 0.00149
+      },
+      {
+        "feature": "mrr",
+        "importance_mean": 0.00289,
+        "importance_std": 0.00232
+      },
+      {
+        "feature": "industry",
+        "importance_mean": 0.00137,
+        "importance_std": 0.00232
+      },
+      {
+        "feature": "active_days_30d",
+        "importance_mean": 0.00108,
+        "importance_std": 0.00018
+      },
+      {
+        "feature": "avg_resolution_hours_90d",
+        "importance_mean": 0.00088,
+        "importance_std": 0.0021
+      },
+      {
+        "feature": "tenure_days",
+        "importance_mean": 0.0007,
+        "importance_std": 0.0011
+      },
+      {
+        "feature": "high_priority_tickets_30d",
+        "importance_mean": 0.00064,
+        "importance_std": 0.00018
+      },
+      {
+        "feature": "feature_adoption_count",
+        "importance_mean": 0.00025,
+        "importance_std": 0.0001
+      },
+      {
+        "feature": "support_tickets_30d",
+        "importance_mean": 8e-05,
+        "importance_std": 6e-05
+      },
+      {
+        "feature": "mrr_change_30d",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "unresolved_tickets_at_snapshot",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "plan_changes_90d",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "billing_cycle",
+        "importance_mean": 0.0,
+        "importance_std": 0.0
+      },
+      {
+        "feature": "plan_code",
+        "importance_mean": -2e-05,
+        "importance_std": 0.0001
+      },
+      {
+        "feature": "company_size",
+        "importance_mean": -0.00039,
+        "importance_std": 0.00126
+      },
+      {
+        "feature": "logins_60d",
+        "importance_mean": -0.00084,
+        "importance_std": 0.0011
+      },
+      {
+        "feature": "logins_90d",
+        "importance_mean": -0.00097,
+        "importance_std": 0.0009
+      },
+      {
+        "feature": "logins_30d",
+        "importance_mean": -0.00171,
+        "importance_std": 0.00233
+      },
+      {
+        "feature": "active_users_30d",
+        "importance_mean": -0.00265,
+        "importance_std": 0.00378
+      },
+      {
+        "feature": "active_days_90d",
+        "importance_mean": -0.006,
+        "importance_std": 0.00168
+      }
+    ]
+  },
+  "logistic_coefficients": [],
+  "local_explanations": [
+    {
+      "account_id": 5357,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.49307,
+      "risk_band": "high",
+      "plan_code": "professional",
+      "company_size": "startup",
+      "mrr": 199.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 36.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.24088,
+          "contribution": 0.25219
+        },
+        {
+          "feature": "days_to_renewal",
+          "value": 10.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.28379,
+          "contribution": 0.20927
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 2.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.29772,
+          "contribution": 0.19535
+        },
+        {
+          "feature": "tenure_days",
+          "value": 407.0,
+          "baseline_value": 76.5,
+          "probability_if_baseline": 0.55109,
+          "contribution": -0.05802
+        },
+        {
+          "feature": "industry",
+          "value": "manufacturing",
+          "baseline_value": "technology",
+          "probability_if_baseline": 0.43959,
+          "contribution": 0.05348
+        },
+        {
+          "feature": "company_size",
+          "value": "startup",
+          "baseline_value": "small_business",
+          "probability_if_baseline": 0.46256,
+          "contribution": 0.03051
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    },
+    {
+      "account_id": 4732,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.44363,
+      "risk_band": "high",
+      "plan_code": "professional",
+      "company_size": "small_business",
+      "mrr": 199.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 40.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.10863,
+          "contribution": 0.335
+        },
+        {
+          "feature": "days_to_renewal",
+          "value": 11.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.18703,
+          "contribution": 0.2566
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 2.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.25123,
+          "contribution": 0.1924
+        },
+        {
+          "feature": "tenure_days",
+          "value": 437.0,
+          "baseline_value": 76.5,
+          "probability_if_baseline": 0.51478,
+          "contribution": -0.07115
+        },
+        {
+          "feature": "avg_resolution_hours_90d",
+          "value": 2.28,
+          "baseline_value": 12.62,
+          "probability_if_baseline": 0.42428,
+          "contribution": 0.01935
+        },
+        {
+          "feature": "logins_60d",
+          "value": 66.0,
+          "baseline_value": 56.0,
+          "probability_if_baseline": 0.43325,
+          "contribution": 0.01038
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    },
+    {
+      "account_id": 12258,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.43206,
+      "risk_band": "high",
+      "plan_code": "professional",
+      "company_size": "medium_business",
+      "mrr": 199.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_to_renewal",
+          "value": 10.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.15268,
+          "contribution": 0.27938
+        },
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 41.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.16441,
+          "contribution": 0.26766
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 4.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.19102,
+          "contribution": 0.24104
+        },
+        {
+          "feature": "active_users_30d",
+          "value": 14.0,
+          "baseline_value": 6.0,
+          "probability_if_baseline": 0.48062,
+          "contribution": -0.04856
+        },
+        {
+          "feature": "mrr",
+          "value": 199.0,
+          "baseline_value": 165.83,
+          "probability_if_baseline": 0.45574,
+          "contribution": -0.02368
+        },
+        {
+          "feature": "active_days_30d",
+          "value": 20.0,
+          "baseline_value": 28.0,
+          "probability_if_baseline": 0.45398,
+          "contribution": -0.02191
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    },
+    {
+      "account_id": 11151,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.4236,
+      "risk_band": "high",
+      "plan_code": "starter",
+      "company_size": "startup",
+      "mrr": 49.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 38.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.08134,
+          "contribution": 0.34226
+        },
+        {
+          "feature": "days_to_renewal",
+          "value": 8.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.17229,
+          "contribution": 0.25131
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 3.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.26185,
+          "contribution": 0.16175
+        },
+        {
+          "feature": "avg_resolution_hours_90d",
+          "value": 31.17,
+          "baseline_value": 12.62,
+          "probability_if_baseline": 0.36037,
+          "contribution": 0.06323
+        },
+        {
+          "feature": "active_days_60d",
+          "value": 59.0,
+          "baseline_value": 52.0,
+          "probability_if_baseline": 0.46964,
+          "contribution": -0.04604
+        },
+        {
+          "feature": "active_users_30d",
+          "value": 4.0,
+          "baseline_value": 6.0,
+          "probability_if_baseline": 0.454,
+          "contribution": -0.0304
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    },
+    {
+      "account_id": 7798,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.40883,
+      "risk_band": "high",
+      "plan_code": "professional",
+      "company_size": "startup",
+      "mrr": 199.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 42.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.06713,
+          "contribution": 0.34169
+        },
+        {
+          "feature": "days_to_renewal",
+          "value": 4.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.17532,
+          "contribution": 0.2335
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 5.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.25428,
+          "contribution": 0.15455
+        },
+        {
+          "feature": "events_30d",
+          "value": 310.0,
+          "baseline_value": 124.0,
+          "probability_if_baseline": 0.50317,
+          "contribution": -0.09434
+        },
+        {
+          "feature": "tenure_days",
+          "value": 291.0,
+          "baseline_value": 76.5,
+          "probability_if_baseline": 0.47229,
+          "contribution": -0.06346
+        },
+        {
+          "feature": "industry",
+          "value": "manufacturing",
+          "baseline_value": "technology",
+          "probability_if_baseline": 0.35391,
+          "contribution": 0.05492
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    },
+    {
+      "account_id": 7956,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.39568,
+      "risk_band": "high",
+      "plan_code": "professional",
+      "company_size": "startup",
+      "mrr": 199.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 39.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.07837,
+          "contribution": 0.31732
+        },
+        {
+          "feature": "days_to_renewal",
+          "value": 11.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.17505,
+          "contribution": 0.22063
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 2.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.2792,
+          "contribution": 0.11648
+        },
+        {
+          "feature": "events_30d",
+          "value": 444.0,
+          "baseline_value": 124.0,
+          "probability_if_baseline": 0.48276,
+          "contribution": -0.08708
+        },
+        {
+          "feature": "tenure_days",
+          "value": 284.0,
+          "baseline_value": 76.5,
+          "probability_if_baseline": 0.46558,
+          "contribution": -0.06989
+        },
+        {
+          "feature": "active_days_90d",
+          "value": 89.0,
+          "baseline_value": 68.0,
+          "probability_if_baseline": 0.34699,
+          "contribution": 0.04869
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    },
+    {
+      "account_id": 9921,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.39102,
+      "risk_band": "high",
+      "plan_code": "starter",
+      "company_size": "small_business",
+      "mrr": 49.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 39.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.0719,
+          "contribution": 0.31911
+        },
+        {
+          "feature": "days_to_renewal",
+          "value": 8.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.15442,
+          "contribution": 0.2366
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 3.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.21801,
+          "contribution": 0.17301
+        },
+        {
+          "feature": "tenure_days",
+          "value": 196.0,
+          "baseline_value": 76.5,
+          "probability_if_baseline": 0.46651,
+          "contribution": -0.07549
+        },
+        {
+          "feature": "active_days_60d",
+          "value": 58.0,
+          "baseline_value": 52.0,
+          "probability_if_baseline": 0.42021,
+          "contribution": -0.0292
+        },
+        {
+          "feature": "active_days_90d",
+          "value": 88.0,
+          "baseline_value": 68.0,
+          "probability_if_baseline": 0.41681,
+          "contribution": -0.02579
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    },
+    {
+      "account_id": 9872,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.38769,
+      "risk_band": "high",
+      "plan_code": "professional",
+      "company_size": "startup",
+      "mrr": 199.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 42.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.05937,
+          "contribution": 0.32832
+        },
+        {
+          "feature": "days_to_renewal",
+          "value": 7.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.16463,
+          "contribution": 0.22306
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 3.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.2472,
+          "contribution": 0.14049
+        },
+        {
+          "feature": "industry",
+          "value": "manufacturing",
+          "baseline_value": "technology",
+          "probability_if_baseline": 0.33401,
+          "contribution": 0.05368
+        },
+        {
+          "feature": "tenure_days",
+          "value": 197.0,
+          "baseline_value": 76.5,
+          "probability_if_baseline": 0.44,
+          "contribution": -0.05231
+        },
+        {
+          "feature": "events_30d",
+          "value": 244.0,
+          "baseline_value": 124.0,
+          "probability_if_baseline": 0.43797,
+          "contribution": -0.05029
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    },
+    {
+      "account_id": 9083,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.38039,
+      "risk_band": "high",
+      "plan_code": "professional",
+      "company_size": "small_business",
+      "mrr": 199.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 37.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.06092,
+          "contribution": 0.31946
+        },
+        {
+          "feature": "days_to_renewal",
+          "value": 4.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.16796,
+          "contribution": 0.21243
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 5.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.20697,
+          "contribution": 0.17342
+        },
+        {
+          "feature": "tenure_days",
+          "value": 231.0,
+          "baseline_value": 76.5,
+          "probability_if_baseline": 0.44128,
+          "contribution": -0.06089
+        },
+        {
+          "feature": "active_days_90d",
+          "value": 86.0,
+          "baseline_value": 68.0,
+          "probability_if_baseline": 0.41059,
+          "contribution": -0.0302
+        },
+        {
+          "feature": "active_days_60d",
+          "value": 58.0,
+          "baseline_value": 52.0,
+          "probability_if_baseline": 0.40932,
+          "contribution": -0.02894
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    },
+    {
+      "account_id": 9150,
+      "snapshot_date": "2024-10-31",
+      "churn_probability": 0.36623,
+      "risk_band": "high",
+      "plan_code": "enterprise",
+      "company_size": "small_business",
+      "mrr": 799.0,
+      "baseline_probability": 0.0448,
+      "top_reasons": [
+        {
+          "feature": "days_since_last_successful_payment",
+          "value": 35.0,
+          "baseline_value": 20.0,
+          "probability_if_baseline": 0.07994,
+          "contribution": 0.2863
+        },
+        {
+          "feature": "days_to_renewal",
+          "value": 16.0,
+          "baseline_value": 24.0,
+          "probability_if_baseline": 0.20714,
+          "contribution": 0.15909
+        },
+        {
+          "feature": "failed_payments_90d",
+          "value": 4.0,
+          "baseline_value": 0.0,
+          "probability_if_baseline": 0.2717,
+          "contribution": 0.09453
+        },
+        {
+          "feature": "tenure_days",
+          "value": 229.0,
+          "baseline_value": 76.5,
+          "probability_if_baseline": 0.43389,
+          "contribution": -0.06766
+        },
+        {
+          "feature": "industry",
+          "value": "manufacturing",
+          "baseline_value": "technology",
+          "probability_if_baseline": 0.314,
+          "contribution": 0.05223
+        },
+        {
+          "feature": "active_days_90d",
+          "value": 90.0,
+          "baseline_value": 68.0,
+          "probability_if_baseline": 0.33563,
+          "contribution": 0.0306
+        }
+      ],
+      "method": "model-agnostic baseline-replacement contribution (not causal, not SHAP)"
+    }
+  ],
+  "shap": {
+    "available": true,
+    "method": "shap.TreeExplainer on HistGradientBoostingClassifier (log-odds SHAP values; one-hot and missing-indicator contributions grouped back to original features)",
+    "units": "model log-odds (positive values increase predicted churn risk)",
+    "sample_rows_for_global": 500,
+    "global_mean_abs_shap": [
+      {
+        "feature": "days_to_renewal",
+        "mean_abs_shap_log_odds": 1.87451
+      },
+      {
+        "feature": "events_30d",
+        "mean_abs_shap_log_odds": 0.17648
+      },
+      {
+        "feature": "days_since_last_successful_payment",
+        "mean_abs_shap_log_odds": 0.14896
+      },
+      {
+        "feature": "mrr",
+        "mean_abs_shap_log_odds": 0.09007
+      },
+      {
+        "feature": "active_users_30d",
+        "mean_abs_shap_log_odds": 0.08581
+      },
+      {
+        "feature": "active_days_90d",
+        "mean_abs_shap_log_odds": 0.06225
+      },
+      {
+        "feature": "industry",
+        "mean_abs_shap_log_odds": 0.05003
+      },
+      {
+        "feature": "tenure_days",
+        "mean_abs_shap_log_odds": 0.03925
+      },
+      {
+        "feature": "logins_30d",
+        "mean_abs_shap_log_odds": 0.03384
+      },
+      {
+        "feature": "company_size",
+        "mean_abs_shap_log_odds": 0.03372
+      },
+      {
+        "feature": "active_days_60d",
+        "mean_abs_shap_log_odds": 0.03366
+      },
+      {
+        "feature": "avg_resolution_hours_90d",
+        "mean_abs_shap_log_odds": 0.03262
+      },
+      {
+        "feature": "failed_payments_90d",
+        "mean_abs_shap_log_odds": 0.03111
+      },
+      {
+        "feature": "logins_90d",
+        "mean_abs_shap_log_odds": 0.01536
+      },
+      {
+        "feature": "logins_60d",
+        "mean_abs_shap_log_odds": 0.00879
+      },
+      {
+        "feature": "plan_code",
+        "mean_abs_shap_log_odds": 0.00394
+      },
+      {
+        "feature": "active_days_30d",
+        "mean_abs_shap_log_odds": 0.00392
+      },
+      {
+        "feature": "high_priority_tickets_30d",
+        "mean_abs_shap_log_odds": 0.00182
+      },
+      {
+        "feature": "feature_adoption_count",
+        "mean_abs_shap_log_odds": 0.00113
+      },
+      {
+        "feature": "support_tickets_30d",
+        "mean_abs_shap_log_odds": 0.00109
+      },
+      {
+        "feature": "mrr_change_30d",
+        "mean_abs_shap_log_odds": 0.0
+      },
+      {
+        "feature": "unresolved_tickets_at_snapshot",
+        "mean_abs_shap_log_odds": 0.0
+      },
+      {
+        "feature": "plan_changes_90d",
+        "mean_abs_shap_log_odds": 0.0
+      },
+      {
+        "feature": "billing_cycle",
+        "mean_abs_shap_log_odds": 0.0
+      }
+    ],
+    "local_explanations": [
+      {
+        "account_id": 5357,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.49307,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 10.0,
+            "shap_value_log_odds": 2.3744
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 36.0,
+            "shap_value_log_odds": 1.04172
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 2.0,
+            "shap_value_log_odds": 0.56579
+          },
+          {
+            "feature": "events_30d",
+            "value": 38.0,
+            "shap_value_log_odds": 0.25826
+          },
+          {
+            "feature": "industry",
+            "value": "manufacturing",
+            "shap_value_log_odds": 0.17906
+          },
+          {
+            "feature": "company_size",
+            "value": "startup",
+            "shap_value_log_odds": 0.06007
+          }
+        ]
+      },
+      {
+        "account_id": 4732,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.44363,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 11.0,
+            "shap_value_log_odds": 2.49846
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 40.0,
+            "shap_value_log_odds": 1.29953
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 2.0,
+            "shap_value_log_odds": 0.53549
+          },
+          {
+            "feature": "avg_resolution_hours_90d",
+            "value": 2.28,
+            "shap_value_log_odds": 0.12589
+          },
+          {
+            "feature": "tenure_days",
+            "value": 437.0,
+            "shap_value_log_odds": -0.0821
+          },
+          {
+            "feature": "industry",
+            "value": "professional_services",
+            "shap_value_log_odds": -0.04224
+          }
+        ]
+      },
+      {
+        "account_id": 12258,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.43206,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 10.0,
+            "shap_value_log_odds": 2.39822
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 41.0,
+            "shap_value_log_odds": 1.09844
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 4.0,
+            "shap_value_log_odds": 0.68957
+          },
+          {
+            "feature": "events_30d",
+            "value": 51.0,
+            "shap_value_log_odds": 0.20387
+          },
+          {
+            "feature": "active_users_30d",
+            "value": 14.0,
+            "shap_value_log_odds": -0.13478
+          },
+          {
+            "feature": "tenure_days",
+            "value": 72.0,
+            "shap_value_log_odds": 0.06537
+          }
+        ]
+      },
+      {
+        "account_id": 11151,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.4236,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 8.0,
+            "shap_value_log_odds": 2.31759
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 38.0,
+            "shap_value_log_odds": 1.3974
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 3.0,
+            "shap_value_log_odds": 0.50972
+          },
+          {
+            "feature": "events_30d",
+            "value": 204.0,
+            "shap_value_log_odds": -0.15021
+          },
+          {
+            "feature": "mrr",
+            "value": 49.0,
+            "shap_value_log_odds": 0.10338
+          },
+          {
+            "feature": "active_days_60d",
+            "value": 59.0,
+            "shap_value_log_odds": -0.07702
+          }
+        ]
+      },
+      {
+        "account_id": 7798,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.40883,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 4.0,
+            "shap_value_log_odds": 2.36683
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 42.0,
+            "shap_value_log_odds": 1.45131
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 5.0,
+            "shap_value_log_odds": 0.49781
+          },
+          {
+            "feature": "events_30d",
+            "value": 310.0,
+            "shap_value_log_odds": -0.36281
+          },
+          {
+            "feature": "industry",
+            "value": "manufacturing",
+            "shap_value_log_odds": 0.17991
+          },
+          {
+            "feature": "logins_30d",
+            "value": 69.0,
+            "shap_value_log_odds": 0.09132
+          }
+        ]
+      },
+      {
+        "account_id": 7956,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.39568,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 11.0,
+            "shap_value_log_odds": 2.40353
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 39.0,
+            "shap_value_log_odds": 1.36384
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 2.0,
+            "shap_value_log_odds": 0.40927
+          },
+          {
+            "feature": "events_30d",
+            "value": 444.0,
+            "shap_value_log_odds": -0.35381
+          },
+          {
+            "feature": "active_users_30d",
+            "value": 3.0,
+            "shap_value_log_odds": 0.12512
+          },
+          {
+            "feature": "active_days_90d",
+            "value": 89.0,
+            "shap_value_log_odds": 0.09853
+          }
+        ]
+      },
+      {
+        "account_id": 9921,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.39102,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 8.0,
+            "shap_value_log_odds": 2.32459
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 39.0,
+            "shap_value_log_odds": 1.36284
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 3.0,
+            "shap_value_log_odds": 0.54728
+          },
+          {
+            "feature": "active_days_90d",
+            "value": 88.0,
+            "shap_value_log_odds": -0.11254
+          },
+          {
+            "feature": "mrr",
+            "value": 49.0,
+            "shap_value_log_odds": 0.09795
+          },
+          {
+            "feature": "tenure_days",
+            "value": 196.0,
+            "shap_value_log_odds": -0.08041
+          }
+        ]
+      },
+      {
+        "account_id": 9872,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.38769,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 7.0,
+            "shap_value_log_odds": 2.35471
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 42.0,
+            "shap_value_log_odds": 1.44994
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 3.0,
+            "shap_value_log_odds": 0.47888
+          },
+          {
+            "feature": "events_30d",
+            "value": 244.0,
+            "shap_value_log_odds": -0.24742
+          },
+          {
+            "feature": "industry",
+            "value": "manufacturing",
+            "shap_value_log_odds": 0.17991
+          },
+          {
+            "feature": "active_days_60d",
+            "value": 58.0,
+            "shap_value_log_odds": -0.07357
+          }
+        ]
+      },
+      {
+        "account_id": 9083,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.38038,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 4.0,
+            "shap_value_log_odds": 2.31345
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 37.0,
+            "shap_value_log_odds": 1.43037
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 5.0,
+            "shap_value_log_odds": 0.55959
+          },
+          {
+            "feature": "active_days_90d",
+            "value": 86.0,
+            "shap_value_log_odds": -0.11164
+          },
+          {
+            "feature": "tenure_days",
+            "value": 231.0,
+            "shap_value_log_odds": -0.05747
+          },
+          {
+            "feature": "active_days_60d",
+            "value": 58.0,
+            "shap_value_log_odds": -0.05546
+          }
+        ]
+      },
+      {
+        "account_id": 9150,
+        "snapshot_date": "2024-10-31",
+        "churn_probability": 0.36623,
+        "risk_band": "high",
+        "top_reasons": [
+          {
+            "feature": "days_to_renewal",
+            "value": 16.0,
+            "shap_value_log_odds": 2.20314
+          },
+          {
+            "feature": "days_since_last_successful_payment",
+            "value": 35.0,
+            "shap_value_log_odds": 1.33108
+          },
+          {
+            "feature": "failed_payments_90d",
+            "value": 4.0,
+            "shap_value_log_odds": 0.36902
+          },
+          {
+            "feature": "industry",
+            "value": "manufacturing",
+            "shap_value_log_odds": 0.18483
+          },
+          {
+            "feature": "avg_resolution_hours_90d",
+            "value": 4.53,
+            "shap_value_log_odds": -0.10385
+          },
+          {
+            "feature": "mrr",
+            "value": 799.0,
+            "shap_value_log_odds": -0.10184
+          }
+        ]
+      }
+    ],
+    "note": "SHAP values describe model contributions for this synthetic dataset; they are not causal effects."
+  },
+  "segmentation": {
+    "useful": true,
+    "k": 2,
+    "silhouette_score": 0.4555,
+    "candidate_silhouette_scores": {
+      "2": 0.4555,
+      "3": 0.2866,
+      "4": 0.211,
+      "5": 0.321
+    },
+    "smallest_segment_share": 0.0623,
+    "decision_rule": "useful when silhouette >= 0.20 and smallest segment share >= 3%",
+    "features_used": [
+      "logins_30d",
+      "active_days_30d",
+      "active_users_30d",
+      "feature_adoption_count",
+      "support_tickets_30d",
+      "failed_payments_90d",
+      "tenure_days"
+    ],
+    "segments": [
+      {
+        "segment": "segment_0",
+        "rows": 85794,
+        "share_of_rows": 0.9377,
+        "churn_rate": 0.0379,
+        "mean_mrr": 281.4,
+        "feature_means": {
+          "logins_30d": 39.677,
+          "active_days_30d": 27.85,
+          "active_users_30d": 9.9,
+          "feature_adoption_count": 7.99,
+          "support_tickets_30d": 0.218,
+          "failed_payments_90d": 0.143,
+          "tenure_days": 246.629
+        }
+      },
+      {
+        "segment": "segment_1",
+        "rows": 5698,
+        "share_of_rows": 0.0623,
+        "churn_rate": 0.0541,
+        "mean_mrr": 254.24,
+        "feature_means": {
+          "logins_30d": 9.541,
+          "active_days_30d": 9.731,
+          "active_users_30d": 7.277,
+          "feature_adoption_count": 6.542,
+          "support_tickets_30d": 0.12,
+          "failed_payments_90d": 0.072,
+          "tenure_days": 19.79
+        }
+      }
+    ]
+  },
+  "wording_and_limitations": [
+    "Feature contributions describe model behavior, not causal effects.",
+    "Intervention scenario revenue estimates are not causal proof of retention impact.",
+    "All data is synthetic; explanations validate the pipeline rather than describe real customers."
+  ]
+}

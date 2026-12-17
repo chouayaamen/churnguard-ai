@@ -19,6 +19,11 @@ data/processed/*
 mlruns/
 models/
 reports/
+# The hosted-demo snapshot needs its model bundle and reports committed.
+!deploy/demo_artifacts/models/
+!deploy/demo_artifacts/models/**
+!deploy/demo_artifacts/reports/
+!deploy/demo_artifacts/reports/**
 *.log
 .DS_Store
 frontend/node_modules/
