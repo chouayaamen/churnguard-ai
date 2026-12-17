@@ -44,3 +44,7 @@
 4. Open **Model Lab**: Performance (candidate table, test metrics, calibration, monthly stability, rolling-origin backtest), Threshold Lab sliders, Explainability (SHAP + occlusion + segmentation), Monitoring & Drift (PSI + score trend), Data & Pipeline, and Limitations.
 5. Open FastAPI `/docs` to show typed endpoints and try `/accounts?risk_band=high` or `/analytics/risk-movers`.
 6. Walk through `docs/MODEL_CARD.md` and explain the overfitting iteration, calibration decision, and rolling-origin results.
+
+## Screenshots for posts and carousels
+
+`docs/screenshots/` contains 12 ready-to-post PNGs captured from the app (2880 px wide, light and dark): `01_revenue_command_center.png`, `01b_revenue_risk_movers.png`, `02_account_360.png`, `02b_account_360_drivers.png`, `03_retention_cohorts.png`, `04_model_lab_performance.png`, `04b_model_lab_backtest.png`, `05_model_lab_threshold_lab.png`, `06_model_lab_explainability.png`, `07_model_lab_drift_monitoring.png`, `08_revenue_command_center_dark.png`, `09_retention_cohorts_dark.png`.

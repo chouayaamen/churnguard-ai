@@ -52,6 +52,16 @@ Detailed reports:
 - [docs/MODEL_CARD.md](docs/MODEL_CARD.md), [docs/DATA_CARD.md](docs/DATA_CARD.md), [docs/LINKEDIN_SUMMARY.md](docs/LINKEDIN_SUMMARY.md).
 - [docs/DECISIONS_AND_OPEN_QUESTIONS.md](docs/DECISIONS_AND_OPEN_QUESTIONS.md), [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Screenshots
+
+Captured from the live app (`docs/screenshots/`, 2880 px wide, light & dark themes). The folder also includes risk-mover detail, Account 360 driver breakdown, the rolling-origin backtest, Threshold Lab, Explainability, Monitoring & Drift, and dark-mode views.
+
+| | |
+|---|---|
+| **Revenue Command Center** — MRR exposure, renewals, observed churn<br>![Revenue Command Center](docs/screenshots/01_revenue_command_center.png) | **Account 360** — risk trend, plain-English summary, playbook<br>![Account 360](docs/screenshots/02_account_360.png) |
+| **Retention & Cohorts** — observed churn heatmap with suppression and censoring<br>![Retention & Cohorts](docs/screenshots/03_retention_cohorts.png) | **Model Lab — Performance** — candidate comparison and test metrics<br>![Model Lab Performance](docs/screenshots/04_model_lab_performance.png) |
+| **Model Lab — Threshold Lab** — interactive cost and capacity curves<br>![Model Lab Threshold Lab](docs/screenshots/05_model_lab_threshold_lab.png) | **Revenue Command Center (dark)** — persisted light/dark theme<br>![Revenue Command Center dark](docs/screenshots/08_revenue_command_center_dark.png) |
+
 ## Quickstart (Windows PowerShell)
 
 Prerequisites: Python 3.12+ and [uv](https://docs.astral.sh/uv/). Docker Desktop is optional; on this machine PostgreSQL 17 runs in Docker on port **5433** because local PostgreSQL 18 uses port 5432.
