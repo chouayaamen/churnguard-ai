@@ -37,9 +37,10 @@ The hosted demo is a **single read-only container**: FastAPI serves the JSON API
 - Free web services **sleep after ~15 minutes of inactivity**. The first visit after sleeping
   takes roughly 30–60 seconds to wake. The UI retries transient network errors twice; if a card
   still shows “Cannot reach the Averta API…”, click **Retry** once the service is awake.
-- 512 MB RAM. The API is optimized for this (lazy Threshold Lab artifact loading, lightweight
-  account lookup, slim cohort/drift projections), but avoid many simultaneous heavy requests on
-  the free instance.
+- 512 MB RAM. The API is optimized for this: precomputed Threshold Lab scores, lazy artifact
+  loading, lightweight account lookup, slim cohort/drift projections, and serialized + cached
+  analytics handlers so a page's concurrent requests cannot stack memory spikes (repeat visits
+  are near-instant). The first load of a page on the 0.1 CPU instance can take several seconds.
 - Free instance hours and plan rules change over time — confirm the current limits in Render.
 - Every push to `main` redeploys automatically (`autoDeploy: true`).
 

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import functools
 import gc
 import json
 import math
+import threading
+from collections.abc import Callable
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -157,6 +160,41 @@ def release_unused_memory() -> None:
         pass
 
 
+_HEAVY_ANALYTICS_LOCK = threading.RLock()
+_ANALYTICS_CACHE_LIMIT = 48
+
+
+def _cached_analytics[**P, R](fn: Callable[P, R]) -> Callable[P, R]:
+    """Per-instance LRU-style cache plus serialization for deterministic analytics methods.
+
+    FastAPI executes sync endpoints in a thread pool, so a single page load can trigger several
+    analytics queries simultaneously. Computing them one-at-a-time under a lock, releasing unused
+    allocator pages afterwards, and caching the JSON-ready result per service instance keeps both
+    memory and CPU low on free hosting tiers (512 MB / 0.1 CPU).
+    """
+
+    @functools.wraps(fn)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        instance: Any = args[0]
+        cache: dict[tuple[Any, ...], Any] = instance._analytics_cache
+        key = (fn.__name__, repr(args[1:]), repr(sorted(kwargs.items())))
+        if key in cache:
+            return cache[key]
+        with _HEAVY_ANALYTICS_LOCK:
+            if key in cache:
+                return cache[key]
+            try:
+                result = fn(*args, **kwargs)
+            finally:
+                release_unused_memory()
+            if len(cache) >= _ANALYTICS_CACHE_LIMIT:
+                cache.pop(next(iter(cache)))
+            cache[key] = result
+            return result
+
+    return wrapper
+
+
 def _psi_from_proportions(reference: np.ndarray, current: np.ndarray) -> float:
     epsilon = 1e-6
     ref = np.clip(reference, epsilon, None)
@@ -273,6 +311,8 @@ class RiskService:
         else:
             frame["renewal_date"] = pd.to_datetime(frame["renewal_date"]).dt.date
         self.frame = frame
+        # Cached JSON-ready analytics results (small; each entry is a few KB at most).
+        self._analytics_cache: dict[tuple[Any, ...], Any] = {}
         # Lightweight id -> row-position map (a dict of 12k pandas Series would add ~100 MB).
         self._account_positions: dict[int, int] = {
             int(account_id): position
@@ -717,6 +757,7 @@ class RiskService:
             "serving_meta": self._serving_meta,
         }
 
+    @_cached_analytics
     def analytics_summary(self) -> dict[str, Any]:
         frame = self.frame
         total_accounts = int(len(frame))
@@ -767,6 +808,7 @@ class RiskService:
             "history_snapshots": int(self.history["snapshot_date"].nunique()),
         }
 
+    @_cached_analytics
     def retention_scenario(
         self,
         *,
@@ -798,6 +840,7 @@ class RiskService:
             "disclaimer": SCENARIO_DISCLAIMER,
         }
 
+    @_cached_analytics
     def mrr_at_risk_history(
         self,
         *,
@@ -868,6 +911,7 @@ class RiskService:
             ),
         }
 
+    @_cached_analytics
     def renewal_calendar(
         self,
         *,
@@ -924,6 +968,7 @@ class RiskService:
             ),
         }
 
+    @_cached_analytics
     def segments_summary(self) -> dict[str, Any]:
         latest = self.frame
         history_observed = self.history
@@ -978,6 +1023,7 @@ class RiskService:
             ),
         }
 
+    @_cached_analytics
     def risk_value_matrix(self) -> dict[str, Any]:
         frame = self.frame.copy()
         prob_edges = [0.0, 0.01, 0.02, 0.035, 0.05, 1.0001]
@@ -1055,6 +1101,7 @@ class RiskService:
         }
         return {"snapshot_date": self.snapshot_date, "flags": counts}
 
+    @_cached_analytics
     def risk_movers(
         self,
         *,
@@ -1101,6 +1148,7 @@ class RiskService:
             ),
         }
 
+    @_cached_analytics
     def cohort_analysis(self, *, max_months: int = 12) -> dict[str, Any]:
         history = self.history[["account_id", "snapshot_date", "label_status"]].copy()
         history["snapshot_date"] = pd.to_datetime(history["snapshot_date"])
@@ -1194,6 +1242,7 @@ class RiskService:
             ),
         }
 
+    @_cached_analytics
     def model_drift(self) -> dict[str, Any]:
         drift_columns = [
             *NUMERIC_FEATURES,
@@ -1386,6 +1435,7 @@ class RiskService:
             },
         }
 
+    @_cached_analytics
     def threshold_analysis(
         self,
         *,
