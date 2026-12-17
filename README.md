@@ -91,6 +91,16 @@ uv run churnguard-generate --config config/generation.calibration.yaml --no-load
 
 ### Run the API and React frontend
 
+**Easy one-command start (recommended):**
+
+```powershell
+.\scripts\start_app.ps1
+```
+
+Or double-click `scripts\start_app.bat`. It starts the FastAPI server on port 8000 and the Vite frontend on port 5173, waits until both respond, opens http://localhost:5173, and keeps running until you press **Ctrl+C** (or run `.\scripts\stop_app.ps1` / double-click `scripts\stop_app.bat`). Logs go to `%LOCALAPPDATA%\Temp\opencode\churnguard_*.log`. If a page ever shows “Cannot reach the ChurnGuard API”, the API server was stopped — re-run the start script and click Retry; the UI also retries transient network errors automatically and refetches on window focus.
+
+Manual two-terminal start:
+
 ```powershell
 # Terminal 1 — FastAPI (interactive docs at http://127.0.0.1:8000/docs)
 uv run uvicorn churnguard.api.main:app --port 8000

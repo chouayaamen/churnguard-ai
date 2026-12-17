@@ -78,6 +78,16 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
 
 ## How to run
 
+**One-command local start (recommended):**
+
+```powershell
+.\scripts\start_app.ps1
+```
+
+Double-click `scripts\start_app.bat` works too. The script starts the FastAPI backend and Vite frontend, waits for both health checks, opens http://localhost:5173, and prints log locations. Keep the window open; press **Ctrl+C** to stop both servers, or run `.\scripts\stop_app.ps1` (or double-click `scripts\stop_app.bat`) from another terminal. The UI retries transient network errors automatically and refetches on window focus; if the API was stopped and restarted, click Retry on any card that was showing “Cannot reach the ChurnGuard API”.
+
+**Manual two-terminal start:**
+
 ```powershell
 # Terminal 1 — API (from repository root)
 uv run uvicorn churnguard.api.main:app --port 8000
