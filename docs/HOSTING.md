@@ -12,7 +12,7 @@ The hosted demo is a **single read-only container**: FastAPI serves the JSON API
 | `Dockerfile.deploy` | Multi-stage build: `node:24-alpine` builds the SPA (`VITE_API_BASE_URL=same-origin`), then the Python/uv runtime copies the API source, demo artifacts, and `frontend/dist`. Listens on `${PORT:-7860}`. |
 | `.dockerignore` | Keeps the build context small (excludes local `.venv`, `node_modules`, local generated data, tests, docs). |
 | `render.yaml` | Render Blueprint for a free Docker web service named `averta-retention-demo` with `/health` check and artifact path env vars. |
-| `deploy/demo_artifacts/` | Read-only synthetic demo snapshot: scored accounts/history, manifest/EDA, validation/test splits, model bundle, modeling + explainability reports. See its README for provenance. |
+| `deploy/demo_artifacts/` | Read-only synthetic demo snapshot: scored accounts/history, manifest/EDA, validation/test splits, precomputed `threshold_scores.parquet`, model bundle, modeling + explainability reports. See its README for provenance. |
 | `src/churnguard/api/main.py` | Same-origin support: when `AVERTA_STATIC_DIR` contains `index.html`, FastAPI serves `/assets` and static files, returns the SPA shell for browser navigations (`Accept: text/html`) to `/`, `/accounts`, `/accounts/{id}`, `/cohorts`, `/model` — even where an API route shares the path — while JSON fetches (`Accept: application/json`) keep hitting the API. |
 | `frontend/src/lib/api.ts` | `VITE_API_BASE_URL=same-origin` makes API and docs links relative to the page origin. Local dev still defaults to `http://127.0.0.1:8000`. |
 

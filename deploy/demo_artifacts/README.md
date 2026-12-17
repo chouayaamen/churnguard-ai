@@ -18,6 +18,7 @@ generation pipeline.
 | `data/processed/scored_accounts_meta.json` | Serving metadata (threshold, risk bands, model, priority score) |
 | `data/processed/manifest.json` / `eda_summary.json` | Dataset lineage, split policy, EDA highlights shown in Model Lab |
 | `data/processed/validation.parquet` / `test.parquet` | Labeled splits used by the interactive Threshold Lab |
+| `data/processed/threshold_scores.parquet` | Precomputed validation/test labels + probabilities so the Threshold Lab does not load/re-score feature frames at request time (keeps memory low on free hosts) |
 | `models/model.joblib` | Selected regularized HistGradientBoosting pipeline + metadata bundle |
 | `reports/modeling_report.json` | Model comparison, test metrics, threshold policy, rolling-origin backtest |
 | `reports/explainability_report.json` | SHAP / permutation / local explanations and segmentation |

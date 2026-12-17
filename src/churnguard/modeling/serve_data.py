@@ -129,6 +129,9 @@ def build_scored_accounts(
       - ``scored_accounts.parquet``: latest snapshot per account with priority
         score, renewal date, risk delta, and top risk driver.
       - ``scored_accounts_meta.json``: serving metadata and scoring definitions.
+      - ``threshold_scores.parquet``: precomputed validation/test labels and probabilities (when
+        both splits exist) so the Threshold Lab endpoint does not have to load feature frames
+        and re-score at request time.
     """
     clock = time.perf_counter()
     dataset_path = Path(dataset_dir)
@@ -167,6 +170,32 @@ def build_scored_accounts(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     history_path = out_path.with_name(DEFAULT_HISTORY_FILENAME)
     history.to_parquet(history_path, index=False)
+
+    # Precompute validation/test probabilities for the Threshold Lab. This keeps the serving
+    # API's memory footprint small: the endpoint reads a tiny label/probability table instead of
+    # loading full feature frames and re-running the pipeline on every cold start.
+    threshold_scores_path = out_path.with_name("threshold_scores.parquet")
+    threshold_frames: list[pd.DataFrame] = []
+    for split_name in ("validation", "test"):
+        split_path = dataset_path / f"{split_name}.parquet"
+        if not split_path.exists():
+            continue
+        split_frame = pd.read_parquet(split_path)
+        split_probabilities = score_frame(bundle, split_frame)
+        threshold_frames.append(
+            pd.DataFrame(
+                {
+                    "split": split_name,
+                    "label": (split_frame["label_status"] == "positive").astype(int).to_numpy(),
+                    "probability": split_probabilities.astype(float),
+                }
+            )
+        )
+        del split_frame
+    if len(threshold_frames) == 2:
+        pd.concat(threshold_frames, ignore_index=True).to_parquet(
+            threshold_scores_path, index=False
+        )
 
     # Latest snapshot per account for serving.
     latest_date = max(history["snapshot_date"])

@@ -266,6 +266,12 @@ def test_explainability_and_scoring_outputs(trained_pipeline: dict[str, Any]) ->
         score.high_risk_accounts + score.medium_risk_accounts + score.low_risk_accounts
         == score.scored_accounts
     )
+    threshold_scores_path = trained_pipeline["data_dir"] / "threshold_scores.parquet"
+    assert threshold_scores_path.exists()
+    threshold_scores = pd.read_parquet(threshold_scores_path)
+    assert set(threshold_scores["split"]) == {"validation", "test"}
+    assert set(threshold_scores["label"]).issubset({0, 1})
+    assert len(threshold_scores) == 600 + 700
     scored_path = trained_pipeline["data_dir"] / "scored_accounts.parquet"
     scored = pd.read_parquet(scored_path)
     assert scored["churn_probability"].is_monotonic_decreasing

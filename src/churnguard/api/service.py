@@ -330,13 +330,34 @@ class RiskService:
         return self.frame.iloc[position]
 
     def _load_threshold_context(self) -> dict[str, Any] | None:
+        # Preferred: tiny precomputed label/probability table written by churnguard-score.
+        precomputed = self.dataset_dir / "threshold_scores.parquet"
+        if precomputed.exists():
+            scores = pd.read_parquet(precomputed)
+            context: dict[str, Any] = {}
+            for name in ("validation", "test"):
+                subset = scores[scores["split"] == name]
+                if len(subset):
+                    context[f"{name}_labels"] = subset["label"].astype(int).to_numpy()
+                    context[f"{name}_probs"] = subset["probability"].astype(float).to_numpy()
+            del scores
+            if {
+                "validation_labels",
+                "validation_probs",
+                "test_labels",
+                "test_probs",
+            } <= set(context):
+                release_unused_memory()
+                return context
+
+        # Fallback for older artifact directories: load split feature frames and score them.
         paths = {
             "validation": self.dataset_dir / "validation.parquet",
             "test": self.dataset_dir / "test.parquet",
         }
         if any(not path.exists() for path in paths.values()):
             return None
-        context: dict[str, Any] = {}
+        context = {}
         needed_columns = [*self.bundle.feature_names, "label_status"]
         for name, path in paths.items():
             frame = pd.read_parquet(path, columns=needed_columns)
