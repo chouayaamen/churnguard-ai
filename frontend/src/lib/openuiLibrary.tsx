@@ -164,8 +164,8 @@ const DataTable = defineComponent({
         <table className="w-full min-w-[420px] text-left text-xs">
           <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
             <tr>
-              {props.columns.map((column) => (
-                <th key={column} className="px-3 py-2 font-semibold">
+              {props.columns.map((column, columnIndex) => (
+                <th key={`${column}-${columnIndex}`} className="px-3 py-2 font-semibold">
                   {column}
                 </th>
               ))}
@@ -176,7 +176,7 @@ const DataTable = defineComponent({
               <tr key={rowIndex} className="bg-surface">
                 {props.columns.map((_, cellIndex) => (
                   <td
-                    key={cellIndex}
+                    key={`${rowIndex}-${cellIndex}`}
                     className={cn(
                       "px-3 py-2 tabular",
                       cellIndex === 0
@@ -361,9 +361,9 @@ const RiskAccounts = defineComponent({
         <p className="mb-2 text-xs font-semibold text-ink-900">{props.title}</p>
       ) : null}
       <div className="divide-y divide-line">
-        {props.accounts.map((account) => (
+        {props.accounts.map((account, index) => (
           <div
-            key={account.account_id}
+            key={`${account.account_id}-${index}`}
             className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0.5 last:pb-0.5"
           >
             <div className="min-w-0">
@@ -430,9 +430,9 @@ const FollowUps = defineComponent({
           Suggested follow-ups
         </p>
         <div className="flex flex-wrap gap-2">
-          {props.questions.map((question) => (
+          {props.questions.map((question, index) => (
             <button
-              key={question}
+              key={`${question}-${index}`}
               type="button"
               onClick={() => triggerAction(question)}
               className="rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] font-medium text-ink-700 shadow-sm transition hover:border-brand-100 hover:bg-brand-50/50 hover:text-brand-700"
@@ -513,36 +513,4 @@ export const avertaLibrary = createLibrary({
   ],
 });
 
-// ---------------------------------------------------------------------------
-// Generator hints (used by `npx openui generate` to build the system prompt)
-// ---------------------------------------------------------------------------
-
-export const avertaPromptOptions = {
-  preamble:
-    "You are Averta's analytics assistant. You turn deterministic analytics about the fictional B2B SaaS company InsightFlow into a compact interactive answer using OpenUI Lang. All data is synthetic and all numbers must come from the Averta analytics context supplied in the user message.",
-  additionalRules: [
-    "Respond ONLY with OpenUI Lang statements, one per line. No markdown fences, no commentary outside the program.",
-    "Every program starts with `root = Stack([...])` referencing block statements. Keep it to at most 12 statements and at most 5 top-level blocks.",
-    "Use ONLY numbers, names, dates, and IDs that appear in the supplied analytics context. Never invent accounts, metrics, or trends. If the context does not contain what is asked, say so in a TextBlock and ask a clarifying FollowUp.",
-    "Format money with a dollar sign and thousands separators (e.g. '$562,437'), percentages with one decimal and '%' (e.g. '3.7%'), rates as percentages.",
-    "Never describe associations as causal effects. For retention scenarios, say they are hypothetical arithmetic, not causal impact. Never claim the model predicts perfectly.",
-    "When an answer uses model metrics or probabilities, mention the synthetic-data caveat in a Callout with tone 'caveat' when relevant.",
-    "When listing accounts, use RiskAccounts with the real account_id values from the context (numbers, not strings) and set band to high, medium, or low.",
-    "Prefer one KpiRow plus one chart/table. End with FollowUps containing 2-3 short, specific next questions.",
-    "The examples below show syntax and shape ONLY. Their plan names and numbers are placeholders — never reuse them; always use values from the analytics context.",
-  ],
-  examples: [
-    `root = Stack([heading, summary, kpis, plans, caveat, followups])
-heading = Heading("Example answer title", "Snapshot <date> · synthetic InsightFlow portfolio")
-summary = TextBlock("One or two sentences that answer the question using figures from the supplied analytics context.")
-kpis = KpiRow([{label: "Total MRR", value: "$0,000,000", sub: "N active accounts"}, {label: "High-risk MRR", value: "$0,000", sub: "X% of MRR · N accounts", tone: "rose"}, {label: "Observed 60-day churn", value: "0.0%", sub: "latest 2 fully observed months", tone: "amber"}])
-plans = DataTable(["Plan", "Accounts", "MRR", "High-risk MRR", "Observed churn"], [["Plan A", "0", "$0", "$0", "0.0%"], ["Plan B", "0", "$0", "$0", "0.0%"]], "Exposure by plan at the latest snapshot")
-caveat = Callout("caveat", "Synthetic data, not causal", "Scores and revenue figures are model outputs on synthetic data. Outreach scenarios are hypothetical arithmetic.")
-followups = FollowUps(["Which accounts have the biggest 30-day risk increase?", "Show observed churn by plan"])`,
-    `root = Stack([heading, intro, accounts, followups])
-heading = Heading("Example accounts answer", "Change in predicted 60-day churn probability vs prior snapshot")
-intro = TextBlock("One short plain-text sentence interpreting the list.")
-accounts = RiskAccounts([{account_id: 1, probability: "0.0%", band: "high", mrr: "$0", delta: "+0.0 pts", driver: "Short driver label", renewal: "Jan 1, 2025"}], "Example account list")
-followups = FollowUps(["Explain account 1", "Which segments have the most high-risk MRR?"])`,
-  ],
-};
+export { avertaPromptOptions } from "./openuiPromptOptions";

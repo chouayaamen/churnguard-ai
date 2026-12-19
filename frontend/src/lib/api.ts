@@ -60,35 +60,6 @@ export async function apiGet<T>(
   return (await response.json()) as T;
 }
 
-export async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  const url = API_BASE ? new URL(`${API_BASE}${path}`) : new URL(path, window.location.origin);
-  let response: Response;
-  try {
-    response = await fetch(url.toString(), {
-      method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch (error) {
-    throw new ApiError(
-      `Cannot reach the Averta API at ${API_BASE || window.location.origin}. Is the FastAPI server running? (${String(error)})`,
-      0,
-    );
-  }
-  if (!response.ok) {
-    let message = `Request failed with HTTP ${response.status}`;
-    try {
-      const payload = (await response.json()) as ApiErrorPayload;
-      if (typeof payload.detail === "string") message = payload.detail;
-      else if (Array.isArray(payload.detail) && payload.detail[0]?.msg) message = payload.detail[0].msg;
-    } catch {
-      // ignore non-JSON error bodies
-    }
-    throw new ApiError(message, response.status);
-  }
-  return (await response.json()) as T;
-}
-
 export interface AssistantStatus {
   configured: boolean;
   provider: string;
@@ -106,6 +77,109 @@ export interface AssistantAnswer {
   provider: string;
   model: string;
   disclaimer: string;
+}
+
+export interface AssistantHistoryMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AssistantStreamMeta {
+  demo: boolean;
+  configured: boolean;
+  provider: string;
+  model: string;
+  disclaimer: string;
+}
+
+type AssistantStreamEvent =
+  | { type: "delta"; text: string }
+  | ({ type: "done" } & AssistantStreamMeta)
+  | { type: "error"; message: string };
+
+/**
+ * Stream an Ask Averta answer over SSE (`POST /assistant/ask/stream`).
+ * Deltas are OpenUI Lang text chunks; the caller renders them progressively with isStreaming.
+ */
+export async function streamAssistantAnswer(
+  body: {
+    question: string;
+    demo?: boolean;
+    history?: AssistantHistoryMessage[];
+  },
+  handlers: {
+    onDelta: (text: string) => void;
+    onDone: (meta: AssistantStreamMeta) => void;
+  },
+  signal?: AbortSignal,
+): Promise<void> {
+  const url = API_BASE
+    ? new URL(`${API_BASE}/assistant/ask/stream`)
+    : new URL("/assistant/ask/stream", window.location.origin);
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), {
+      method: "POST",
+      headers: { Accept: "text/event-stream", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if ((error as Error | undefined)?.name === "AbortError") throw error;
+    throw new ApiError(
+      `Cannot reach the Averta API at ${API_BASE || window.location.origin}. Is the FastAPI server running? (${String(error)})`,
+      0,
+    );
+  }
+  if (!response.ok) {
+    let message = `Request failed with HTTP ${response.status}`;
+    try {
+      const payload = (await response.json()) as ApiErrorPayload;
+      if (typeof payload.detail === "string") message = payload.detail;
+      else if (Array.isArray(payload.detail) && payload.detail[0]?.msg) message = payload.detail[0].msg;
+    } catch {
+      // ignore non-JSON error bodies
+    }
+    throw new ApiError(message, response.status);
+  }
+  if (!response.body) {
+    throw new ApiError("The assistant stream is unavailable in this browser.", 0);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary >= 0) {
+        const rawEvent = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        const dataLine = rawEvent.split("\n").find((line) => line.startsWith("data:"));
+        if (dataLine) {
+          const data = dataLine.slice(5).trim();
+          let payload: AssistantStreamEvent | null = null;
+          try {
+            payload = JSON.parse(data) as AssistantStreamEvent;
+          } catch {
+            payload = null;
+          }
+          if (payload?.type === "delta") {
+            handlers.onDelta(payload.text);
+          } else if (payload?.type === "done") {
+            handlers.onDone(payload);
+          } else if (payload?.type === "error") {
+            throw new ApiError(payload.message || "The assistant stream failed.", 502);
+          }
+        }
+        boundary = buffer.indexOf("\n\n");
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 export interface HealthResponse {

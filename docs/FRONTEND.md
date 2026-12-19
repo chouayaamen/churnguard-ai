@@ -74,9 +74,9 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
 
 ### `/assistant` — Ask Averta (OpenUI generative UI)
 
-- Grounded generative-UI analyst built with **OpenUI** (`@openuidev/react-lang`). Ask a question in plain English; the backend returns OpenUI Lang that the renderer maps onto an allowlisted Averta component library (`frontend/src/lib/openuiLibrary.tsx`): `KpiRow`, `DataTable`, `BarChart`, `TrendChart`, `RiskAccounts`, `Callout`, `FollowUps`, `Heading`, `TextBlock`, `Stack`.
-- Conversation thread with streaming-style loading state, suggested-question chips, follow-up buttons inside rendered answers, and Account 360 deep links. Light/dark themes apply automatically via design tokens.
-- `GET /assistant/status` reports whether a live model is configured; without a key the page shows a setup hint and answers with deterministic demo templates built from the real analytics data (no model call). With a key, any OpenAI-compatible Chat Completions endpoint can be used (OpenUI Gateway/Thesys by default, or OpenAI/OpenRouter/etc. via `AVERTA_LLM_BASE_URL` + `AVERTA_LLM_MODEL`).
+- Grounded generative-UI analyst built with **OpenUI** (`@openuidev/react-lang`) and **OpenUI Gateway**. Ask a question in plain English; FastAPI sends a compact grounded analytics context + the OpenUI Gateway config prompt, Gateway streams OpenUI Lang (validating/correcting it against the library), and the renderer builds the answer live from Averta's components (`frontend/src/lib/openuiLibrary.tsx`): `KpiRow`, `DataTable`, `BarChart`, `TrendChart`, `RiskAccounts`, `Callout`, `FollowUps`, `Heading`, `TextBlock`, `Stack`.
+- Conversation thread with SSE streaming (`POST /assistant/ask/stream`), progressive `<Renderer isStreaming>`, a Stop button that aborts the stream (and closes the upstream request), suggested-question chips, follow-up buttons inside rendered answers, and Account 360 deep links. Completed turns are sent back to the model as their OpenUI Lang programs (last 3 turns). Light/dark themes apply automatically via design tokens.
+- `GET /assistant/status` reports whether a live model is configured; without `THESYS_API_KEY` the page shows a setup hint and answers with deterministic demo templates built from the real analytics data (no model call, streamed as a single delta + done). With a key, inference goes through OpenUI Gateway at `https://api.thesys.dev/v1` on `OPENUI_MODEL` (default `google/gemini-4-hydrogen-free`). Gateway error messages are shown verbatim with a short fix hint.
 - Full architecture, prompt generation, guardrails, and tests: `docs/OPENUI.md`.
 
 ## Backend extensions for the frontend
@@ -96,7 +96,7 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
   - `GET /analytics/risk-movers` (`direction=up|down`, `limit`, optional plan/size/billing filters) — accounts with the largest 30-day probability increase or decrease versus the prior snapshot, with previous/current probability, delta, renewal context, and top driver.
   - `GET /analytics/cohorts` (`max_months` 3–24) — quarterly first-observed cohort × month-index observed churn heatmap, with per-cell and per-cohort counts and low-sample suppression (minimum 25 observed rows).
   - `GET /model/drift` — PSI feature drift between train and test windows on saved scored history, score-distribution drift, risk-band share shift, monthly mean risk vs observed churn series, and reference/current window metadata.
-  - `GET /assistant/status`, `POST /assistant/ask` — Ask Averta (OpenUI): safe model-configuration status and grounded OpenUI Lang answers (or deterministic demo templates without a key).
+  - `GET /assistant/status`, `POST /assistant/ask`, `POST /assistant/ask/stream` — Ask Averta (OpenUI Gateway): safe model-configuration status, grounded non-streaming JSON answers, and SSE streaming of OpenUI Lang deltas (or deterministic demo templates without a key).
 - CORS configured for Vite dev (`localhost:5173`, `127.0.0.1:5173`), Docker frontend (`3000`), and legacy Streamlit (`8501`), overridable via `CHURN_GUARD_CORS_ORIGINS`.
 - Config environment variables: `CHURN_GUARD_SCORED_PATH`, `CHURN_GUARD_MODEL_PATH`, `CHURN_GUARD_DATASET_DIR`, `CHURN_GUARD_MODELING_REPORT`, `CHURN_GUARD_EXPLAINABILITY_REPORT`.
 
@@ -146,7 +146,7 @@ For the single-container hosted demo, build the SPA with `VITE_API_BASE_URL=same
 
 ## Verification and limitations
 
-- Backend: **169 Python tests pass** (including history endpoints, account history, summary/playbook, segments, matrix, modeling/explain/dataset endpoints, threshold analysis, risk movers, cohorts, drift, Ask Averta status/demo/mocked-LLM tests, same-origin static serving, CORS, and priority sorting); Ruff and mypy clean.
+- Backend: **171 Python tests pass** (including history endpoints, account history, summary/playbook, segments, matrix, modeling/explain/dataset endpoints, threshold analysis, risk movers, cohorts, drift, Ask Averta status/demo/stream/mocked-LLM/cloud-prompt/Gateway-error tests, same-origin static serving, CORS, and priority sorting); Ruff and mypy clean.
 - Frontend: `npm run build` passes TypeScript strict type-check + Vite production build; dev server serves HTTP 200 and was smoke-tested against the live API. CI includes a `frontend-build` job.
 - No screenshots were captured automatically; the UI is best viewed live via the commands above.
 - Routes are lazy-loaded with `React.lazy` + `Suspense`, splitting the bundle into page chunks and a shared Recharts chunk. The initial entry chunk is ~319 kB (~101 kB gzipped); the Recharts vendor chunk is ~507 kB (~138 kB gzipped) and only loads when a chart page opens.

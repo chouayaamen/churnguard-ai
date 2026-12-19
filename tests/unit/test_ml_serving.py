@@ -583,17 +583,26 @@ def test_same_origin_frontend_static_serving(
         assert fallback.status_code == 200 and "<title>Averta</title>" in fallback.text
 
 
+def _sse_events(body: str) -> list[dict[str, Any]]:
+    events: list[dict[str, Any]] = []
+    for block in body.replace("\r\n", "\n").split("\n\n"):
+        for line in block.splitlines():
+            if line.startswith("data:"):
+                events.append(json.loads(line[5:].strip()))
+    return events
+
+
 def test_assistant_status_and_demo_answers(
     trained_pipeline: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for name in (
-        "AVERTA_LLM_API_KEY",
-        "THESYS_API_KEY",
-        "OPENAI_API_KEY",
-        "AVERTA_LLM_BASE_URL",
-        "AVERTA_LLM_MODEL",
-    ):
-        monkeypatch.delenv(name, raising=False)
+    no_key = assistant.LLMConfig(
+        api_key=None,
+        base_url=assistant.DEFAULT_GATEWAY_BASE_URL,
+        model=None,
+        provider="none",
+        is_gateway=True,
+    )
+    monkeypatch.setattr(assistant, "resolve_llm_config", lambda: no_key)
     monkeypatch.setattr(assistant, "_RATE_LIMITER", assistant.RateLimiter(max_requests=100))
 
     app = trained_pipeline["app"]
@@ -605,12 +614,16 @@ def test_assistant_status_and_demo_answers(
         assert payload["provider"] == "none"
         assert payload["demo_available"] is True
         assert payload["suggested_questions"]
-        assert payload["setup_hint"]
+        assert "THESYS_API_KEY" in payload["setup_hint"]
 
         # Without a key or demo flag the route explains that live AI is not configured.
         missing = client.post("/assistant/ask", json={"question": "Show high-risk MRR"})
         assert missing.status_code == 503
         assert "not configured" in missing.json()["detail"].lower()
+        streaming_missing = client.post(
+            "/assistant/ask/stream", json={"question": "Show high-risk MRR"}
+        )
+        assert streaming_missing.status_code == 503
 
         # Demo answers are deterministic OpenUI Lang built from the real analytics service.
         demo = client.post(
@@ -624,9 +637,7 @@ def test_assistant_status_and_demo_answers(
         assert demo_payload["answer"].startswith("root = Stack([")
         assert "KpiRow(" in demo_payload["answer"]
         assert "DataTable(" in demo_payload["answer"]
-        assert "never calling" in demo_payload["disclaimer"].lower() or "no model call" in (
-            demo_payload["disclaimer"].lower()
-        )
+        assert "no model call" in demo_payload["disclaimer"].lower()
 
         model_demo = client.post(
             "/assistant/ask",
@@ -646,24 +657,57 @@ def test_assistant_status_and_demo_answers(
         assert "Account #1" in account_demo["answer"]
         assert "DataTable(" in account_demo["answer"]
 
+        # Streaming demo path returns a single delta plus done event over SSE.
+        with client.stream(
+            "POST",
+            "/assistant/ask/stream",
+            json={"question": "Which segments carry the most high-risk MRR?", "demo": True},
+        ) as streamed:
+            assert streamed.status_code == 200
+            assert streamed.headers["content-type"].startswith("text/event-stream")
+            stream_body = "".join(streamed.iter_text())
+        events = _sse_events(stream_body)
+        assert events[0]["type"] == "delta" and "KpiRow(" in events[0]["text"]
+        assert events[-1]["type"] == "done" and events[-1]["demo"] is True
+        assert events[-1]["disclaimer"]
+
         # Input validation.
         assert client.post("/assistant/ask", json={"question": "x"}).status_code == 422
         assert client.post("/assistant/ask", json={"question": "x" * 601}).status_code == 422
+        too_much_history = [{"role": "user", "content": "hello"}] * 7
+        assert (
+            client.post(
+                "/assistant/ask",
+                json={"question": "Hello there", "demo": True, "history": too_much_history},
+            ).status_code
+            == 422
+        )
 
 
 def test_assistant_live_call_is_grounded_and_mocked(
     trained_pipeline: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AVERTA_LLM_API_KEY", "test-key")
-    monkeypatch.setenv("AVERTA_LLM_BASE_URL", "https://llm.example.test/v1")
-    monkeypatch.setenv("AVERTA_LLM_MODEL", "test-model")
+    config = assistant.LLMConfig(
+        api_key="test-key",
+        base_url="https://llm.example.test/v1",
+        model="test-model",
+        provider="openai-compatible",
+        is_gateway=False,
+    )
+    monkeypatch.setattr(assistant, "resolve_llm_config", lambda: config)
     monkeypatch.setattr(assistant, "_RATE_LIMITER", assistant.RateLimiter(max_requests=100))
     captured: dict[str, Any] = {}
 
-    def fake_call_llm(config: Any, question: str, context: dict[str, Any]) -> str:
-        captured["config"] = config
+    def fake_call_llm(
+        config_arg: Any,
+        question: str,
+        context: dict[str, Any],
+        history: list[dict[str, Any]] | None = None,
+    ) -> str:
+        captured["config"] = config_arg
         captured["question"] = question
         captured["context"] = context
+        captured["history"] = history
         return (
             "root = Stack([heading, note])\n"
             'heading = Heading("Test answer", "Mocked OpenUI Lang")\n'
@@ -671,6 +715,10 @@ def test_assistant_live_call_is_grounded_and_mocked(
         )
 
     monkeypatch.setattr(assistant, "_call_llm", fake_call_llm)
+    prior_history = [
+        {"role": "user", "content": "Earlier question"},
+        {"role": "assistant", "content": 'root = Stack([note])\nnote = TextBlock("Earlier")'},
+    ]
     app = trained_pipeline["app"]
     with TestClient(app) as client:
         status = client.get("/assistant/status").json()
@@ -680,7 +728,10 @@ def test_assistant_live_call_is_grounded_and_mocked(
 
         response = client.post(
             "/assistant/ask",
-            json={"question": "Explain account 1 and its risk drivers"},
+            json={
+                "question": "Explain account 1 and its risk drivers",
+                "history": prior_history,
+            },
         )
         assert response.status_code == 200, response.text
         payload = response.json()
@@ -697,6 +748,63 @@ def test_assistant_live_call_is_grounded_and_mocked(
         assert context["accounts"][0]["account_id"] == 1
         assert captured["question"] == "Explain account 1 and its risk drivers"
         assert captured["config"].api_key == "test-key"
+        assert captured["history"] == prior_history
+
+
+def test_gateway_cloud_prompt_and_history_messages() -> None:
+    gateway = assistant.LLMConfig(
+        api_key="key",
+        base_url=assistant.DEFAULT_GATEWAY_BASE_URL,
+        model=assistant.DEFAULT_OPENUI_MODEL,
+        provider="openui-gateway",
+        is_gateway=True,
+    )
+    history = [
+        {"role": "user", "content": "Earlier question"},
+        {"role": "assistant", "content": 'root = Stack([note])\nnote = TextBlock("Earlier")'},
+    ]
+    messages = assistant._build_messages(gateway, "Question?", {"portfolio": {}}, history)
+    assert messages[0]["role"] == "system"
+    assert messages[0]["content"].startswith("]]>openui:config\n")
+    config_line = messages[0]["content"].splitlines()[1]
+    parsed = json.loads(config_line)
+    assert parsed["chatLibrary"]["root"] == "Stack"
+    assert "schema" in parsed["chatLibrary"]
+    assert parsed["systemPromptOptions"]["examples"]
+    assert parsed["systemPromptOptions"]["additionalRules"]
+    assert "Ask Averta" in messages[0]["content"]
+    # Prior turns are forwarded as-is (assistant turns stay OpenUI Lang), then the new user turn.
+    assert messages[1] == history[0]
+    assert messages[2] == history[1]
+    assert messages[3]["role"] == "user"
+    assert "Averta analytics context" in messages[3]["content"]
+    assert assistant._normalize_history([{"role": "system", "content": "bad"}]) == []
+    assert len(assistant._normalize_history(history * 10)) == 6
+
+
+def test_gateway_error_keeps_provider_message_and_advice() -> None:
+    fake_response: Any = type("FakeResponse", (), {"status_code": 429})()
+    body = json.dumps(
+        {
+            "error": {
+                "type": "promotion_blocked",
+                "message": "Free allowance exhausted until 12:00 UTC.",
+            }
+        }
+    ).encode()
+    error = assistant._gateway_error(fake_response, body)
+    assert "Free allowance exhausted until 12:00 UTC." in str(error)
+    assert "free-model allowance" in str(error)
+    assert error.status_code == 429
+
+    auth_response: Any = type("FakeResponse", (), {"status_code": 401})()
+    auth_error = assistant._gateway_error(
+        auth_response,
+        json.dumps({"error": {"type": "invalid_api_key", "message": "Invalid key."}}).encode(),
+    )
+    assert "Invalid key." in str(auth_error)
+    assert "keys/create" in str(auth_error)
+    assert auth_error.status_code == 502
 
 
 def test_clean_openui_response_handles_fences_and_prose() -> None:

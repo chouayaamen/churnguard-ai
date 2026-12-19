@@ -17,16 +17,18 @@ Deployment modes:
 from __future__ import annotations
 
 import json
-import os
 import re
 import threading
 import time
 from collections import deque
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
 import httpx
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from churnguard.api.service import RiskService, ServiceError
 
@@ -42,12 +44,28 @@ SUGGESTED_QUESTIONS: tuple[str, ...] = (
     "What do the cohort churn rates show?",
 )
 
-DEFAULT_THESYS_BASE_URL = "https://api.thesys.dev/v1"
-DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
-DEFAULT_THESYS_MODEL = "openai/gpt-6.2-sol"
-DEFAULT_OPENAI_MODEL = "gpt-4.1-mini"
+DEFAULT_GATEWAY_BASE_URL = "https://api.thesys.dev/v1"
+DEFAULT_OPENUI_MODEL = "google/gemini-4-hydrogen-free"
 
 _PROMPT_PATH = Path(__file__).with_name("assistant_prompt.txt")
+_SPEC_PATH = Path(__file__).with_name("assistant_prompt.spec.json")
+_PROMPT_OPTIONS_PATH = Path(__file__).with_name("assistant_prompt_options.json")
+
+DEMO_DISCLAIMER = (
+    "Demo template answer generated deterministically from the Averta analytics data "
+    "(no model call). Live AI answers are used when a model key is configured."
+)
+
+# Trusted app instructions appended after the Gateway config block by generateSystemPrompt
+# in cloud mode. Never include user-written text here.
+APP_INSTRUCTIONS = (
+    "You are Ask Averta, the analytics assistant for the fictional B2B SaaS company InsightFlow. "
+    "The user message contains an 'Averta analytics context' JSON block followed by the question. "
+    "Use ONLY facts, accounts, dates, and numbers from that context; never invent metrics or "
+    "accounts. If the context does not contain what is needed, say so briefly. Describe model "
+    "associations, not causal effects, and note that all data is synthetic when relevant. "
+    "Respond only with a single OpenUI Lang program that starts with `root = Stack([...])`."
+)
 
 
 class AssistantError(Exception):
@@ -69,43 +87,59 @@ class LLMConfig:
     base_url: str
     model: str | None
     provider: str
+    is_gateway: bool = True
+
+
+class AssistantEnv(BaseSettings):
+    """Assistant settings loaded from process environment variables and the local .env file."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    thesys_api_key: SecretStr | None = None
+    openui_model: str | None = None
+    averta_llm_api_key: SecretStr | None = None
+    averta_llm_base_url: str | None = None
+    averta_llm_model: str | None = None
+
+
+def _secret_text(value: SecretStr | str | None) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, SecretStr):
+        return value.get_secret_value().strip()
+    return str(value).strip()
 
 
 def resolve_llm_config() -> LLMConfig:
-    """Resolve the OpenAI-compatible provider settings from the environment."""
-    api_key = (
-        os.environ.get("AVERTA_LLM_API_KEY")
-        or os.environ.get("THESYS_API_KEY")
-        or os.environ.get("OPENAI_API_KEY")
-        or ""
-    ).strip()
-    explicit_base = (os.environ.get("AVERTA_LLM_BASE_URL") or "").strip().rstrip("/")
-    explicit_model = (os.environ.get("AVERTA_LLM_MODEL") or "").strip()
+    """Resolve OpenUI Gateway (default) or an optional custom OpenAI-compatible endpoint.
 
+    Defaults follow the OpenUI skill: ``THESYS_API_KEY`` + ``OPENUI_MODEL`` against
+    ``https://api.thesys.dev/v1``. The ``AVERTA_LLM_*`` variables remain as advanced overrides.
+    """
+    env = AssistantEnv()
+    api_key = _secret_text(env.thesys_api_key) or _secret_text(env.averta_llm_api_key)
+    base_url = (env.averta_llm_base_url or "").strip().rstrip("/") or DEFAULT_GATEWAY_BASE_URL
+    model = (env.openui_model or env.averta_llm_model or "").strip() or DEFAULT_OPENUI_MODEL
+    is_gateway = "thesys.dev" in base_url
     if not api_key:
-        return LLMConfig(api_key=None, base_url=explicit_base, model=None, provider="none")
-
-    if explicit_base:
-        base_url = explicit_base
-        if "thesys.dev" in base_url:
-            provider = "openui-gateway"
-        elif "openai.com" in base_url:
-            provider = "openai"
-        else:
-            provider = "openai-compatible"
-    elif os.environ.get("THESYS_API_KEY"):
-        base_url = DEFAULT_THESYS_BASE_URL
-        provider = "openui-gateway"
-    else:
-        base_url = DEFAULT_OPENAI_BASE_URL
-        provider = "openai"
-
-    default_model = DEFAULT_THESYS_MODEL if "thesys.dev" in base_url else DEFAULT_OPENAI_MODEL
+        return LLMConfig(
+            api_key=None,
+            base_url=base_url,
+            model=None,
+            provider="none",
+            is_gateway=is_gateway,
+        )
     return LLMConfig(
         api_key=api_key,
         base_url=base_url,
-        model=explicit_model or default_model,
-        provider=provider,
+        model=model,
+        provider="openui-gateway" if is_gateway else "openai-compatible",
+        is_gateway=is_gateway,
     )
 
 
@@ -123,10 +157,11 @@ def status() -> dict[str, Any]:
         "setup_hint": None
         if configured
         else (
-            "Live AI answers are disabled on this deployment. Set AVERTA_LLM_API_KEY (or "
-            "THESYS_API_KEY / OPENAI_API_KEY) on the API server; optionally set "
-            "AVERTA_LLM_BASE_URL and AVERTA_LLM_MODEL. OpenUI Gateway and any OpenAI-compatible "
-            "provider work. You can still preview a demo answer below without a key."
+            "Live AI answers are disabled on this deployment. Set THESYS_API_KEY and OPENUI_MODEL "
+            "(default google/gemini-4-hydrogen-free) on the API server to use OpenUI Gateway; "
+            "create a key at https://console.thesys.dev/keys/create?from=agent or run "
+            "`npx @openuidev/cli@latest generate-api-key`. You can still preview demo answers below "
+            "without a key."
         ),
     }
 
@@ -1385,22 +1420,142 @@ def demo_answer(service: RiskService, question: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Live LLM call
+# Live LLM call (OpenUI Gateway / OpenAI-compatible Chat Completions)
 # ---------------------------------------------------------------------------
 
 
+def _validate_question(question: str) -> str:
+    cleaned_question = " ".join(question.split()).strip()
+    if len(cleaned_question) < 2:
+        raise AssistantError("Please enter a question.", status_code=422)
+    if len(cleaned_question) > 600:
+        raise AssistantError("Please keep questions under 600 characters.", status_code=422)
+    return cleaned_question
+
+
+def _normalize_history(history: list[dict[str, Any]] | None) -> list[dict[str, str]]:
+    """Keep recent prior turns; assistant turns are sent back as their OpenUI Lang program."""
+    cleaned: list[dict[str, str]] = []
+    for item in (history or [])[-6:]:
+        if not isinstance(item, dict):
+            continue
+        role = str(item.get("role", "")).strip().lower()
+        content = str(item.get("content", "")).strip()
+        if role in {"user", "assistant"} and content:
+            cleaned.append({"role": role, "content": content[:12000]})
+    return cleaned
+
+
 def _system_prompt() -> str:
+    """Full OpenUI prompt for direct (non-Gateway) OpenAI-compatible providers."""
     if not _PROMPT_PATH.exists():
         raise AssistantError(
             "Assistant prompt artifact is missing. Regenerate it with `npm run openui:prompt` "
             "in frontend/.",
             status_code=503,
         )
-    return _PROMPT_PATH.read_text(encoding="utf-8")
+    return _PROMPT_PATH.read_text(encoding="utf-8") + "\n\n" + APP_INSTRUCTIONS
+
+
+def cloud_system_prompt() -> str:
+    """OpenUI Gateway (cloud: true) system prompt: config block + trusted app instructions.
+
+    Mirrors ``generateSystemPrompt({ cloud: true, library, promptOptions, instructions })`` from
+    ``@openuidev/lang-core``: Gateway reads the config block and validates/corrects streamed
+    OpenUI Lang against the same component library the browser renders.
+    """
+    if not _SPEC_PATH.exists() or not _PROMPT_OPTIONS_PATH.exists():
+        raise AssistantError(
+            "OpenUI library spec is missing. Regenerate it with `npm run openui:prompt` in "
+            "frontend/.",
+            status_code=503,
+        )
+    spec = json.loads(_SPEC_PATH.read_text(encoding="utf-8"))
+    options = json.loads(_PROMPT_OPTIONS_PATH.read_text(encoding="utf-8"))
+    chat_library = {
+        key: spec[key]
+        for key in ("schema", "root", "componentGroups", "id")
+        if spec.get(key) is not None
+    }
+    prompt_options = {
+        key: options[key]
+        for key in ("examples", "preamble", "additionalRules")
+        if options.get(key) is not None
+    }
+    config: dict[str, Any] = {"chatLibrary": chat_library}
+    if prompt_options:
+        config["systemPromptOptions"] = prompt_options
+    return (
+        "]]>openui:config\n" + json.dumps(config, separators=(",", ":")) + "\n" + APP_INSTRUCTIONS
+    )
+
+
+def _build_messages(
+    config: LLMConfig,
+    question: str,
+    context: dict[str, Any],
+    history: list[dict[str, Any]] | None,
+) -> list[dict[str, str]]:
+    system_prompt = cloud_system_prompt() if config.is_gateway else _system_prompt()
+    user_content = (
+        f"Averta question: {question}\n\n"
+        "Averta analytics context (single source of truth; synthetic data; JSON):\n"
+        f"{json.dumps(context, separators=(',', ':'), default=str)}\n\n"
+        "Write only the OpenUI Lang program for the answer. Use only values from this context; "
+        "never copy the illustrative numbers from the prompt examples."
+    )
+    return [
+        {"role": "system", "content": system_prompt},
+        *_normalize_history(history),
+        {"role": "user", "content": user_content},
+    ]
+
+
+def _gateway_error(response: httpx.Response, body: bytes) -> AssistantError:
+    """Turn a Gateway/OpenAI error into a user-facing message (keeping provider text verbatim)."""
+    payload: Any = {}
+    try:
+        payload = json.loads(body.decode("utf-8", errors="replace"))
+    except ValueError:
+        payload = {}
+    error: Any = payload.get("error", payload) if isinstance(payload, dict) else payload
+    if isinstance(error, dict):
+        message = str(error.get("message") or "").strip()
+        error_type = str(error.get("type") or "").strip()
+    else:
+        message, error_type = str(error or "").strip(), ""
+    if not message:
+        message = f"The language model provider returned HTTP {response.status_code}."
+    advice = ""
+    if error_type == "limit_exceeded":
+        advice = " Limits and reset times: https://console.thesys.dev/limits"
+    elif error_type == "promotion_blocked":
+        advice = (
+            " The free-model allowance ran out. Wait for the reset, switch to a paid model, or add "
+            "your own provider key at https://console.thesys.dev/byok/add?from=agent."
+        )
+    elif error_type in {"insufficient_balance", "org_blocked"}:
+        advice = (
+            " Add credits at https://console.thesys.dev/credits/add?from=agent or bring your own "
+            "provider key at https://console.thesys.dev/byok/add?from=agent."
+        )
+    elif error_type in {"org_inactive", "enrollment_incomplete"}:
+        advice = " Check billing at https://console.thesys.dev/credits"
+    elif error_type in {"invalid_api_key", "authentication_error", "permission_error"} or (
+        response.status_code in {401, 403}
+    ):
+        advice = (
+            " Create a new key at https://console.thesys.dev/keys/create?from=agent (or run "
+            "`npx @openuidev/cli@latest generate-api-key`)."
+        )
+    elif response.status_code >= 500 or error_type in {"internal_server_error", "api_error"}:
+        advice = " This is a provider-side error; retry once."
+    status_code = 429 if response.status_code == 429 else 502
+    return AssistantError(message + advice, status_code=status_code)
 
 
 def _clean_openui_response(text: str) -> str:
-    """Extract a clean OpenUI Lang program from raw model output."""
+    """Extract a clean OpenUI Lang program from raw non-streaming model output."""
     if not text or not text.strip():
         raise AssistantError(
             "The language model returned an empty answer. Please try again.", status_code=502
@@ -1429,23 +1584,22 @@ def _clean_openui_response(text: str) -> str:
     return program
 
 
-def _call_llm(config: LLMConfig, question: str, context: dict[str, Any]) -> str:
-    system_prompt = _system_prompt()
-    user_content = (
-        f"Averta question: {question}\n\n"
-        "Averta analytics context (single source of truth; synthetic data; JSON):\n"
-        f"{json.dumps(context, separators=(',', ':'), default=str)}\n\n"
-        "Write only the OpenUI Lang program for the answer. Use only values from this context; "
-        "never copy the illustrative numbers from the prompt examples."
-    )
+def _call_llm(
+    config: LLMConfig,
+    question: str,
+    context: dict[str, Any],
+    history: list[dict[str, Any]] | None = None,
+) -> str:
+    """Non-streaming Chat Completions call (used by tests and JSON clients)."""
+    messages = _build_messages(config, question, context, history)
     payload = {
         "model": config.model,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_content},
-        ],
+        "messages": messages,
         "temperature": 0.2,
-        "max_tokens": 1600,
+        # The free model is a reasoning model; low effort keeps latency/quality reasonable and
+        # 4096 max_tokens leaves room for reasoning plus the OpenUI Lang program.
+        "reasoning_effort": "low",
+        "max_tokens": 4096,
         "stream": False,
     }
     try:
@@ -1464,11 +1618,7 @@ def _call_llm(config: LLMConfig, question: str, context: dict[str, Any]) -> str:
             status_code=502,
         ) from exc
     if response.status_code >= 400:
-        raise AssistantError(
-            f"The language model provider returned HTTP {response.status_code}. "
-            "Check the server's model configuration and API key.",
-            status_code=502,
-        )
+        raise _gateway_error(response, response.content)
     try:
         data = response.json()
         content = data["choices"][0]["message"]["content"]
@@ -1483,6 +1633,115 @@ def _call_llm(config: LLMConfig, question: str, context: dict[str, Any]) -> str:
     return _clean_openui_response(str(content))
 
 
+def _demo_meta(config: LLMConfig) -> dict[str, Any]:
+    return {
+        "demo": True,
+        "configured": bool(config.api_key),
+        "provider": "demo-template" if not config.api_key else config.provider,
+        "model": "demo-template",
+        "disclaimer": DEMO_DISCLAIMER,
+    }
+
+
+def _live_meta(config: LLMConfig) -> dict[str, Any]:
+    return {
+        "demo": False,
+        "configured": True,
+        "provider": config.provider,
+        "model": config.model or "",
+        "disclaimer": ASSISTANT_DISCLAIMER,
+    }
+
+
+def _sse(payload: dict[str, Any]) -> str:
+    return "data: " + json.dumps(payload, separators=(",", ":"), ensure_ascii=False) + "\n\n"
+
+
+class DemoStreamSession:
+    """Streams a deterministic demo-template answer as a single SSE delta + done event."""
+
+    def __init__(self, *, answer: str, meta: dict[str, Any]) -> None:
+        self._answer = answer
+        self._meta = meta
+
+    async def events(self) -> AsyncIterator[str]:
+        yield _sse({"type": "delta", "text": self._answer})
+        yield _sse({"type": "done", **self._meta})
+
+
+class LiveStreamSession:
+    """Relays OpenUI Gateway Chat Completions SSE deltas as simple Averta SSE events."""
+
+    def __init__(
+        self,
+        *,
+        client: httpx.AsyncClient,
+        response: httpx.Response,
+        meta: dict[str, Any],
+    ) -> None:
+        self._client = client
+        self._response = response
+        self._meta = meta
+
+    async def events(self) -> AsyncIterator[str]:
+        full_text = ""
+        try:
+            async for line in self._response.aiter_lines():
+                stripped = line.strip()
+                if not stripped.startswith("data:"):
+                    continue
+                payload = stripped[5:].strip()
+                if payload == "[DONE]":
+                    break
+                try:
+                    chunk = json.loads(payload)
+                except ValueError:
+                    continue
+                if not isinstance(chunk, dict):
+                    continue
+                error = chunk.get("error")
+                if error:
+                    message = (
+                        str(error.get("message") or "") if isinstance(error, dict) else str(error)
+                    )
+                    yield _sse({"type": "error", "message": message or "The model stream failed."})
+                    return
+                choices = chunk.get("choices") or []
+                if not choices:
+                    continue
+                delta = (choices[0].get("delta") or {}).get("content")
+                if delta:
+                    full_text += delta
+                    yield _sse({"type": "delta", "text": delta})
+            if not full_text.strip():
+                yield _sse(
+                    {
+                        "type": "error",
+                        "message": "The language model returned an empty answer. Please try again.",
+                    }
+                )
+                return
+            if not re.search(r"^root\s*=", full_text, flags=re.MULTILINE):
+                yield _sse(
+                    {
+                        "type": "error",
+                        "message": "The model's answer was missing its root component. Please try again.",
+                    }
+                )
+                return
+            yield _sse({"type": "done", **self._meta})
+        except httpx.HTTPError:
+            yield _sse(
+                {
+                    "type": "error",
+                    "message": "The language model stream was interrupted. Please try again.",
+                }
+            )
+        finally:
+            await self._response.aclose()
+            await self._client.aclose()
+
+
 # ---------------------------------------------------------------------------
 # Public entry points
 # ---------------------------------------------------------------------------
@@ -1494,43 +1753,82 @@ def ask(
     question: str,
     demo: bool = False,
     client_key: str = "anonymous",
+    history: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Answer a question with OpenUI Lang, either from the demo templates or a live model."""
-    cleaned_question = " ".join(question.split()).strip()
-    if len(cleaned_question) < 2:
-        raise AssistantError("Please enter a question.", status_code=422)
-    if len(cleaned_question) > 600:
-        raise AssistantError("Please keep questions under 600 characters.", status_code=422)
-
+    """Answer a question with non-streaming JSON (live Gateway/model or demo templates)."""
+    cleaned_question = _validate_question(question)
     config = resolve_llm_config()
     _RATE_LIMITER.check(client_key)
 
     if demo or not config.api_key:
         if not demo and not config.api_key:
             raise AssistantError(
-                "Ask Averta is not configured on this deployment yet. Set AVERTA_LLM_API_KEY "
-                "(or THESYS_API_KEY / OPENAI_API_KEY) on the API server, or request a demo answer.",
+                "Ask Averta is not configured on this deployment yet. Set THESYS_API_KEY on the "
+                "API server (or request a demo answer).",
                 status_code=503,
             )
-        return {
-            "answer": demo_answer(service, cleaned_question),
-            "demo": True,
-            "configured": bool(config.api_key),
-            "provider": "demo-template" if not config.api_key else config.provider,
-            "model": "demo-template",
-            "disclaimer": (
-                "Demo template answer generated deterministically from the Averta analytics data "
-                "(no model call). Live AI answers are used when a model key is configured."
-            ),
-        }
+        return {"answer": demo_answer(service, cleaned_question), **_demo_meta(config)}
 
     context = build_context(service, cleaned_question)
-    answer = _call_llm(config, cleaned_question, context)
-    return {
-        "answer": answer,
-        "demo": False,
-        "configured": True,
-        "provider": config.provider,
-        "model": config.model,
-        "disclaimer": ASSISTANT_DISCLAIMER,
-    }
+    answer = _call_llm(config, cleaned_question, context, history)
+    return {"answer": answer, **_live_meta(config)}
+
+
+async def open_stream(
+    service: RiskService,
+    *,
+    question: str,
+    demo: bool = False,
+    client_key: str = "anonymous",
+    history: list[dict[str, Any]] | None = None,
+) -> DemoStreamSession | LiveStreamSession:
+    """Validate a streaming request and open the upstream model stream before sending headers."""
+    cleaned_question = _validate_question(question)
+    config = resolve_llm_config()
+    _RATE_LIMITER.check(client_key)
+
+    if demo or not config.api_key:
+        if not demo and not config.api_key:
+            raise AssistantError(
+                "Ask Averta is not configured on this deployment yet. Set THESYS_API_KEY on the "
+                "API server (or request a demo answer).",
+                status_code=503,
+            )
+        return DemoStreamSession(
+            answer=demo_answer(service, cleaned_question), meta=_demo_meta(config)
+        )
+
+    context = build_context(service, cleaned_question)
+    messages = _build_messages(config, cleaned_question, context, history)
+    client = httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=15.0))
+    request = client.build_request(
+        "POST",
+        f"{config.base_url}/chat/completions",
+        headers={
+            "Authorization": f"Bearer {config.api_key}",
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+        },
+        json={
+            "model": config.model,
+            "messages": messages,
+            "temperature": 0.2,
+            "reasoning_effort": "low",
+            "max_tokens": 4096,
+            "stream": True,
+        },
+    )
+    try:
+        response = await client.send(request, stream=True)
+    except httpx.HTTPError as exc:
+        await client.aclose()
+        raise AssistantError(
+            "Could not reach the language model provider. Please try again in a moment.",
+            status_code=502,
+        ) from exc
+    if response.status_code >= 400:
+        body = await response.aread()
+        await response.aclose()
+        await client.aclose()
+        raise _gateway_error(response, body)
+    return LiveStreamSession(client=client, response=response, meta=_live_meta(config))

@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "openui:prompt": "openui generate src/lib/openuiLibrary.tsx --out ../src/churnguard/api/assistant_prompt.txt --no-interactive --no-telemetry"
+    "openui:prompt": "openui generate src/lib/openuiLibrary.tsx --prompt-options avertaPromptOptions --out ../src/churnguard/api/assistant_prompt.txt --no-interactive --no-telemetry && node scripts/export-openui-prompt-options.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

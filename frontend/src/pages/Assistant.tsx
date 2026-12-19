@@ -24,18 +24,21 @@ import {
 import { avertaLibrary } from "../lib/openuiLibrary";
 import {
   apiGet,
-  apiPost,
-  type AssistantAnswer,
+  streamAssistantAnswer,
+  type AssistantHistoryMessage,
   type AssistantStatus,
+  type AssistantStreamMeta,
 } from "../lib/api";
 import { cn } from "../lib/format";
 
 interface Turn {
   id: number;
   question: string;
-  loading: boolean;
-  answer?: AssistantAnswer;
+  streaming: boolean;
+  text: string;
+  meta?: AssistantStreamMeta;
   error?: string;
+  stopped?: boolean;
 }
 
 const HOW_IT_WORKS = [
@@ -44,12 +47,12 @@ const HOW_IT_WORKS = [
     body: "Your question is paired with a compact snapshot of Averta's deterministic analytics: portfolio KPIs, segments, risk movers, cohorts, model metrics, drift — plus full details for any account you mention.",
   },
   {
-    title: "OpenUI Lang generation",
-    body: "A language model writes a short OpenUI Lang program using an allowlisted component library (KpiRow, DataTable, BarChart, TrendChart, RiskAccounts, Callout…).",
+    title: "OpenUI Gateway streaming",
+    body: "OpenUI Gateway (on a free model, or your own provider key) receives the OpenUI library config and streams OpenUI Lang back, correcting invalid output against the component library while it streams.",
   },
   {
-    title: "Interactive rendering",
-    body: "OpenUI's React renderer maps that program onto Averta's own components and design tokens, with deep links into Account 360.",
+    title: "Live interactive rendering",
+    body: "OpenUI's React renderer parses each chunk as it arrives and builds the answer live from Averta's own components and design tokens, with deep links into Account 360.",
   },
 ];
 
@@ -57,7 +60,7 @@ const GUARDRAILS = [
   "Approved components only — the model cannot inject raw HTML, scripts, or arbitrary links.",
   "Numbers come from Averta's analytics artifacts via the API; the model is instructed never to invent metrics or accounts.",
   "Read-only analytics context — no database writes, no arbitrary SQL, no access to secrets.",
-  "Rate-limited (12 questions per minute per visitor). Without a server-side API key, demo answers are generated locally without calling a model.",
+  "Rate-limited (12 questions per minute per visitor). Without a server-side key, demo answers are generated locally without calling a model.",
   "Synthetic data only. Drivers, playbooks, and probabilities describe model associations, not causal effects.",
 ];
 
@@ -68,6 +71,7 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false);
   const nextId = useRef(0);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const statusQuery = useQuery({
     queryKey: ["assistant-status"],
@@ -88,28 +92,67 @@ export default function Assistant() {
     const question = raw.trim();
     if (!question || busy || !status) return;
     const demo = options?.demo ?? !configured;
+
+    // Earlier completed turns go back to the model as the OpenUI Lang they were generated as.
+    const history: AssistantHistoryMessage[] = turns
+      .filter((turn) => !turn.streaming && !turn.error && turn.meta && turn.text.trim())
+      .slice(-3)
+      .flatMap((turn) => [
+        { role: "user" as const, content: turn.question },
+        { role: "assistant" as const, content: turn.text },
+      ]);
+
     const id = ++nextId.current;
     setInput("");
-    setTurns((prev) => [...prev, { id, question, loading: true }]);
+    setTurns((prev) => [...prev, { id, question, streaming: true, text: "" }]);
     setBusy(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
-      const answer = await apiPost<AssistantAnswer>("/assistant/ask", { question, demo });
-      setTurns((prev) =>
-        prev.map((turn) => (turn.id === id ? { ...turn, loading: false, answer } : turn)),
+      await streamAssistantAnswer(
+        { question, demo, history: demo ? [] : history },
+        {
+          onDelta: (delta) =>
+            setTurns((prev) =>
+              prev.map((turn) => (turn.id === id ? { ...turn, text: turn.text + delta } : turn)),
+            ),
+          onDone: (meta) =>
+            setTurns((prev) =>
+              prev.map((turn) => (turn.id === id ? { ...turn, streaming: false, meta } : turn)),
+            ),
+        },
+        controller.signal,
       );
+      // Some browsers resolve the reader with {done: true} when aborted instead of rejecting.
+      if (controller.signal.aborted) {
+        setTurns((prev) =>
+          prev.map((turn) =>
+            turn.id === id && !turn.meta ? { ...turn, streaming: false, stopped: true } : turn,
+          ),
+        );
+      }
     } catch (error) {
-      setTurns((prev) =>
-        prev.map((turn) =>
-          turn.id === id
-            ? {
-                ...turn,
-                loading: false,
-                error: error instanceof Error ? error.message : "Unknown error",
-              }
-            : turn,
-        ),
-      );
+      if (controller.signal.aborted || (error as Error | undefined)?.name === "AbortError") {
+        setTurns((prev) =>
+          prev.map((turn) =>
+            turn.id === id ? { ...turn, streaming: false, stopped: true } : turn,
+          ),
+        );
+      } else {
+        setTurns((prev) =>
+          prev.map((turn) =>
+            turn.id === id
+              ? {
+                  ...turn,
+                  streaming: false,
+                  error: error instanceof Error ? error.message : "Unknown error",
+                }
+              : turn,
+          ),
+        );
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
     }
   };
@@ -146,11 +189,12 @@ export default function Assistant() {
               </div>
             </div>
             <p className="mt-2 max-w-3xl text-xs leading-relaxed text-ink-500">
-              Ask a question about the synthetic InsightFlow portfolio. Averta sends a compact,
-              grounded snapshot of its deterministic analytics to a language model, which replies in{" "}
-              <span className="font-medium text-ink-700">OpenUI Lang</span>; the renderer turns that
-              into interactive KPI tiles, tables, charts, and account cards built from Averta's own
-              components.
+              Ask a question about the synthetic InsightFlow portfolio. Averta pairs it with a
+              compact, grounded snapshot of its deterministic analytics, sends it to{" "}
+              <span className="font-medium text-ink-700">OpenUI Gateway</span>, and the model
+              streams <span className="font-medium text-ink-700">OpenUI Lang</span> back —
+              validated against our component library and rendered live as interactive KPI tiles,
+              tables, charts, and account cards.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -182,8 +226,7 @@ export default function Assistant() {
       {status && !configured && (
         <InfoNote>
           <span className="font-semibold">Live AI is not configured on this deployment.</span>{" "}
-          {status.setup_hint} Answers below are deterministic demo templates built from the real
-          analytics data — no model call, no API key, no cost.
+          {status.setup_hint}
         </InfoNote>
       )}
 
@@ -199,17 +242,34 @@ export default function Assistant() {
                     {turns.length} question{turns.length === 1 ? "" : "s"}
                   </Badge>
                 )}
+                {busy && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-normal text-ink-500">
+                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+                    streaming…
+                  </span>
+                )}
               </div>
-              {turns.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setTurns([])}
-                  disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-600 shadow-sm transition hover:bg-panel hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <RotateCcw className="h-3 w-3" /> Clear
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                {busy && (
+                  <button
+                    type="button"
+                    onClick={() => abortRef.current?.abort()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-700 shadow-sm transition hover:bg-panel hover:text-ink-950"
+                  >
+                    <span className="h-2.5 w-2.5 rounded-[2px] bg-current" /> Stop
+                  </button>
+                )}
+                {turns.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setTurns([])}
+                    disabled={busy}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-600 shadow-sm transition hover:bg-panel hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <RotateCcw className="h-3 w-3" /> Clear
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="scroll-thin max-h-[680px] min-h-[340px] space-y-5 overflow-y-auto bg-panel/40 p-4 sm:p-5">
@@ -279,10 +339,10 @@ export default function Assistant() {
               </div>
               <p className="mt-2 px-1 text-[10px] leading-relaxed text-ink-400">
                 {configured
-                  ? `Live model: ${status?.model} via ${status?.provider}. `
+                  ? `Streaming from ${status?.provider === "openui-gateway" ? "OpenUI Gateway" : status?.provider} · ${status?.model}. `
                   : "Demo mode: deterministic templates, no model call. "}
-                Answers use only Averta's synthetic analytics and describe model associations, not
-                causal effects.
+                Earlier turns are sent back as their OpenUI Lang programs. Answers use only
+                Averta's synthetic analytics and describe model associations, not causal effects.
               </p>
             </form>
           </Card>
@@ -295,7 +355,7 @@ export default function Assistant() {
               title="Suggested questions"
               subtitle={
                 configured
-                  ? "Ask in plain English; answers render as interactive OpenUI components."
+                  ? "Ask in plain English; the answer streams in as interactive OpenUI components."
                   : "In demo mode, questions return deterministic examples built from the real analytics data."
               }
             />
@@ -324,7 +384,10 @@ export default function Assistant() {
           </Card>
 
           <Card>
-            <SectionHeading title="How it works" subtitle="Grounded analytics → OpenUI Lang → React." />
+            <SectionHeading
+              title="How it works"
+              subtitle="Grounded analytics → OpenUI Gateway → live OpenUI render."
+            />
             <ol className="space-y-3">
               {HOW_IT_WORKS.map((step, index) => (
                 <li key={step.title} className="flex items-start gap-2.5">
@@ -352,7 +415,10 @@ export default function Assistant() {
             />
             <ul className="space-y-2">
               {GUARDRAILS.map((item) => (
-                <li key={item} className="flex items-start gap-2 text-[11px] leading-relaxed text-ink-600">
+                <li
+                  key={item}
+                  className="flex items-start gap-2 text-[11px] leading-relaxed text-ink-600"
+                >
                   <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand-500" />
                   <span>{item}</span>
                 </li>
@@ -367,13 +433,15 @@ export default function Assistant() {
                 subtitle="Server-side environment variables (never committed, never sent to the browser)."
               />
               <pre className="scroll-thin overflow-x-auto rounded-xl border border-line bg-panel/70 p-3 font-mono text-[10px] leading-relaxed text-ink-700">
-{`AVERTA_LLM_API_KEY=your-key
-AVERTA_LLM_BASE_URL=https://api.thesys.dev/v1
-AVERTA_LLM_MODEL=openai/gpt-6.2-sol`}
+{`THESYS_API_KEY=your-key
+OPENUI_MODEL=google/gemini-4-hydrogen-free`}
               </pre>
               <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
-                Works with OpenUI Gateway (Thesys) or any OpenAI-compatible provider (set the base
-                URL and model accordingly). Without a key, Ask Averta stays in demo-template mode.
+                Create a key with{" "}
+                <span className="font-mono">npx @openuidev/cli@latest generate-api-key</span> or
+                at console.thesys.dev. The app starts on a free model; change{" "}
+                <span className="font-mono">OPENUI_MODEL</span> to switch later. Without a key,
+                Ask Averta stays in demo-template mode.
               </p>
             </Card>
           )}
@@ -407,8 +475,8 @@ function EmptyState({
       </h3>
       <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-500">
         For example: “Which segments carry the most high-risk MRR?”, “Explain account 12136”, or
-        “Summarize model performance and its limitations”. Answers arrive as live OpenUI components
-        you can click through.
+        “Summarize model performance and its limitations”. Answers stream in as live OpenUI
+        components you can click through.
       </p>
       <div className="mt-4 flex max-w-xl flex-wrap justify-center gap-2">
         {suggested.slice(0, 4).map((question) => (
@@ -438,6 +506,8 @@ function TurnView({
   onRetry: () => void;
   onAction: (event: LibraryActionEvent<typeof avertaLibrary>) => void;
 }) {
+  const showAnswer = turn.streaming || Boolean(turn.stopped) || turn.text.trim().length > 0;
+  const waitingForFirstChunk = turn.streaming && !turn.text;
   return (
     <div className="space-y-3">
       {/* User turn */}
@@ -454,7 +524,7 @@ function TurnView({
       <div className="flex items-start gap-2.5">
         <AvertaLogo className="h-7 w-7 rounded-lg" />
         <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md border border-line bg-surface p-4 shadow-card sm:p-5">
-          {turn.loading && (
+          {waitingForFirstChunk && (
             <div className="space-y-3" aria-live="polite">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="teal">
@@ -462,7 +532,7 @@ function TurnView({
                 </Badge>
                 <span className="inline-flex items-center gap-1 text-[11px] text-ink-500">
                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-                  Sending grounded analytics context…
+                  Sending grounded analytics context to OpenUI Gateway…
                 </span>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -475,8 +545,65 @@ function TurnView({
             </div>
           )}
 
-          {!turn.loading && turn.error && (
-            <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/60 p-3.5">
+          {!waitingForFirstChunk && showAnswer && (
+            <>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                {turn.streaming ? (
+                  <Badge tone="teal">
+                    <span className="h-2.5 w-2.5 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+                    Streaming OpenUI Lang…
+                  </Badge>
+                ) : turn.stopped ? (
+                  <Badge tone="amber">Stopped</Badge>
+                ) : turn.meta ? (
+                  turn.meta.demo ? (
+                    <Badge tone="amber">Demo template · no model call</Badge>
+                  ) : (
+                    <Badge tone="teal">
+                      Live AI · {turn.meta.provider} · {turn.meta.model}
+                    </Badge>
+                  )
+                ) : null}
+                <Badge tone="neutral">
+                  <Sparkles className="h-3 w-3" /> OpenUI Lang
+                </Badge>
+              </div>
+              {turn.text.trim().length > 0 ? (
+                <Renderer
+                  library={avertaLibrary}
+                  response={turn.text}
+                  isStreaming={turn.streaming}
+                  onAction={onAction}
+                  onError={(errors) => {
+                    if (errors.length) console.warn("OpenUI render warnings", errors);
+                  }}
+                />
+              ) : null}
+              {turn.stopped && turn.streaming === false && (
+                <p className="mt-3 text-[11px] text-ink-500">
+                  Generation stopped. The partial answer stays visible; ask again to complete it.
+                </p>
+              )}
+              {turn.meta?.disclaimer && (
+                <p className="mt-4 border-t border-line pt-3 text-[10px] leading-relaxed text-ink-400">
+                  {turn.meta.disclaimer}
+                </p>
+              )}
+              {!turn.streaming && !turn.stopped && !turn.meta && !turn.error && (
+                <p className="mt-4 border-t border-line pt-3 text-[10px] leading-relaxed text-ink-400">
+                  The stream ended before completion. Try again.
+                </p>
+              )}
+            </>
+          )}
+
+          {!turn.streaming && turn.error && (
+            <div
+              className={cn(
+                "flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/60 p-3.5",
+                showAnswer && "mt-4",
+              )}
+            >
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-rose-900">Answer unavailable</p>
@@ -495,34 +622,10 @@ function TurnView({
             </div>
           )}
 
-          {!turn.loading && !turn.error && turn.answer && (
-            <>
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                {turn.answer.demo ? (
-                  <Badge tone="amber">Demo template · no model call</Badge>
-                ) : (
-                  <Badge tone="teal">
-                    Live AI · {turn.answer.provider} · {turn.answer.model}
-                  </Badge>
-                )}
-                <Badge tone="neutral">
-                  <Sparkles className="h-3 w-3" /> OpenUI Lang
-                </Badge>
-              </div>
-              <div className={cn(turn.answer.demo && "opacity-100")}>
-                <Renderer
-                  library={avertaLibrary}
-                  response={turn.answer.answer}
-                  onAction={onAction}
-                  onError={(errors) => {
-                    if (errors.length) console.warn("OpenUI render warnings", errors);
-                  }}
-                />
-              </div>
-              <p className="mt-4 border-t border-line pt-3 text-[10px] leading-relaxed text-ink-400">
-                {turn.answer.disclaimer}
-              </p>
-            </>
+          {!turn.streaming && turn.stopped && !turn.text.trim() && (
+            <p className="text-[11px] text-ink-500">
+              Generation stopped before any UI arrived. Ask again when ready.
+            </p>
           )}
         </div>
       </div>

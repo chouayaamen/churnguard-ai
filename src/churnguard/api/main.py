@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -48,11 +48,26 @@ def get_service(request: Request) -> RiskService:
 ServiceDep = Annotated[RiskService, Depends(get_service)]
 
 
+class AssistantHistoryMessage(BaseModel):
+    """One prior Ask Averta turn. Assistant content is the raw OpenUI Lang program."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=12000)
+
+
 class AssistantAskRequest(BaseModel):
     """Request body for Ask Averta (OpenUI generative-UI assistant)."""
 
     question: str = Field(min_length=2, max_length=600)
     demo: bool = False
+    history: list[AssistantHistoryMessage] = Field(default_factory=list, max_length=6)
+
+
+def _client_key(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return (forwarded.split(",")[0].strip() if forwarded else "") or (
+        request.client.host if request.client else "unknown"
+    )
 
 
 def create_app(
@@ -360,19 +375,39 @@ def create_app(
     def assistant_ask(
         payload: AssistantAskRequest, request: Request, service: ServiceDep
     ) -> dict[str, Any]:
-        forwarded = request.headers.get("x-forwarded-for", "")
-        client_key = (forwarded.split(",")[0].strip() if forwarded else "") or (
-            request.client.host if request.client else "unknown"
-        )
         try:
             return assistant.ask(
                 service,
                 question=payload.question,
                 demo=payload.demo,
-                client_key=client_key,
+                client_key=_client_key(request),
+                history=[message.model_dump() for message in payload.history],
             )
         except assistant.AssistantError as exc:
             raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    @app.post("/assistant/ask/stream", tags=["assistant"])
+    async def assistant_ask_stream(
+        payload: AssistantAskRequest, request: Request, service: ServiceDep
+    ) -> StreamingResponse:
+        try:
+            session = await assistant.open_stream(
+                service,
+                question=payload.question,
+                demo=payload.demo,
+                client_key=_client_key(request),
+                history=[message.model_dump() for message in payload.history],
+            )
+        except assistant.AssistantError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+        return StreamingResponse(
+            session.events(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     # ------------------------------------------------------------------
     # Optional same-origin frontend (single-container / free hosting)
