@@ -8,6 +8,7 @@ const AccountsExplorer = lazy(() => import("./pages/AccountsExplorer"));
 const AccountDetail = lazy(() => import("./pages/AccountDetail"));
 const Cohorts = lazy(() => import("./pages/Cohorts"));
 const ModelLab = lazy(() => import("./pages/ModelLab"));
+const Assistant = lazy(() => import("./pages/Assistant"));
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="/accounts/:accountId" element={<AccountDetail />} />
         <Route path="/cohorts" element={<Cohorts />} />
         <Route path="/model" element={<ModelLab />} />
+        <Route path="/assistant" element={<Assistant />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

@@ -1,0 +1,495 @@
+{
+  "root": "Stack",
+  "components": {
+    "Stack": {
+      "signature": "Stack(children: (Heading | TextBlock | Callout | KpiRow | DataTable | BarChart | TrendChart | RiskAccounts | FollowUps)[])",
+      "description": "Root container. Holds the ordered list of blocks in the answer: Heading, TextBlock, KpiRow, DataTable, BarChart, TrendChart, RiskAccounts, Callout, FollowUps."
+    },
+    "Heading": {
+      "signature": "Heading(title: string, subtitle?: string)",
+      "description": "Answer title with an optional one-line subtitle."
+    },
+    "TextBlock": {
+      "signature": "TextBlock(text: string)",
+      "description": "Short analyst paragraph (2-4 sentences). Plain text; line breaks are preserved. Keep concise and use only numbers from the provided context."
+    },
+    "Callout": {
+      "signature": "Callout(tone: \"info\" | \"warning\" | \"caveat\", title: string, body: string)",
+      "description": "Callout box for caveats, limitations, or important notes. tone: info (neutral/method explanation), warning (risk/limitation), caveat (non-causal or synthetic-data reminder)."
+    },
+    "KpiRow": {
+      "signature": "KpiRow(items: {label: string, value: string, sub?: string, tone?: \"neutral\" | \"teal\" | \"rose\" | \"amber\" | \"emerald\" | \"slate\"}[])",
+      "description": "Row of 2-5 KPI tiles for headline numbers (label, formatted value, optional sub text, optional tone). Use formatted strings from the context, e.g. '$562,437' or '3.7%'."
+    },
+    "DataTable": {
+      "signature": "DataTable(columns: string[], rows: (string | number)[][], title?: string, note?: string)",
+      "description": "Compact table. columns = header labels; rows = array of rows, each an array of string/number cells in the same order as columns. Keep to at most 10 rows. Optional title and note."
+    },
+    "BarChart": {
+      "signature": "BarChart(title: string, items: {label: string, value: number, tone?: \"neutral\" | \"teal\" | \"rose\" | \"amber\" | \"emerald\" | \"slate\"}[], subtitle?: string, unit?: string)",
+      "description": "Horizontal bar chart for comparing up to 8 categories (e.g. segments or plans by MRR or churn rate). items: label, numeric value, optional tone (teal default). Optional title, subtitle and unit suffix (e.g. '%')."
+    },
+    "TrendChart": {
+      "signature": "TrendChart(title: string, points: {label: string, value: number}[], subtitle?: string, unit?: string, tone?: \"teal\" | \"rose\" | \"amber\" | \"emerald\")",
+      "description": "Line chart over ordered time points (2-24 points). points: label (e.g. 'Jan 2024'), numeric value. Optional title, subtitle, unit suffix ('%' or '') and tone."
+    },
+    "RiskAccounts": {
+      "signature": "RiskAccounts(accounts: {account_id: number, probability: string, band: \"high\" | \"medium\" | \"low\", mrr?: string, delta?: string, driver?: string, renewal?: string}[], title?: string)",
+      "description": "List of 1-8 risk-scored accounts with a deep link to Account 360. Each account needs account_id, probability (formatted e.g. '34.9%'), band (high|medium|low); optional mrr ('$199'), delta ('+32.0 pts'), driver (short label), renewal ('Jan 12, 2025')."
+    },
+    "FollowUps": {
+      "signature": "FollowUps(questions: string[])",
+      "description": "1-4 suggested follow-up questions rendered as buttons. Clicking one sends that question as the next user message."
+    }
+  },
+  "componentGroups": [
+    {
+      "name": "Structure & text",
+      "components": [
+        "Stack",
+        "Heading",
+        "TextBlock",
+        "Callout",
+        "FollowUps"
+      ],
+      "notes": [
+        "- Stack is the root: every program starts with `root = Stack([...])` referencing block statements.",
+        "- Typical order: Heading, TextBlock (short answer), KpiRow/BarChart/TrendChart/DataTable/RiskAccounts, Callout (caveat when relevant), FollowUps.",
+        "- Use 2-5 blocks total; keep it focused. Never output more than 12 statements."
+      ]
+    },
+    {
+      "name": "Metrics & charts",
+      "components": [
+        "KpiRow",
+        "BarChart",
+        "TrendChart"
+      ],
+      "notes": [
+        "- Use KpiRow for headline numbers, BarChart for comparing categories, TrendChart for change over time.",
+        "- Use Chart colors: rose for high risk/bad, emerald for good, amber for medium/caution, teal for neutral emphasis."
+      ]
+    },
+    {
+      "name": "Tables & accounts",
+      "components": [
+        "DataTable",
+        "RiskAccounts"
+      ],
+      "notes": [
+        "- Use RiskAccounts when the answer is about specific accounts (it links to Account 360); use DataTable for segment/model/cohort breakdowns.",
+        "- The use of readable, valid labels is helpful: lowercase enum values only where the schema asks for them."
+      ]
+    }
+  ],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Stack": {
+        "$ref": "#/$defs/Stack"
+      },
+      "Heading": {
+        "$ref": "#/$defs/Heading"
+      },
+      "TextBlock": {
+        "$ref": "#/$defs/TextBlock"
+      },
+      "Callout": {
+        "$ref": "#/$defs/Callout"
+      },
+      "KpiRow": {
+        "$ref": "#/$defs/KpiRow"
+      },
+      "DataTable": {
+        "$ref": "#/$defs/DataTable"
+      },
+      "BarChart": {
+        "$ref": "#/$defs/BarChart"
+      },
+      "TrendChart": {
+        "$ref": "#/$defs/TrendChart"
+      },
+      "RiskAccounts": {
+        "$ref": "#/$defs/RiskAccounts"
+      },
+      "FollowUps": {
+        "$ref": "#/$defs/FollowUps"
+      }
+    },
+    "required": [
+      "Stack",
+      "Heading",
+      "TextBlock",
+      "Callout",
+      "KpiRow",
+      "DataTable",
+      "BarChart",
+      "TrendChart",
+      "RiskAccounts",
+      "FollowUps"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Stack": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Heading"
+                },
+                {
+                  "$ref": "#/$defs/TextBlock"
+                },
+                {
+                  "$ref": "#/$defs/Callout"
+                },
+                {
+                  "$ref": "#/$defs/KpiRow"
+                },
+                {
+                  "$ref": "#/$defs/DataTable"
+                },
+                {
+                  "$ref": "#/$defs/BarChart"
+                },
+                {
+                  "$ref": "#/$defs/TrendChart"
+                },
+                {
+                  "$ref": "#/$defs/RiskAccounts"
+                },
+                {
+                  "$ref": "#/$defs/FollowUps"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Root container. Holds the ordered list of blocks in the answer: Heading, TextBlock, KpiRow, DataTable, BarChart, TrendChart, RiskAccounts, Callout, FollowUps."
+      },
+      "Heading": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "description": "Answer title with an optional one-line subtitle."
+      },
+      "TextBlock": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "Short analyst paragraph (2-4 sentences). Plain text; line breaks are preserved. Keep concise and use only numbers from the provided context."
+      },
+      "Callout": {
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "caveat"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tone",
+          "title",
+          "body"
+        ],
+        "additionalProperties": false,
+        "description": "Callout box for caveats, limitations, or important notes. tone: info (neutral/method explanation), warning (risk/limitation), caveat (non-causal or synthetic-data reminder)."
+      },
+      "KpiRow": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "sub": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "neutral",
+                    "teal",
+                    "rose",
+                    "amber",
+                    "emerald",
+                    "slate"
+                  ]
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Row of 2-5 KPI tiles for headline numbers (label, formatted value, optional sub text, optional tone). Use formatted strings from the context, e.g. '$562,437' or '3.7%'."
+      },
+      "DataTable": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          },
+          "title": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Compact table. columns = header labels; rows = array of rows, each an array of string/number cells in the same order as columns. Keep to at most 10 rows. Optional title and note."
+      },
+      "BarChart": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "neutral",
+                    "teal",
+                    "rose",
+                    "amber",
+                    "emerald",
+                    "slate"
+                  ]
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Horizontal bar chart for comparing up to 8 categories (e.g. segments or plans by MRR or churn rate). items: label, numeric value, optional tone (teal default). Optional title, subtitle and unit suffix (e.g. '%')."
+      },
+      "TrendChart": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "points": {
+            "minItems": 2,
+            "maxItems": 24,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "teal",
+              "rose",
+              "amber",
+              "emerald"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "points"
+        ],
+        "additionalProperties": false,
+        "description": "Line chart over ordered time points (2-24 points). points: label (e.g. 'Jan 2024'), numeric value. Optional title, subtitle, unit suffix ('%' or '') and tone."
+      },
+      "RiskAccounts": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "minItems": 1,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "probability": {
+                  "type": "string"
+                },
+                "band": {
+                  "type": "string",
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ]
+                },
+                "mrr": {
+                  "type": "string"
+                },
+                "delta": {
+                  "type": "string"
+                },
+                "driver": {
+                  "type": "string"
+                },
+                "renewal": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id",
+                "probability",
+                "band"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accounts"
+        ],
+        "additionalProperties": false,
+        "description": "List of 1-8 risk-scored accounts with a deep link to Account 360. Each account needs account_id, probability (formatted e.g. '34.9%'), band (high|medium|low); optional mrr ('$199'), delta ('+32.0 pts'), driver (short label), renewal ('Jan 12, 2025')."
+      },
+      "FollowUps": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "minItems": 1,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "questions"
+        ],
+        "additionalProperties": false,
+        "description": "1-4 suggested follow-up questions rendered as buttons. Clicking one sends that question as the next user message."
+      }
+    }
+  }
+}

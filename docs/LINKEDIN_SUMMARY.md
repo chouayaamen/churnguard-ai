@@ -15,7 +15,7 @@
 > - **Explainability:** SHAP + permutation importance + model-agnostic local contributions show renewal proximity, recent activity, payment history, and tenure as the main drivers. All framed as associations, not causal effects.
 > - **Monitoring & retention analytics:** PSI feature/score drift monitoring, biggest 30-day risk movers, and a cohort churn heatmap with low-sample suppression and censoring handled explicitly.
 > - **Product:** FastAPI serving + a custom **React + TypeScript + Vite + Tailwind + Recharts** app with a Revenue Command Center, Accounts / Account 360, Retention & Cohorts, interactive Scenario Lab, and a Model Lab (Threshold Lab, explainability, drift, limitations). A legacy Streamlit view remains optional.
-> - **Engineering:** 166 automated tests (PostgreSQL constraints/migrations/loader, snapshot/label correctness, leakage and censoring checks, API, explainability, threshold lab), Docker Compose, GitHub Actions CI, Ruff + mypy clean.
+> - **Engineering:** 169 automated tests (PostgreSQL constraints/migrations/loader, snapshot/label correctness, leakage and censoring checks, API, explainability, threshold lab), Docker Compose, GitHub Actions CI, Ruff + mypy clean.
 >
 > What I learned / care about: defining churn precisely (cancellation request vs effective churn), preventing temporal leakage, handling censored labels instead of calling them negatives, regularizing a model after seeing it overfit, and making behavior understandable without overclaiming causality.
 >
@@ -47,4 +47,8 @@
 
 ## Screenshots for posts and carousels
 
-`docs/screenshots/` contains 12 ready-to-post PNGs captured from the app (2880 px wide, light and dark): `01_revenue_command_center.png`, `01b_revenue_risk_movers.png`, `02_account_360.png`, `02b_account_360_drivers.png`, `03_retention_cohorts.png`, `04_model_lab_performance.png`, `04b_model_lab_backtest.png`, `05_model_lab_threshold_lab.png`, `06_model_lab_explainability.png`, `07_model_lab_drift_monitoring.png`, `08_revenue_command_center_dark.png`, `09_retention_cohorts_dark.png`.
+`docs/screenshots/` contains 14 ready-to-post PNGs captured from the app (2880 px wide, light and dark): `01_revenue_command_center.png`, `01b_revenue_risk_movers.png`, `02_account_360.png`, `02b_account_360_drivers.png`, `03_retention_cohorts.png`, `04_model_lab_performance.png`, `04b_model_lab_backtest.png`, `05_model_lab_threshold_lab.png`, `06_model_lab_explainability.png`, `07_model_lab_drift_monitoring.png`, `08_revenue_command_center_dark.png`, `09_retention_cohorts_dark.png`, `10_ask_averta.png`, `11_ask_averta_dark.png`.
+
+## Ask Averta (OpenUI generative UI)
+
+`/assistant` is an AI analyst built with OpenUI: questions are paired with a grounded snapshot of the deterministic analytics and a language model replies in OpenUI Lang, which React renders into KPI tiles, tables, charts, account cards, and follow-up buttons. It works without a model key using deterministic demo templates. Live demo: https://averta-demo.onrender.com/assistant. Screenshots: `docs/screenshots/10_ask_averta.png` and `docs/screenshots/11_ask_averta_dark.png`. Details: `docs/OPENUI.md`.

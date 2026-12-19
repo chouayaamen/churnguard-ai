@@ -29,6 +29,7 @@ const NAV_ITEMS = [
   { to: "/accounts", label: "Accounts", shortLabel: "Accounts", icon: Users, end: false },
   { to: "/cohorts", label: "Retention & Cohorts", shortLabel: "Cohorts", icon: Layers, end: false },
   { to: "/model", label: "Model Lab", shortLabel: "Model Lab", icon: FlaskConical, end: false },
+  { to: "/assistant", label: "Ask Averta", shortLabel: "Ask Averta", icon: Sparkles, end: false },
 ];
 
 const PAGE_TITLES: Array<{ match: (pathname: string) => boolean; title: string; subtitle: string }> = [
@@ -56,6 +57,11 @@ const PAGE_TITLES: Array<{ match: (pathname: string) => boolean; title: string; 
     match: (pathname) => pathname.startsWith("/model"),
     title: "Model Lab",
     subtitle: "Model performance, threshold economics, explainability, drift monitoring, and data lineage.",
+  },
+  {
+    match: (pathname) => pathname.startsWith("/assistant"),
+    title: "Ask Averta",
+    subtitle: "Generative UI analyst: ask questions over grounded portfolio analytics and get interactive cards, charts, and tables.",
   },
 ];
 

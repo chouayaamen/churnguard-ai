@@ -60,6 +60,54 @@ export async function apiGet<T>(
   return (await response.json()) as T;
 }
 
+export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  const url = API_BASE ? new URL(`${API_BASE}${path}`) : new URL(path, window.location.origin);
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    throw new ApiError(
+      `Cannot reach the Averta API at ${API_BASE || window.location.origin}. Is the FastAPI server running? (${String(error)})`,
+      0,
+    );
+  }
+  if (!response.ok) {
+    let message = `Request failed with HTTP ${response.status}`;
+    try {
+      const payload = (await response.json()) as ApiErrorPayload;
+      if (typeof payload.detail === "string") message = payload.detail;
+      else if (Array.isArray(payload.detail) && payload.detail[0]?.msg) message = payload.detail[0].msg;
+    } catch {
+      // ignore non-JSON error bodies
+    }
+    throw new ApiError(message, response.status);
+  }
+  return (await response.json()) as T;
+}
+
+export interface AssistantStatus {
+  configured: boolean;
+  provider: string;
+  model: string | null;
+  demo_available: boolean;
+  suggested_questions: string[];
+  disclaimer: string;
+  setup_hint: string | null;
+}
+
+export interface AssistantAnswer {
+  answer: string;
+  demo: boolean;
+  configured: boolean;
+  provider: string;
+  model: string;
+  disclaimer: string;
+}
+
 export interface HealthResponse {
   status: string;
   service: string;

@@ -12,8 +12,10 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from churnguard import __version__
+from churnguard.api import assistant
 from churnguard.api.service import (
     RiskBand,
     RiskService,
@@ -44,6 +46,13 @@ def get_service(request: Request) -> RiskService:
 
 
 ServiceDep = Annotated[RiskService, Depends(get_service)]
+
+
+class AssistantAskRequest(BaseModel):
+    """Request body for Ask Averta (OpenUI generative-UI assistant)."""
+
+    question: str = Field(min_length=2, max_length=600)
+    demo: bool = False
 
 
 def create_app(
@@ -122,7 +131,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=False,
-        allow_methods=["GET", "OPTIONS"],
+        allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
     )
 
@@ -341,6 +350,31 @@ def create_app(
         return service.model_drift()
 
     # ------------------------------------------------------------------
+    # Ask Averta (OpenUI generative-UI assistant)
+    # ------------------------------------------------------------------
+    @app.get("/assistant/status", tags=["assistant"])
+    def assistant_status() -> dict[str, Any]:
+        return assistant.status()
+
+    @app.post("/assistant/ask", tags=["assistant"])
+    def assistant_ask(
+        payload: AssistantAskRequest, request: Request, service: ServiceDep
+    ) -> dict[str, Any]:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        client_key = (forwarded.split(",")[0].strip() if forwarded else "") or (
+            request.client.host if request.client else "unknown"
+        )
+        try:
+            return assistant.ask(
+                service,
+                question=payload.question,
+                demo=payload.demo,
+                client_key=client_key,
+            )
+        except assistant.AssistantError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    # ------------------------------------------------------------------
     # Optional same-origin frontend (single-container / free hosting)
     # ------------------------------------------------------------------
     index_file = resolved_static / "index.html"
@@ -351,7 +385,7 @@ def create_app(
             app.mount("/assets", StaticFiles(directory=assets_dir), name="frontend-assets")
 
         def _is_spa_route(path: str) -> bool:
-            return path in {"/", "/accounts", "/cohorts", "/model"} or (
+            return path in {"/", "/accounts", "/cohorts", "/model", "/assistant"} or (
                 path.startswith("/accounts/") and path.count("/") == 2
             )
 

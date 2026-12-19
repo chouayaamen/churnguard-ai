@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
+from churnguard.api import assistant
 from churnguard.api.main import create_app
 from churnguard.dashboard.app import format_currency, risk_badge, risk_table
 from churnguard.features.schema import (
@@ -555,7 +556,7 @@ def test_same_origin_frontend_static_serving(
     with TestClient(app) as client:
         # Browser navigations to client-side routes return the SPA shell, including paths
         # that collide with JSON API routes (/accounts and /accounts/{id}).
-        for spa_path in ("/", "/accounts", "/accounts/123", "/cohorts", "/model"):
+        for spa_path in ("/", "/accounts", "/accounts/123", "/cohorts", "/model", "/assistant"):
             page = client.get(spa_path, headers=html_headers)
             assert page.status_code == 200, spa_path
             assert "<title>Averta</title>" in page.text
@@ -580,6 +581,134 @@ def test_same_origin_frontend_static_serving(
         assert favicon.status_code == 200 and "<svg" in favicon.text
         fallback = client.get("/some/client/route", headers=html_headers)
         assert fallback.status_code == 200 and "<title>Averta</title>" in fallback.text
+
+
+def test_assistant_status_and_demo_answers(
+    trained_pipeline: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in (
+        "AVERTA_LLM_API_KEY",
+        "THESYS_API_KEY",
+        "OPENAI_API_KEY",
+        "AVERTA_LLM_BASE_URL",
+        "AVERTA_LLM_MODEL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(assistant, "_RATE_LIMITER", assistant.RateLimiter(max_requests=100))
+
+    app = trained_pipeline["app"]
+    with TestClient(app) as client:
+        status = client.get("/assistant/status")
+        assert status.status_code == 200, status.text
+        payload = status.json()
+        assert payload["configured"] is False
+        assert payload["provider"] == "none"
+        assert payload["demo_available"] is True
+        assert payload["suggested_questions"]
+        assert payload["setup_hint"]
+
+        # Without a key or demo flag the route explains that live AI is not configured.
+        missing = client.post("/assistant/ask", json={"question": "Show high-risk MRR"})
+        assert missing.status_code == 503
+        assert "not configured" in missing.json()["detail"].lower()
+
+        # Demo answers are deterministic OpenUI Lang built from the real analytics service.
+        demo = client.post(
+            "/assistant/ask",
+            json={"question": "Which segments carry the most high-risk MRR?", "demo": True},
+        )
+        assert demo.status_code == 200, demo.text
+        demo_payload = demo.json()
+        assert demo_payload["demo"] is True
+        assert demo_payload["model"] == "demo-template"
+        assert demo_payload["answer"].startswith("root = Stack([")
+        assert "KpiRow(" in demo_payload["answer"]
+        assert "DataTable(" in demo_payload["answer"]
+        assert "never calling" in demo_payload["disclaimer"].lower() or "no model call" in (
+            demo_payload["disclaimer"].lower()
+        )
+
+        model_demo = client.post(
+            "/assistant/ask",
+            json={"question": "Summarize model performance and its main limitations", "demo": True},
+            headers={"Accept": "application/json"},
+        ).json()
+        assert model_demo["demo"] is True
+        assert (
+            "Rolling-origin" in model_demo["answer"] or "backtest" in model_demo["answer"].lower()
+        )
+        assert "Callout(" in model_demo["answer"]
+
+        account_demo = client.post(
+            "/assistant/ask",
+            json={"question": "Explain account 1", "demo": True},
+        ).json()
+        assert "Account #1" in account_demo["answer"]
+        assert "DataTable(" in account_demo["answer"]
+
+        # Input validation.
+        assert client.post("/assistant/ask", json={"question": "x"}).status_code == 422
+        assert client.post("/assistant/ask", json={"question": "x" * 601}).status_code == 422
+
+
+def test_assistant_live_call_is_grounded_and_mocked(
+    trained_pipeline: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AVERTA_LLM_API_KEY", "test-key")
+    monkeypatch.setenv("AVERTA_LLM_BASE_URL", "https://llm.example.test/v1")
+    monkeypatch.setenv("AVERTA_LLM_MODEL", "test-model")
+    monkeypatch.setattr(assistant, "_RATE_LIMITER", assistant.RateLimiter(max_requests=100))
+    captured: dict[str, Any] = {}
+
+    def fake_call_llm(config: Any, question: str, context: dict[str, Any]) -> str:
+        captured["config"] = config
+        captured["question"] = question
+        captured["context"] = context
+        return (
+            "root = Stack([heading, note])\n"
+            'heading = Heading("Test answer", "Mocked OpenUI Lang")\n'
+            'note = TextBlock("Grounded answer from the analytics context.")'
+        )
+
+    monkeypatch.setattr(assistant, "_call_llm", fake_call_llm)
+    app = trained_pipeline["app"]
+    with TestClient(app) as client:
+        status = client.get("/assistant/status").json()
+        assert status["configured"] is True
+        assert status["provider"] == "openai-compatible"
+        assert status["model"] == "test-model"
+
+        response = client.post(
+            "/assistant/ask",
+            json={"question": "Explain account 1 and its risk drivers"},
+        )
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["demo"] is False
+        assert payload["provider"] == "openai-compatible"
+        assert payload["model"] == "test-model"
+        assert "root = Stack(" in payload["answer"]
+
+        # The model received grounded analytics context (including the referenced account).
+        context = captured["context"]
+        assert "portfolio" in context and "risk_bands" in context["portfolio"]
+        assert "model" in context and "threshold_lab" in context
+        assert "accounts" in context
+        assert context["accounts"][0]["account_id"] == 1
+        assert captured["question"] == "Explain account 1 and its risk drivers"
+        assert captured["config"].api_key == "test-key"
+
+
+def test_clean_openui_response_handles_fences_and_prose() -> None:
+    fenced = (
+        'Here is the answer:\n```openui\nroot = Stack([note])\nnote = TextBlock("Hello")\n```\n'
+    )
+    cleaned = assistant._clean_openui_response(fenced)
+    assert cleaned == 'root = Stack([note])\nnote = TextBlock("Hello")'
+    with pytest.raises(assistant.AssistantError):
+        assistant._clean_openui_response("I cannot render that.")
+    with pytest.raises(assistant.AssistantError):
+        assistant._clean_openui_response('note = TextBlock("Missing root")')
 
 
 def test_dashboard_helper_functions() -> None:

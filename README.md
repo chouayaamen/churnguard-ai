@@ -9,7 +9,7 @@
 **Project type:** Professional portfolio project  
 **Fictional SaaS company:** InsightFlow (B2B SaaS Business Intelligence platform)  
 **Domain:** Account-level 60-day churn prediction and retention intelligence  
-**Status:** All implementation phases (0-10), the **React frontend v2**, and the **model/product improvement round** (regularized model + rolling-origin backtest, drift monitoring, risk movers, cohort retention heatmap, clickable drill-downs, lazy-loaded routes, light/dark theme) are complete. **166 backend tests pass**, the frontend typechecks/builds, and the full 15,000-account / 24-month synthetic dataset is generated, loaded, modeled, explained, and served.
+**Status:** All implementation phases (0-10), the **React frontend v2**, and the **model/product improvement round** (regularized model + rolling-origin backtest, drift monitoring, risk movers, cohort retention heatmap, clickable drill-downs, lazy-loaded routes, light/dark theme, and the **Ask Averta OpenUI generative-UI assistant**) are complete. **169 backend tests pass**, the frontend typechecks/builds, and the full 15,000-account / 24-month synthetic dataset is generated, loaded, modeled, explained, and served.
 
 > ⚠️ All company, user, and behavioral records are **synthetic** (generated with Python + Faker + NumPy). They are not real customers. Risk scores and explanations describe model associations, not causal effects; retention scenarios are explicitly hypothetical.
 
@@ -22,6 +22,7 @@
 5. Trains Dummy, Logistic Regression, and regularized HistGradientBoosting models; selects on validation PR-AUC; evaluates once on test; runs a rolling-origin walk-forward backtest; chooses thresholds using illustrative business costs and a capacity reference.
 6. Explains predictions with SHAP, permutation importance, and model-agnostic occlusion contributions, plus an optional behavioral segmentation.
 7. Serves risk rankings, account details, explanations, analytics, drift diagnostics, risk movers, cohort retention, and a clearly labelled hypothetical retention scenario through FastAPI and a custom **React + TypeScript + Vite + Tailwind + Recharts** frontend (plus a legacy Streamlit view in `src/churnguard/dashboard/`).
+8. Adds **Ask Averta** (`/assistant`): a grounded generative-UI analyst built with **OpenUI** (`@openuidev/react-lang`). A language model turns portfolio questions into OpenUI Lang, rendered as interactive KPI tiles, tables, charts, and account cards from an allowlisted Averta component library. Without a model key, deterministic demo templates answer from the real analytics data (no model call).
 
 ## Key results (full synthetic dataset, seed 42)
 
@@ -49,18 +50,20 @@ Detailed reports:
 - [docs/PHASE9_API_DASHBOARD.md](docs/PHASE9_API_DASHBOARD.md) — API endpoints, legacy dashboard, scenario outputs.
 - [docs/FRONTEND.md](docs/FRONTEND.md) — **React frontend v2**: Revenue Command Center, Accounts / Account 360, Retention & Cohorts, Model Lab (including Monitoring & Drift and rolling-origin backtest), design system, and new backend endpoints.
 - [docs/HOSTING.md](docs/HOSTING.md) — free single-container hosting (Render Blueprint, Docker, Hugging Face Spaces alternatives).
+- [docs/OPENUI.md](docs/OPENUI.md) — **Ask Averta**: OpenUI generative-UI assistant (grounded context, component library, model configuration, guardrails, tests).
 - [docs/MODEL_CARD.md](docs/MODEL_CARD.md), [docs/DATA_CARD.md](docs/DATA_CARD.md), [docs/LINKEDIN_SUMMARY.md](docs/LINKEDIN_SUMMARY.md).
 - [docs/DECISIONS_AND_OPEN_QUESTIONS.md](docs/DECISIONS_AND_OPEN_QUESTIONS.md), [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Screenshots
 
-Captured from the live app (`docs/screenshots/`, 2880 px wide, light & dark themes). The folder also includes risk-mover detail, Account 360 driver breakdown, the rolling-origin backtest, Threshold Lab, Explainability, Monitoring & Drift, and dark-mode views.
+Captured from the live app (`docs/screenshots/`, 2880 px wide, light & dark themes). The folder also includes risk-mover detail, Account 360 driver breakdown, the rolling-origin backtest, Threshold Lab, Explainability, Monitoring & Drift, dark-mode views, and Ask Averta (OpenUI generative UI, light and dark).
 
 | | |
 |---|---|
 | **Revenue Command Center** — MRR exposure, renewals, observed churn<br>![Revenue Command Center](docs/screenshots/01_revenue_command_center.png) | **Account 360** — risk trend, plain-English summary, playbook<br>![Account 360](docs/screenshots/02_account_360.png) |
 | **Retention & Cohorts** — observed churn heatmap with suppression and censoring<br>![Retention & Cohorts](docs/screenshots/03_retention_cohorts.png) | **Model Lab — Performance** — candidate comparison and test metrics<br>![Model Lab Performance](docs/screenshots/04_model_lab_performance.png) |
 | **Model Lab — Threshold Lab** — interactive cost and capacity curves<br>![Model Lab Threshold Lab](docs/screenshots/05_model_lab_threshold_lab.png) | **Revenue Command Center (dark)** — persisted light/dark theme<br>![Revenue Command Center dark](docs/screenshots/08_revenue_command_center_dark.png) |
+| **Ask Averta** — grounded OpenUI generative answers (demo template)<br>![Ask Averta](docs/screenshots/10_ask_averta.png) | **Ask Averta (dark)** — OpenUI Model Lab answer with table & callouts<br>![Ask Averta dark](docs/screenshots/11_ask_averta_dark.png) |
 
 ## Quickstart (Windows PowerShell)
 
@@ -133,13 +136,14 @@ Open **http://localhost:5173** for the Revenue Command Center (`/`), Accounts / 
 
 Frontend v2 uses Vite + React + TypeScript + Tailwind CSS v4 + Recharts + TanStack Query with a light premium fintech design and a **light/dark mode toggle** in the header (persists in `localStorage`, follows the OS preference on first visit). See [docs/FRONTEND.md](docs/FRONTEND.md) for the full feature tour and design system.
 
-Environment variables: `CHURN_GUARD_SCORED_PATH` (default `data/processed/scored_accounts.parquet`), `CHURN_GUARD_MODEL_PATH` (default `models/model.joblib`), `CHURN_GUARD_DATASET_DIR` (default `data/processed`), `CHURN_GUARD_MODELING_REPORT` (default `reports/modeling_report.json`), `CHURN_GUARD_EXPLAINABILITY_REPORT` (default `reports/explainability_report.json`), `CHURN_GUARD_CORS_ORIGINS`, `AVERTA_STATIC_DIR` (optional built SPA directory for same-origin serving; defaults to `frontend/dist` when present), and `VITE_API_BASE_URL` for the frontend (`http://127.0.0.1:8000` in dev, `same-origin` for the production single-container build, or a full API URL).
+Environment variables: `CHURN_GUARD_SCORED_PATH` (default `data/processed/scored_accounts.parquet`), `CHURN_GUARD_MODEL_PATH` (default `models/model.joblib`), `CHURN_GUARD_DATASET_DIR` (default `data/processed`), `CHURN_GUARD_MODELING_REPORT` (default `reports/modeling_report.json`), `CHURN_GUARD_EXPLAINABILITY_REPORT` (default `reports/explainability_report.json`), `CHURN_GUARD_CORS_ORIGINS`, `AVERTA_STATIC_DIR` (optional built SPA directory for same-origin serving; defaults to `frontend/dist` when present), and `VITE_API_BASE_URL` for the frontend (`http://127.0.0.1:8000` in dev, `same-origin` for the production single-container build, or a full API URL). Optional Ask Averta model settings: `AVERTA_LLM_API_KEY` (or `THESYS_API_KEY` / `OPENAI_API_KEY`), `AVERTA_LLM_BASE_URL` (default `https://api.thesys.dev/v1` for Thesys, otherwise `https://api.openai.com/v1`), `AVERTA_LLM_MODEL` (default `openai/gpt-6.2-sol` on Thesys, otherwise `gpt-4.1-mini`). Without a key, Ask Averta runs in deterministic demo-template mode.
 
 **API endpoints:**
 - System: `GET /health`, `GET /model/info`
 - Accounts: `GET /accounts` (filters `risk_band`, `plan`, `company_size`, `billing_cycle`, `min_probability`, `search`; sort `priority_desc`, `probability_desc`, `probability_asc`, `mrr_desc`, `renewal_asc`, `risk_rank_asc`; pagination `limit`, `offset`), `GET /accounts/{id}`, `GET /accounts/{id}/history`, `GET /accounts/{id}/explanation` (with plain-English summary and heuristic playbook)
 - Portfolio: `GET /analytics/summary`, `GET /analytics/mrr-at-risk-history`, `GET /analytics/renewals`, `GET /analytics/segments`, `GET /analytics/risk-value-matrix`, `GET /analytics/retention-scenario`, `GET /analytics/risk-movers`, `GET /analytics/cohorts`
 - Model Lab: `GET /model/report`, `GET /model/explain`, `GET /model/dataset`, `GET /model/threshold-analysis`, `GET /model/drift`
+- Assistant (OpenUI): `GET /assistant/status`, `POST /assistant/ask` (question + optional `demo` flag → OpenUI Lang answer)
 
 ### Full stack with Docker Compose
 
@@ -163,7 +167,7 @@ docker run --rm -p 7860:7860 averta-demo
 
 **Deploy on Render (free):** sign in at render.com with GitHub → **New + → Blueprint** → select this repository → **Apply**. Render reads `render.yaml` and builds `Dockerfile.deploy` as the free web service `averta-retention-demo` (health check `/health`, auto-deploy on push). Free services sleep after ~15 minutes idle, so the first visit may take 30–60 seconds to wake.
 
-See [docs/HOSTING.md](docs/HOSTING.md) for the full guide, including alternative Docker hosts (Hugging Face Spaces, Railway, Koyeb, Cloud Run), split hosting, environment variables, and troubleshooting.
+See [docs/HOSTING.md](docs/HOSTING.md) for the full guide, including alternative Docker hosts (Hugging Face Spaces, Railway, Koyeb, Cloud Run), split hosting, environment variables, and troubleshooting. Ask Averta works out of the box in demo-template mode; to enable live AI answers add `AVERTA_LLM_API_KEY` (and optionally `AVERTA_LLM_BASE_URL` / `AVERTA_LLM_MODEL`) to the server environment — see [docs/OPENUI.md](docs/OPENUI.md).
 
 ## Tests and quality
 
@@ -179,7 +183,7 @@ uv run ruff format --check .
 uv run mypy src tests
 ```
 
-Current: **166 backend tests pass** against the Docker PostgreSQL 17 test database (unit + integration: schema/constraints, migrations up/down/up, seed, loader COPY/idempotency/sequences, chunked generation, analytics snapshot/label correctness, dataset export, generator, validation corruption, SHAP/segmentation, extended API/history/Model Lab/threshold/risk-movers/cohorts/drift endpoints, dashboard helpers). Ruff and mypy are clean. Frontend: `cd frontend; npm run build` passes TypeScript strict typecheck + Vite production build; routes are lazy-loaded so the initial JS bundle is ~319 kB (100 kB gzipped) plus a shared Recharts chunk. GitHub Actions CI (`.github/workflows/ci.yml`) runs backend lint/types/tests with a PostgreSQL 17 service and a separate `frontend-build` job.
+Current: **169 backend tests pass** against the Docker PostgreSQL 17 test database (unit + integration: schema/constraints, migrations up/down/up, seed, loader COPY/idempotency/sequences, chunked generation, analytics snapshot/label correctness, dataset export, generator, validation corruption, SHAP/segmentation, extended API/history/Model Lab/threshold/risk-movers/cohorts/drift endpoints, Ask Averta status/demo/mocked-LLM/response-cleaning tests, same-origin static serving, dashboard helpers). Ruff and mypy are clean. Frontend: `cd frontend; npm run build` passes TypeScript strict typecheck + Vite production build; routes are lazy-loaded so the initial JS bundle is ~319 kB (100 kB gzipped) plus a shared Recharts chunk. GitHub Actions CI (`.github/workflows/ci.yml`) runs backend lint/types/tests with a PostgreSQL 17 service and a separate `frontend-build` job.
 
 ## Project structure
 

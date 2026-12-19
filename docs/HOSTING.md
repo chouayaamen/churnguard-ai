@@ -52,6 +52,11 @@ After regenerating artifacts locally (see `deploy/demo_artifacts/README.md`), co
 files into `deploy/demo_artifacts/`, commit, and push. Render rebuilds the image from the new
 snapshot.
 
+
+### Enabling live AI on the hosted demo
+
+Ask Averta works without any secrets using deterministic demo templates. To enable live model answers, open the Render service → **Environment** and add `AVERTA_LLM_API_KEY` (create a key at `console.thesys.dev` for OpenUI Gateway, or use any OpenAI-compatible provider with `AVERTA_LLM_BASE_URL` and `AVERTA_LLM_MODEL`). Never commit the key. The public `/assistant/status` endpoint only reports configured/provider/model metadata, never the key. See `docs/OPENUI.md` for details, rate limits, and guardrails.
+
 ## Local Docker test (same image as production)
 
 ```powershell
@@ -117,6 +122,8 @@ so it is the recommended path.
 | `CHURN_GUARD_DATASET_DIR` | `/app/data/processed` | History, splits, manifest, EDA |
 | `CHURN_GUARD_MODELING_REPORT` | `/app/reports/modeling_report.json` | Model Lab Performance tab |
 | `CHURN_GUARD_EXPLAINABILITY_REPORT` | `/app/reports/explainability_report.json` | Model Lab Explainability tab |
+| `AVERTA_LLM_API_KEY` (optional) | not set | Enables live AI answers for Ask Averta (`/assistant`). Works with OpenUI Gateway (`THESYS_API_KEY` alias, default base `https://api.thesys.dev/v1`) or any OpenAI-compatible provider. Without it, Ask Averta serves deterministic demo templates from real analytics data. |
+| `AVERTA_LLM_BASE_URL`, `AVERTA_LLM_MODEL` (optional) | provider defaults | Override the OpenAI-compatible endpoint and model name. |
 
 No database URL, `.env`, API key, or credential is required by the hosted demo.
 

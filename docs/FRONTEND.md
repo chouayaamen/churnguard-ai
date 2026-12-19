@@ -72,6 +72,13 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
 - **Data & Pipeline tab:** dataset version label/id, observation window, seed/generator/chunks, feature & label schema, dataset fingerprint and config hash (monospace), synthetic core row counts, chronological split timeline across 24 monthly cells (train/validation/test/excluded with legend) and split table, feature groups (numeric/categorical chips + excluded columns), EDA highlights (observed rows, censoring, missing values, churn by plan/size/billing), churned vs retained feature means table, documentation links, serving/snapshot metadata and priority-score definition.
 - **Limitations tab:** synthetic-data disclosure, model regularization trade-off, renewal-timing dominance, calibration/threshold assumptions, non-causal warnings, offline drift caveats, monthly sample-size caveat, exploratory segmentation, operational constraints, and portfolio context.
 
+### `/assistant` — Ask Averta (OpenUI generative UI)
+
+- Grounded generative-UI analyst built with **OpenUI** (`@openuidev/react-lang`). Ask a question in plain English; the backend returns OpenUI Lang that the renderer maps onto an allowlisted Averta component library (`frontend/src/lib/openuiLibrary.tsx`): `KpiRow`, `DataTable`, `BarChart`, `TrendChart`, `RiskAccounts`, `Callout`, `FollowUps`, `Heading`, `TextBlock`, `Stack`.
+- Conversation thread with streaming-style loading state, suggested-question chips, follow-up buttons inside rendered answers, and Account 360 deep links. Light/dark themes apply automatically via design tokens.
+- `GET /assistant/status` reports whether a live model is configured; without a key the page shows a setup hint and answers with deterministic demo templates built from the real analytics data (no model call). With a key, any OpenAI-compatible Chat Completions endpoint can be used (OpenUI Gateway/Thesys by default, or OpenAI/OpenRouter/etc. via `AVERTA_LLM_BASE_URL` + `AVERTA_LLM_MODEL`).
+- Full architecture, prompt generation, guardrails, and tests: `docs/OPENUI.md`.
+
 ## Backend extensions for the frontend
 
 - `churnguard-score` now scores **all 163,333 historical snapshots** (`data/processed/scored_history.parquet`) and enriches the latest-snapshot serving table with renewal date, priority score, 30-day risk delta, top risk driver, and its contribution.
@@ -89,6 +96,7 @@ An **Accounts Explorer + Account 360** flow connects both audiences to individua
   - `GET /analytics/risk-movers` (`direction=up|down`, `limit`, optional plan/size/billing filters) — accounts with the largest 30-day probability increase or decrease versus the prior snapshot, with previous/current probability, delta, renewal context, and top driver.
   - `GET /analytics/cohorts` (`max_months` 3–24) — quarterly first-observed cohort × month-index observed churn heatmap, with per-cell and per-cohort counts and low-sample suppression (minimum 25 observed rows).
   - `GET /model/drift` — PSI feature drift between train and test windows on saved scored history, score-distribution drift, risk-band share shift, monthly mean risk vs observed churn series, and reference/current window metadata.
+  - `GET /assistant/status`, `POST /assistant/ask` — Ask Averta (OpenUI): safe model-configuration status and grounded OpenUI Lang answers (or deterministic demo templates without a key).
 - CORS configured for Vite dev (`localhost:5173`, `127.0.0.1:5173`), Docker frontend (`3000`), and legacy Streamlit (`8501`), overridable via `CHURN_GUARD_CORS_ORIGINS`.
 - Config environment variables: `CHURN_GUARD_SCORED_PATH`, `CHURN_GUARD_MODEL_PATH`, `CHURN_GUARD_DATASET_DIR`, `CHURN_GUARD_MODELING_REPORT`, `CHURN_GUARD_EXPLAINABILITY_REPORT`.
 
@@ -134,11 +142,11 @@ Frontend: http://localhost:3000. The frontend calls the API at `VITE_API_BASE_UR
 
 ## Production / same-origin mode
 
-For the single-container hosted demo, build the SPA with `VITE_API_BASE_URL=same-origin` and serve `frontend/dist` from FastAPI via `AVERTA_STATIC_DIR`. In that mode `API_BASE` is empty, API calls and the API docs link are relative to the page origin, and browser navigations (`Accept: text/html`) to `/`, `/accounts`, `/accounts/{id}`, `/cohorts`, and `/model` receive the SPA shell while JSON fetches (`Accept: application/json`) reach the API even on shared paths such as `/accounts`. Local split dev is unchanged (Vite on 5173, API on 8000). See `docs/HOSTING.md`.
+For the single-container hosted demo, build the SPA with `VITE_API_BASE_URL=same-origin` and serve `frontend/dist` from FastAPI via `AVERTA_STATIC_DIR`. In that mode `API_BASE` is empty, API calls and the API docs link are relative to the page origin, and browser navigations (`Accept: text/html`) to `/`, `/accounts`, `/accounts/{id}`, `/cohorts`, `/model`, and `/assistant` receive the SPA shell while JSON fetches (`Accept: application/json`) reach the API even on shared paths such as `/accounts`. Local split dev is unchanged (Vite on 5173, API on 8000). See `docs/HOSTING.md`.
 
 ## Verification and limitations
 
-- Backend: **166 Python tests pass** (including history endpoints, account history, summary/playbook, segments, matrix, modeling/explain/dataset endpoints, threshold analysis, risk movers, cohorts, drift, CORS, and priority sorting); Ruff and mypy clean.
+- Backend: **169 Python tests pass** (including history endpoints, account history, summary/playbook, segments, matrix, modeling/explain/dataset endpoints, threshold analysis, risk movers, cohorts, drift, Ask Averta status/demo/mocked-LLM tests, same-origin static serving, CORS, and priority sorting); Ruff and mypy clean.
 - Frontend: `npm run build` passes TypeScript strict type-check + Vite production build; dev server serves HTTP 200 and was smoke-tested against the live API. CI includes a `frontend-build` job.
 - No screenshots were captured automatically; the UI is best viewed live via the commands above.
 - Routes are lazy-loaded with `React.lazy` + `Suspense`, splitting the bundle into page chunks and a shared Recharts chunk. The initial entry chunk is ~319 kB (~101 kB gzipped); the Recharts vendor chunk is ~507 kB (~138 kB gzipped) and only loads when a chart page opens.
