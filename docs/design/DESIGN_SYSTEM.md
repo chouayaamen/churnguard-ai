@@ -12,14 +12,14 @@
 
 ## 0. Design direction in one page
 
-**"Signal"** is Averta's own design language: **ink-dark precision, neutral data surfaces, one teal signal accent, and risk color used only for risk.**
+**"Signal"** is Averta's own design language: **ink-dark precision, neutral data surfaces, one violet signal accent, and risk color used only for risk.**
 
 | Layer | Source of discipline | What Averta does with it |
 |---|---|---|
 | Brand & dark surfaces | **Linear** | Near-black ink surfaces, Inter display with tight tracking, compact chrome, crisp focus and 100-160 ms micro-interactions, monochrome iconography, a product-window hero |
 | Application workspace | **Attio** | Neutral light data surfaces, dense tables, view selector/presets, filter chips, preview drawer, record-page tabs, chart-to-accounts drill-downs, keyboard palette |
 | Marketing storytelling | **Stripe** | Outcome-first hero, hairline editorial grid, alternating white/soft/ink bands, interactive bento with dialogs, real proof metrics, mobile sheet navigation |
-| Averta identity | Own | Teal signal accent `#0f766e` / `#2dd4bf`, the logo's **pulse** motif, risk semantics (rose/amber/emerald), synthetic InsightFlow narrative, "honest by design" disclaimers, Inter + JetBrains Mono |
+| Averta identity | Own | Violet signal accent `#7c3aed` / `#a78bfa`, the logo's **pulse** motif, risk semantics (rose/amber/slate), synthetic InsightFlow narrative, "honest by design" disclaimers, Inter + JetBrains Mono |
 
 **What changes most from today's "premium fintech analytics" look (Observed baseline):**
 
@@ -27,7 +27,7 @@
 |---|---|
 | Heavy 20 px rounded white cards with soft shadows everywhere (`rounded-2xl`, canvas `#f4f6f9`) | 12 px bordered cards, mostly border-only elevation, neutral `#f7f8fa` canvas; shadows reserved for popovers/dialogs |
 | 10-12 px type dominates; H1 22 px, card titles 15 px, micro labels 10 px | 13-14 px minimum for data/body; clear 22 px page title / 28-36 px KPI values; 11 px only for uppercase eyebrows/meta |
-| Teal+navy "fintech" rounded aesthetic, mixed chart hues | Near-black dark mode (Linear-grade), neutral light workspace, single teal action accent, risk-only color semantics |
+| Violet+navy "fintech" rounded aesthetic, mixed chart hues | Near-black dark mode (Linear-grade), neutral light workspace, single violet action accent, risk-only color semantics |
 | Sidebar 256 px fixed at >=1024; header up to 78 px desktop / 206 px mobile | Sidebar 248 px expanded >=1280, 60 px rail 1024-1279, drawer <1024; topbar 56 px; mobile topbar 56 px |
 | Tabs are unstyled-state buttons without ARIA; native selects; small inputs | Accessible Tabs/Menu/Dialog/Combobox primitives, consistent 8 px controls, 40 px touch targets |
 | No motion tokens | Explicit duration/easing scale, reduced-motion support, no ambient loops in app |
@@ -42,7 +42,7 @@
 
 Use a three-layer token model, exposed as CSS custom properties in `frontend/src/index.css` and mapped into Tailwind v4 `@theme`:
 
-1. **Primitive ramps** (teal, slate, rose, amber, emerald, etc.) - rarely used directly in components.
+1. **Primitive ramps** (violet, slate, rose, amber, blue, etc.) - rarely used directly in components.
 2. **Semantic tokens** (`--av-bg-*`, `--av-text-*`, `--av-border-*`, `--av-accent-*`, `--av-risk-*`) - the only tokens components consume.
 3. **Component/tokens aliases** when needed (e.g., `--av-chart-grid` referencing primitives, or `--av-button-primary-bg: var(--av-accent)`).
 
@@ -67,16 +67,16 @@ During migration, existing `--color-*` variables remain as aliases to the new se
 | `--av-border-subtle` | `#eef1f5` | `#1a1d21` | Row dividers, inner separators |
 | `--av-border-default` | `#e1e6ec` | `#24282e` | Card borders, inputs, table outline |
 | `--av-border-strong` | `#cbd4de` | `#343a42` | Hover borders, emphasized containers |
-| `--av-accent` | `#0f766e` | `#2dd4bf` | Links, active indigo-free primary accent, charts' primary hue |
-| `--av-accent-hover` | `#0b615b` | `#5eead4` | Hover state for accent text/buttons |
-| `--av-accent-active` | `#0a4d48` | `#99f6e4` | Pressed state |
-| `--av-accent-soft` | `#eef8f6` | `rgba(45, 212, 191, 0.12)` | Selected/soft badges, icon tiles |
-| `--av-accent-border` | `#b9dfd8` | `rgba(45, 212, 191, 0.30)` | Soft accent containers |
-| `--av-on-accent` | `#ffffff` | `#042f2e` | Text/icon on solid accent buttons |
-| `--av-focus-ring` | `#0f766e` | `#2dd4bf` | 2 px focus outline (2 px offset) |
-| `--av-selection` | `rgba(15, 118, 110, 0.12)` | `rgba(45, 212, 191, 0.16)` | Text selection, row selected tint |
+| `--av-accent` | `#7c3aed` | `#a78bfa` | Links, active primary accent, charts' primary hue |
+| `--av-accent-hover` | `#6d28d9` | `#c4b5fd` | Hover state for accent text/buttons |
+| `--av-accent-active` | `#5b21b6` | `#ddd6fe` | Pressed state |
+| `--av-accent-soft` | `#f5f3ff` | `rgba(167, 139, 250, 0.14)` | Selected/soft badges, icon tiles |
+| `--av-accent-border` | `#ddd6fe` | `rgba(167, 139, 250, 0.32)` | Soft accent containers |
+| `--av-on-accent` | `#ffffff` | `#1e1338` | Text/icon on solid accent buttons |
+| `--av-focus-ring` | `#7c3aed` | `#a78bfa` | 2 px focus outline (2 px offset) |
+| `--av-selection` | `rgba(124, 58, 237, 0.14)` | `rgba(167, 139, 250, 0.20)` | Text selection, row selected tint |
 
-> **Dark-mode button rule:** in dark mode the solid primary button uses `--av-accent` (`#2dd4bf`) with `--av-on-accent` (`#042f2e`) text for contrast, or the inverse neutral button (`#f7f8f8` bg / `#08090a` text) where the surrounding surface is already accent-heavy (e.g., marketing ink band). Do not put white text on `#2dd4bf`.
+> **Dark-mode button rule:** in dark mode the solid primary button uses `--av-accent` (`#a78bfa`) with `--av-on-accent` (`#1e1338`) text for contrast, or the inverse neutral button (`#f7f8f8` bg / `#08090a` text) where the surrounding surface is already accent-heavy (e.g., marketing ink band). Do not put white text on `#a78bfa`.
 
 ### 1.3 Risk and status tokens
 
@@ -90,36 +90,36 @@ During migration, existing `--color-*` variables remain as aliases to the new se
 | `--av-risk-medium-text` | `#b45309` | `#fbbf24` | Medium-risk text |
 | `--av-risk-medium-soft` | `#fff7ea` | `#352711` | Medium-risk background |
 | `--av-risk-medium-border` | `#fde68a` | `#6b4a12` | Medium-risk border |
-| `--av-risk-low` | `#059669` | `#34d399` | Low-risk fill/dot/line |
-| `--av-risk-low-text` | `#047857` | `#34d399` | Low-risk text |
-| `--av-risk-low-soft` | `#ecfdf5` | `#0f2e25` | Low-risk background |
-| `--av-risk-low-border` | `#a7f3d0` | `#1c5a45` | Low-risk border |
-| `--av-info-*` | teal family | teal family | Informational callouts (no second blue accent) |
+| `--av-risk-low` | `#64748b` | `#94a3b8` | Low-risk fill/dot/line |
+| `--av-risk-low-text` | `#475569` | `#94a3b8` | Low-risk text |
+| `--av-risk-low-soft` | `#f1f5f9` | `#1e293b` | Low-risk background |
+| `--av-risk-low-border` | `#cbd5e1` | `#334155` | Low-risk border |
+| `--av-info-*` | violet family | violet family | Informational callouts (no second blue accent) |
 | `--av-critical` (errors) | reuse `--av-risk-high` family | reuse `--av-risk-high` family | Error states, destructive/never-used-in-read-only except error |
 
 Rules:
 - **Never color-only:** risk bands always combine color + text label (High/Medium/Low) and, where space allows, a dot or icon. Chart series must be distinguishable by label/legend and, for critical series, shape/pattern.
 - **Semantic risk tokens only in risk contexts.** Do not use rose for generic errors and risk in the same view without labels (error cards may use the high-risk family but must be clearly titled).
-- **Positive deltas are not always green:** risk *decrease* is good (low/emerald), risk *increase* is bad (high/rose). MRR/revenue deltas use neutral positive/negative styling with arrows and context (not risk colors).
+- **Positive deltas are not always green:** risk *decrease* is good (low/slate), risk *increase* is bad (high/rose). MRR/revenue deltas use neutral positive/negative styling with arrows and context (not risk colors).
 
 ### 1.4 Charts palette (Recommended)
 
 | Token | Light | Dark | Series |
 |---|---|---|---|
-| `--av-chart-1` | `#0f766e` | `#2dd4bf` | Primary (Total MRR, active series, primary bars/lines) |
-| `--av-chart-2` | `#6366f1` | `#818cf8` | Secondary comparison (e.g., Validation ROC) |
+| `--av-chart-1` | `#7c3aed` | `#a78bfa` | Primary (Total MRR, active series, primary bars/lines) |
+| `--av-chart-2` | `#2563eb` | `#60a5fa` | Secondary comparison (e.g., Validation ROC) |
 | `--av-chart-3` | `#d97706` | `#fbbf24` | Medium / caution series |
 | `--av-chart-4` | `#e11d48` | `#fb7185` | High-risk series |
-| `--av-chart-5` | `#059669` | `#34d399` | Low-risk / observed churn success series |
+| `--av-chart-5` | `#64748b` | `#94a3b8` | Low-risk / observed churn success series |
 | `--av-chart-neutral` | `#94a3b8` | `#64748b` | Baselines, prior period, secondary context |
 | `--av-chart-grid` | `#e8edf3` | `#1f2d45` | Grid lines |
 | `--av-chart-axis` | `#64778b` | `#8fa4bb` | Axis tick labels (12 px) |
 | `--av-chart-muted` | `#94a3b8` | `#64748b` | Inactive/background series |
-| `--av-chart-cursor` | `rgba(15, 118, 110, 0.06)` | `rgba(45, 212, 191, 0.08)` | Hover band/cursor |
+| `--av-chart-cursor` | `rgba(124, 58, 237, 0.06)` | `rgba(167, 139, 250, 0.08)` | Hover band/cursor |
 | `--av-chart-tooltip-bg` | `#ffffff` | `#1c2126` | Tooltip background |
 | `--av-chart-tooltip-border` | `#e1e6ec` | `#343a42` | Tooltip border |
 
-Rules: risk-band series always map high/medium/low to rose/amber/emerald in both chart and legend order (High, Medium, Low in tables; chart stacking order Low -> Medium -> High from bottom). Maximum 5 categorical hues; beyond that use neutral steps or small multiples. Legend + tooltip always visible for multi-series charts; provide a "View data table" alternative.
+Rules: risk-band series always map high/medium/low to rose/amber/slate in both chart and legend order (High, Medium, Low in tables; chart stacking order Low -> Medium -> High from bottom). Maximum 5 categorical hues; beyond that use neutral steps or small multiples. Legend + tooltip always visible for multi-series charts; provide a "View data table" alternative.
 
 **Heatmap (cohorts):** sequential rose ramp (Light: low `#fef2f2` -> mid `#fda4af` -> high `#9f1239`; Dark: `#2a1620` -> `#9f3a55` -> `#fb7185`). Text contrast tested per band; suppressed (`*`) and blank cells use neutral subtle fill/border + tooltip reason. Never color-only: each cell shows its rate or marker.
 
@@ -138,10 +138,10 @@ Rules: risk-band series always map high/medium/low to rose/amber/emerald in both
 | `--mk-navy` | `#061b31` | Display/heading text on light |
 | `--mk-slate` | `#4f6178` | Body text on light |
 | `--mk-muted` | `#67788d` | Secondary body/meta on light (verify contrast) |
-| `--mk-teal` | `#0f766e` | Accent text/CTA on light |
-| `--mk-teal-bright` | `#2dd4bf` | Accent on ink, pulse line |
-| `--mk-cyan` | `#22d3ee` | Pulse gradient end-stop (used sparingly) |
-| `--mk-pulse-gradient` | `linear-gradient(100deg, #2dd4bf 0%, #22d3ee 55%, #0ea5e9 100%)` | Pulse line/graphic only; never as text fill on light without fallback color |
+| `--mk-violet` | `#7c3aed` | Accent text/CTA on light |
+| `--mk-violet-bright` | `#a78bfa` | Accent on ink, pulse line |
+| `--mk-cyan` | `#60a5fa` | Pulse gradient end-stop (used sparingly) |
+| `--mk-pulse-gradient` | `linear-gradient(100deg, #a78bfa 0%, #60a5fa 55%, #60a5fa 100%)` | Pulse line/graphic only; never as text fill on light without fallback color |
 
 Pulse artwork: original thin line/ribbon with subtle grid dots and fade; no rainbow ribbons, no stock photography. Marketing gradient text is limited to an accent span with a solid-color fallback and a single semantic `<h1>`.
 
@@ -154,7 +154,7 @@ Pulse artwork: original thin line/ribbon with subtle grid dots and fade; no rain
 | `--color-panel` `#f8fafc` / `--color-panel-strong` `#f1f5f9` | Panels | `--av-bg-subtle` / `--av-bg-muted` |
 | `--color-ink-500/600/700/800/900/950` | Slate/navy text | `--av-text-tertiary/secondary/primary` mappings |
 | `--color-line` `#e3e8ef` / `--color-line-strong` `#cfd8e3` | Borders | `--av-border-default` / `--av-border-strong` |
-| `--color-brand-500/600/700` | Teal accent | `--av-accent` / `--av-accent-hover` / `--av-accent-active` |
+| `--color-brand-500/600/700` | violet accent | `--av-accent` / `--av-accent-hover` / `--av-accent-active` |
 | `--color-risk-high/medium/low` + `-soft` | Risk | `--av-risk-*` |
 | `--color-chart-*` | Chart palette | `--av-chart-*` (keep `--color-chart-*` aliases for Recharts during migration) |
 | `--shadow-card` | Card shadow | Removed as default; optional `--shadow-xs` or border only |
@@ -279,7 +279,7 @@ Layout thresholds used in this document map to those breakpoints: <640 phone, 64
 - Hairline default: `1px solid var(--av-border-default)` on cards/inputs/tables.
 - Row separators: `1px solid var(--av-border-subtle)`.
 - Focus: `outline: 2px solid var(--av-focus-ring); outline-offset: 2px; border-radius` preserved (never rely on color alone).
-- Selected row: background `--av-bg-muted` + 2 px teal accent bar at left (or accent checkbox), not border color only.
+- Selected row: background `--av-bg-muted` + 2 px violet accent bar at left (or accent checkbox), not border color only.
 - Marketing guide lines: `1px solid var(--mk-guide)` at container edges and bento borders; white bento cards sit inside framed wrappers with 1 px guide border.
 
 ### 4.3 Shadows (Recommended)
@@ -292,7 +292,7 @@ Layout thresholds used in this document map to those breakpoints: <640 phone, 64
 | `--shadow-window` | `0 32px 80px -24px rgba(2,10,20,0.55)` | same | Marketing product window on ink |
 
 - **Cards are border-first**, no `shadow-card` omnipresent look. Marketing bento cards are flat with 1 px borders; product windows and floating annotations may carry `--shadow-window`/`--shadow-pop`.
-- No dashed focus rings, no glow except a restrained teal halo on the marketing hero pulse artwork.
+- No dashed focus rings, no glow except a restrained violet halo on the marketing hero pulse artwork.
 
 ---
 
@@ -304,14 +304,14 @@ All components must be implemented once in a shared library (`frontend/src/compo
 
 | Component | Anatomy & variants | States | Key rules / accessibility |
 |---|---|---|---|
-| **Button** | Variants: `primary` (teal solid), `secondary` (surface + border), `ghost` (transparent), `outline`, `link`; sizes `sm 32 px`, `md 36 px`, `lg 44 px` (marketing/touch); optional leading/trailing lucide icon 16 px; optional `kbd` hint for palette triggers | default, hover, active, focus-visible, disabled, loading (spinner + `aria-busy`) | Real `<button type="button">`; icon-only requires `aria-label` + tooltip; min 40 px on touch; loading preserves width; no gradients on buttons |
+| **Button** | Variants: `primary` (violet solid), `secondary` (surface + border), `ghost` (transparent), `outline`, `link`; sizes `sm 32 px`, `md 36 px`, `lg 44 px` (marketing/touch); optional leading/trailing lucide icon 16 px; optional `kbd` hint for palette triggers | default, hover, active, focus-visible, disabled, loading (spinner + `aria-busy`) | Real `<button type="button">`; icon-only requires `aria-label` + tooltip; min 40 px on touch; loading preserves width; no gradients on buttons |
 | **IconButton** | Square 32/36/40; ghost/secondary | same | aria-label mandatory; tooltip on hover/focus |
 | **Input / SearchField** | `<input>` with optional leading icon, clear button, helper/error text, `kbd` slot on right for shortcut hints | default, hover, focus, filled, disabled, invalid (`aria-invalid` + message) | Visible label or `aria-label`; error linked via `aria-describedby`; search uses `type="search"` + `role="searchbox"` where appropriate |
 | **Select** | Native `<select>` styled (8 px radius, chevron icon) or custom combobox when search needed | default, focus, open, disabled, invalid | Never render an unlabeled select: `label` text above (11 px uppercase or 12 px) or `aria-label`; `SelectField` must require a label/ariaLabel |
 | **Combobox** | Searchable single-select (e.g., explain account, command palette) | closed, open, active option, no results | ARIA combobox pattern, arrow keys/Enter/Esc, `aria-activedescendant` |
 | **Tabs** | Tab list + tab + panel; variants: underline (Model Lab, Account 360), pill (segmented, small) | default, hover, selected, focus, disabled | `role="tablist"`, `role="tab"`, `aria-selected`, `aria-controls`, roving tabindex, Left/Right/Home/End; panels `role="tabpanel"`; selected indicated by >1 cue (weight+underline/indicator) |
 | **SegmentedControl** | 2-4 equal options (e.g., Plan/Size/Billing, Rising/Falling) | selected, hover, focus | Same keyboard pattern as tabs; can be a radio group (`role="radiogroup"`) |
-| **Badge / RiskPill / DeltaChip** | Badge (neutral/teal, 4 px radius or full pill); RiskPill = dot + "High risk" (soft bg, risk text/border); DeltaChip = arrow + value + unit, tone by meaning | static, with tooltip | Never color-only; pill text 12 px/500; icon decorative `aria-hidden` |
+| **Badge / RiskPill / DeltaChip** | Badge (neutral/violet, 4 px radius or full pill); RiskPill = dot + "High risk" (soft bg, risk text/border); DeltaChip = arrow + value + unit, tone by meaning | static, with tooltip | Never color-only; pill text 12 px/500; icon decorative `aria-hidden` |
 | **Card / Panel** | Surface + 1 px border + 12 px radius; optional interactive `ReportCard` variant with header action menu | default, interactive hover (only if clickable) | Whole-card click only when card is a single link/button; avoid nested interactive elements inside clickable card |
 | **SectionHeading** | Optional eyebrow (11 px uppercase), H2/H3, subtitle, right-side actions cluster; `as` prop for heading level | - | Do not skip heading levels; keep subtitle 12-13 px readable, max-width 70ch |
 | **KpiCard** | Label (11-12 px uppercase), value (28-36 px tabular), unit/suffix, optional delta chip + context line, optional info tooltip, optional sparkline/anchor | loading skeleton, error, interactive (link/button) | Value first; label sentence-case description; clickable KPI uses `<Link>` with focus style; no fake trends |
@@ -326,7 +326,7 @@ All components must be implemented once in a shared library (`frontend/src/compo
 | **Tooltip** | Dark/light elevated surface, 12 px text, max-width 260 px, 300 ms open delay, hide on Esc/scroll | visible on hover + focus | Never contains interactive content; trigger gets `aria-describedby`; touch has equivalent inline info |
 | **CommandPalette** | Centered 560-640 px modal with search input, grouped results, keyboard badges, footer hints | open, query, no results, loading accounts | Built on combobox/listbox pattern; `Ctrl/Cmd+K` toggle; restores focus; actions disabled if unavailable |
 | **RangeField** | Label + formatted value, native range input with styled track/thumb, min/max hints | default, focus, disabled | Label programmatically linked (`htmlFor`); `aria-valuetext` includes unit; step/min/max; keyboard arrow support native; debounce API calls 200-300 ms |
-| **InfoNote / Callout** | Tone: neutral, info (teal), warning (amber), risk (rose), success (low); icon + title + body + optional link | static | 12-13 px body; don't use rose for benign info; `role="note"` or plain aside |
+| **InfoNote / Callout** | Tone: neutral, info (violet), warning (amber), risk (rose), success (low); icon + title + body + optional link | static | 12-13 px body; don't use rose for benign info; `role="note"` or plain aside |
 | **Toast** | Bottom-right/bottom-center stack; icon + message + optional action + close; auto-dismiss 4-6 s | enter/exit, pause on hover | `aria-live="polite"` (or `assertive` for errors); export/copy confirmations |
 | **Skeleton** | Shaped placeholder matching final layout (border radius, height); 1.4 s shimmer; no spinner-only full pages | loading | `aria-busy` on container, sr-only "Loading"; respect reduced motion |
 | **EmptyState / ErrorState** | Icon, title, one/two-line message, primary/secondary action; ErrorState includes Retry only for retryable errors | - | Reuse for zero results, 404, invalid ID, API errors; error card title uses human language, never raw JSON errors |
@@ -381,8 +381,8 @@ All components must be implemented once in a shared library (`frontend/src/compo
 
 ### 5.3 Iconography and brand marks (Recommended)
 
-- **Icons:** lucide-react only, 16/18/20 px, stroke 1.75-2, `currentColor`; nav icons monochrome with teal accent when active (no multi-color noun icon system). No emoji as UI icons.
-- **Logo:** existing Averta symbol (stylized "A" with signal-pulse crossbar) + wordmark; light-on-ink and dark-on-light variants; favicon existing; do not redraw another mark. Logo tile uses teal-to-navy gradient/brand accent only in the brand lockup.
+- **Icons:** lucide-react only, 16/18/20 px, stroke 1.75-2, `currentColor`; nav icons monochrome with violet accent when active (no multi-color noun icon system). No emoji as UI icons.
+- **Logo:** existing Averta symbol (stylized "A" with signal-pulse crossbar) + wordmark; light-on-ink and dark-on-light variants; favicon existing; do not redraw another mark. Logo tile uses violet-to-navy gradient/brand accent only in the brand lockup.
 - **Signal graphic:** thin pulse line + faint grid dot field; used sparingly in marketing hero/architecture band and as small accent in empty states; not as background noise in dense app tables.
 
 ---

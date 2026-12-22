@@ -203,16 +203,16 @@ export default function About() {
                 lead="Averta is open source under the MIT License. The repository includes the full pipeline, database migrations, API, frontend, tests, and documentation."
               />
               <div className="mt-6 space-y-2 text-sm">
-                <a href={GITHUB_DOCS.readme} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-mk-guide bg-white px-3.5 py-2.5 font-medium text-mk-navy hover:border-[#b9d9d4]">
+                <a href={GITHUB_DOCS.readme} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-mk-guide bg-white px-3.5 py-2.5 font-medium text-mk-navy hover:border-[#d8ccf8]">
                   README &amp; quickstart <ExternalLink className="h-3.5 w-3.5 text-mk-muted" aria-hidden="true" />
                 </a>
-                <a href={GITHUB_DOCS.architecture} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-mk-guide bg-white px-3.5 py-2.5 font-medium text-mk-navy hover:border-[#b9d9d4]">
+                <a href={GITHUB_DOCS.architecture} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-mk-guide bg-white px-3.5 py-2.5 font-medium text-mk-navy hover:border-[#d8ccf8]">
                   Architecture <ExternalLink className="h-3.5 w-3.5 text-mk-muted" aria-hidden="true" />
                 </a>
-                <a href={GITHUB_DOCS.modelCard} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-mk-guide bg-white px-3.5 py-2.5 font-medium text-mk-navy hover:border-[#b9d9d4]">
+                <a href={GITHUB_DOCS.modelCard} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-mk-guide bg-white px-3.5 py-2.5 font-medium text-mk-navy hover:border-[#d8ccf8]">
                   Model card <ExternalLink className="h-3.5 w-3.5 text-mk-muted" aria-hidden="true" />
                 </a>
-                <a href={GITHUB_DOCS.dataCard} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-mk-guide bg-white px-3.5 py-2.5 font-medium text-mk-navy hover:border-[#b9d9d4]">
+                <a href={GITHUB_DOCS.dataCard} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 rounded-lg border border-mk-guide bg-white px-3.5 py-2.5 font-medium text-mk-navy hover:border-[#d8ccf8]">
                   Data card <ExternalLink className="h-3.5 w-3.5 text-mk-muted" aria-hidden="true" />
                 </a>
               </div>

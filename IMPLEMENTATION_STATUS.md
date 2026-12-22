@@ -126,3 +126,9 @@ Deterministic E2E server (`frontend/e2e/serve.mjs`) blanks `THESYS_API_KEY`, `OP
 - `BrowserRouter` uses `useTransitions={false}` to avoid stuck transitions with React 19.3 + Suspense/lazy routes.
 - Marketing metrics are static facts from snapshot `2024-12-31` (`src/lib/marketingFacts.ts`), matching the live API.
 - No pricing/login/customers/auth pages were invented.
+
+## 8. Post-launch refinements (2026-12-22)
+
+- `77ad569` - Workspace sidebar brand logo now returns to the public landing page (`/`) instead of `/app`; E2E coverage added in `e2e/assistant-shell.spec.ts`.
+- `d1be1dc` - Removed `Updates` and `Docs` from the marketing top navigation (desktop + mobile sheet), with E2E assertions in `e2e/marketing-and-routing.spec.ts`. The `/updates` route, footer "What's new"/"API reference" links and backend `/docs` remain.
+- **Iris palette** - Replaced teal/green with violet accent `#7c3aed` (light) / `#a78bfa` (dark), violet-to-navy logo/favicon, violet marketing pulse `#a78bfa -> #60a5fa`, and slate low-risk semantics (`#64748b` / `#94a3b8`) so no green remains in tokens, charts, risk pills, marketing art, or OpenUI rendered tones. Fresh `docs/screenshots/v3-*.png` and `frontend/public/screenshots/*.png` re-captured. See D37.

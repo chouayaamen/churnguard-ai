@@ -97,9 +97,9 @@ The marketing site is a **focused product-story site**, not a clone of a large S
 
 | # | Section | Role | Content grounded in real evidence | Visual treatment |
 |---|---|---|---|---|
-| 1 | **Hero** | Positioning + conversion | Eyebrow proof ("Synthetic InsightFlow portfolio · 12,138 scored accounts · snapshot 2024-12-31"); H1 "Know which accounts are slipping - before renewal."; subhead; primary CTA **Open live demo**, secondary **Explore the product**; real app product window (dark theme Command Center or Account 360) | Ink-dark canvas `#06121f`, hairline grid guides, original teal "signal pulse" line art, product window with soft shadow |
+| 1 | **Hero** | Positioning + conversion | Eyebrow proof ("Synthetic InsightFlow portfolio · 12,138 scored accounts · snapshot 2024-12-31"); H1 "Know which accounts are slipping - before renewal."; subhead; primary CTA **Open live demo**, secondary **Explore the product**; real app product window (dark theme Command Center or Account 360) | Ink-dark canvas `#06121f`, hairline grid guides, original violet "signal pulse" line art, product window with soft shadow |
 | 2 | **The problem** | Tension | "Churn dashboards show a score. They rarely show the revenue at stake, the reason, and what to check next." | Light editorial band; two-column copy + 3 compact proof cards (exposure -> reason -> next review) |
-| 3 | **Product bento** | Breadth | 5-6 interactive cards: Revenue Command Center, Accounts & Account 360, Retention & Cohorts, Model Lab, Ask Averta, API & lineage. Each opens an accessible detail dialog (description, 3-5 checkmarked capabilities, CTA "Open live view", real metric/screenshot) | White canvas, 1px hairline borders, 12-16 px radius cards, teal accent on dialog CTA; no copy of Stripe's illustrations |
+| 3 | **Product bento** | Breadth | 5-6 interactive cards: Revenue Command Center, Accounts & Account 360, Retention & Cohorts, Model Lab, Ask Averta, API & lineage. Each opens an accessible detail dialog (description, 3-5 checkmarked capabilities, CTA "Open live view", real metric/screenshot) | White canvas, 1px hairline borders, 12-16 px radius cards, violet accent on dialog CTA; no copy of Stripe's illustrations |
 | 4 | **Proof metrics** | Credibility | 4 selectable metrics using real values: 12,138 scored accounts / $3.53M MRR; 2,703 high-risk accounts / $562K high-risk MRR (16.0%); ROC-AUC 0.765 / PR-AUC 0.160; 4.22x top-5% churn capture lift; 7 backtest folds (mean ROC-AUC 0.799). Include a "Synthetic data" note. | One active metric at a time with a simple chart/visual below; interactive but keyboard accessible; no autoplay |
 | 5 | **Ask Averta** | Differentiator | Grounded OpenUI generative UI; 10 allowlisted components; deterministic demo templates; live-model optional | Product window / chat mock using real demo answer ("High-risk MRR by segment") |
 | 6 | **Under the hood** | Technical depth | Pipeline Generate -> Validate -> Snapshots & Labels -> Train & Backtest -> Explain -> Score -> Serve; PostgreSQL 17, FastAPI, Parquet, scikit-learn HistGradientBoosting, SHAP, React, OpenUI; 171 backend tests (README) | Ink-dark band matching Linear's dark-mode discipline; node diagram + short terminal snippet; no fake infrastructure metrics |
@@ -136,7 +136,7 @@ Sticky subnav: `Overview · Revenue Command Center · Accounts & Account 360 · 
 - Maximum 4-5 text links + 1 secondary icon/text link + 1 primary button.
 - No mega-menu with 30+ products. `Product` is a single link to `/product`; a small dropdown is not needed in v1. (If later needed, a compact 2-column menu with 5 capability links + 1 CTA is the maximum.)
 - `Docs↗` opens `/docs` (API reference); architecture/model docs are linked from `/model-and-data` and the footer/GitHub.
-- Active page marked by text color + subtle underline or dot; hover/focus states use teal accent.
+- Active page marked by text color + subtle underline or dot; hover/focus states use violet accent.
 
 **Mobile header (56 px):** logo + menu button (44x44 target). Opens an accessible full-screen/slide-over sheet with large 18 px rows, close button, pinned **Open live demo** CTA at the bottom. `aria-expanded`, focus trap, `Esc` closes, body scroll locked.
 
@@ -276,7 +276,7 @@ Footer:  Product | Project | Evidence | Notes  + MIT License + synthetic-data/sn
 
 **Sidebar rules**
 - Expanded 248 px at >= 1280 px; icon rail 60 px (tooltips + accessible labels) at 1024-1279 px, user can expand (remembered); off-canvas sheet < 1024 px with overlay, focus trap, Esc close.
-- Active item: `--av-bg-muted` pill/row + teal left indicator/icon; `aria-current="page"`.
+- Active item: `--av-bg-muted` pill/row + violet left indicator/icon; `aria-current="page"`.
 - Workspace chip is informational ("InsightFlow demo · Synthetic") - **no fake workspace switcher dropdown**. If a dropdown is added later it can only contain real items (e.g., theme, docs).
 - `Views` are deep links (no save/delete UI until persistence exists). Optional "Save this view" in Accounts may appear only after persistence is implemented (Phase 3+ / localStorage, labelled personal).
 - Bottom status block reads `/health`; on error shows a quiet "API unavailable" state with retry rather than a fake "Live".

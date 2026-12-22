@@ -448,7 +448,7 @@ Optional nightly/manual job: cross-browser (Firefox/WebKit) smoke + Lighthouse r
 | R10 | Saved views/URL state complexity or API mismatches | Medium / Medium | URL state spec in IA §3.4; validate/fallback params; backend dependencies identified before Phase 3; honest sort directions only |
 | R11 | Live assistant behaviour unverified (no key on demo) | Low / Medium | Demo templates remain default and fully tested; live Gateway path kept behind config with mocked tests; contextual drawer works with demo mode |
 | R12 | Test suite runtime/cost on low-power laptop or CI | Low / Low | Tagged smoke vs full runs; reuse built frontend; avoid running live-network tests; cache dependencies |
-| R13 | Design becomes a pastiche of reference products | Medium / Medium | REFERENCE_DECISIONS reject lists; Averta identity rules (teal, 8 px action geometry, pulse motif, honest copy); design review against identity checklist |
+| R13 | Design becomes a pastiche of reference products | Medium / Medium | REFERENCE_DECISIONS reject lists; Averta identity rules (violet, 8 px action geometry, pulse motif, honest copy); design review against identity checklist |
 | R14 | Uncommitted hardening changes get mixed into redesign work | Low / Low | Commit/review Phase 0.1 separately before starting Phase 1; keep docs-only PR separate from code PRs |
 
 ---

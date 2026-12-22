@@ -30,14 +30,14 @@
   --av-border-default: #dfe5ec;
   --av-border-strong: #c7d1dc;
 
-  --av-accent: #0f766e;
-  --av-accent-hover: #0b615b;
-  --av-accent-active: #0a4d48;
-  --av-accent-soft: #eef8f6;
-  --av-accent-border: #b9dfd8;
+  --av-accent: #7c3aed;
+  --av-accent-hover: #6d28d9;
+  --av-accent-active: #5b21b6;
+  --av-accent-soft: #f5f3ff;
+  --av-accent-border: #ddd6fe;
   --av-on-accent: #ffffff;
-  --av-focus-ring: #0f766e;
-  --av-selection: rgba(15, 118, 110, 0.14);
+  --av-focus-ring: #7c3aed;
+  --av-selection: rgba(124, 58, 237, 0.14);
 
   --av-risk-high: #e11d48;
   --av-risk-high-text: #be123c;
@@ -47,21 +47,21 @@
   --av-risk-medium-text: #a1520a;
   --av-risk-medium-soft: #fff7ea;
   --av-risk-medium-border: #fde68a;
-  --av-risk-low: #059669;
-  --av-risk-low-text: #047857;
-  --av-risk-low-soft: #ecfdf5;
-  --av-risk-low-border: #a7f3d0;
+  --av-risk-low: #64748b;
+  --av-risk-low-text: #475569;
+  --av-risk-low-soft: #f1f5f9;
+  --av-risk-low-border: #cbd5e1;
 
-  --av-chart-1: #0f766e;
-  --av-chart-2: #6366f1;
+  --av-chart-1: #7c3aed;
+  --av-chart-2: #2563eb;
   --av-chart-3: #d97706;
   --av-chart-4: #e11d48;
-  --av-chart-5: #059669;
+  --av-chart-5: #64748b;
   --av-chart-neutral: #94a3b8;
   --av-chart-grid: #e6ebf1;
   --av-chart-axis: #5f7186;
   --av-chart-muted: #94a3b8;
-  --av-chart-cursor: rgba(15, 118, 110, 0.06);
+  --av-chart-cursor: rgba(124, 58, 237, 0.06);
   --av-chart-tooltip-bg: #ffffff;
   --av-chart-tooltip-border: #dfe5ec;
   --av-heat-text: #7f1d1d;
@@ -92,14 +92,14 @@
   --mk-navy: #061b31;
   --mk-slate: #4f6178;
   --mk-muted: #56687d;
-  --mk-teal: #0f766e;
-  --mk-teal-bright: #2dd4bf;
-  --mk-cyan: #22d3ee;
+  --mk-teal: #6d28d9;
+  --mk-teal-bright: #a78bfa;
+  --mk-cyan: #60a5fa;
 
   /* Legacy variables kept for components/OpenUI/chart helpers during migration */
   --color-chart-teal: var(--av-chart-1);
-  --color-chart-teal-strong: #0b615b;
-  --color-chart-teal-soft: #99c9c4;
+  --color-chart-teal-strong: #6d28d9;
+  --color-chart-teal-soft: #c4b5fd;
   --color-chart-amber: var(--av-chart-3);
   --color-chart-rose: var(--av-chart-4);
   --color-chart-emerald: var(--av-chart-5);
@@ -143,14 +143,14 @@ html.dark {
   --av-border-default: #24282e;
   --av-border-strong: #343a42;
 
-  --av-accent: #2dd4bf;
-  --av-accent-hover: #5eead4;
-  --av-accent-active: #99f6e4;
-  --av-accent-soft: rgba(45, 212, 191, 0.12);
-  --av-accent-border: rgba(45, 212, 191, 0.3);
-  --av-on-accent: #042f2e;
-  --av-focus-ring: #2dd4bf;
-  --av-selection: rgba(45, 212, 191, 0.18);
+  --av-accent: #a78bfa;
+  --av-accent-hover: #c4b5fd;
+  --av-accent-active: #ddd6fe;
+  --av-accent-soft: rgba(167, 139, 250, 0.14);
+  --av-accent-border: rgba(167, 139, 250, 0.32);
+  --av-on-accent: #1e1338;
+  --av-focus-ring: #a78bfa;
+  --av-selection: rgba(167, 139, 250, 0.2);
 
   --av-risk-high: #fb7185;
   --av-risk-high-text: #fb7185;
@@ -160,21 +160,21 @@ html.dark {
   --av-risk-medium-text: #fbbf24;
   --av-risk-medium-soft: #352711;
   --av-risk-medium-border: #6b4a12;
-  --av-risk-low: #34d399;
-  --av-risk-low-text: #34d399;
-  --av-risk-low-soft: #0f2e25;
-  --av-risk-low-border: #1c5a45;
+  --av-risk-low: #94a3b8;
+  --av-risk-low-text: #cbd5e1;
+  --av-risk-low-soft: #1e293b;
+  --av-risk-low-border: #334155;
 
-  --av-chart-1: #2dd4bf;
-  --av-chart-2: #818cf8;
+  --av-chart-1: #a78bfa;
+  --av-chart-2: #60a5fa;
   --av-chart-3: #fbbf24;
   --av-chart-4: #fb7185;
-  --av-chart-5: #34d399;
+  --av-chart-5: #94a3b8;
   --av-chart-neutral: #64748b;
   --av-chart-grid: #1f2d45;
   --av-chart-axis: #8fa4bb;
   --av-chart-muted: #64748b;
-  --av-chart-cursor: rgba(45, 212, 191, 0.08);
+  --av-chart-cursor: rgba(167, 139, 250, 0.08);
   --av-chart-tooltip-bg: #1c2126;
   --av-chart-tooltip-border: #343a42;
   --av-heat-text: #fecdd3;
@@ -184,8 +184,8 @@ html.dark {
   --av-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
   --av-shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.06);
 
-  --color-chart-teal-strong: #5eead4;
-  --color-chart-teal-soft: #1f5a5c;
+  --color-chart-teal-strong: #c4b5fd;
+  --color-chart-teal-soft: #3b2a63;
 
   /* Dark theme heatmap steps: deep rose surfaces with light text, brighter for higher churn. */
   --av-heat-bg-1: #2b121c;
@@ -720,7 +720,7 @@ html.density-compact .av-table thead th {
 }
 .mk-ink-grid {
   background-image:
-    radial-gradient(circle at 78% 8%, rgba(45, 212, 191, 0.16), transparent 42%),
+    radial-gradient(circle at 78% 8%, rgba(167, 139, 250, 0.2), transparent 42%),
     linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
   background-size: auto, 88px 88px, 88px 88px;
@@ -733,7 +733,7 @@ html.density-compact .av-table thead th {
   overflow: hidden;
 }
 .mk-pulse-line {
-  background: linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.0) 0%, #2dd4bf 30%, #22d3ee 62%, rgba(34, 211, 238, 0) 100%);
+  background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0) 0%, #a78bfa 30%, #60a5fa 62%, rgba(96, 165, 250, 0) 100%);
   height: 1px;
 }
 

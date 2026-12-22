@@ -31,7 +31,7 @@ const TILE_TONES: Record<Tone, string> = {
   teal: "border-brand-100 bg-brand-50/70",
   rose: "border-rose-100 bg-rose-50/70",
   amber: "border-amber-100 bg-amber-50/70",
-  emerald: "border-emerald-100 bg-emerald-50/70",
+  emerald: "border-[var(--av-risk-low-border)] bg-risk-low-soft",
   slate: "border-line bg-panel/70",
 };
 
@@ -331,7 +331,7 @@ const TrendChart = defineComponent({
 const bandClasses: Record<string, string> = {
   high: "border-rose-200 bg-risk-high-soft text-risk-high",
   medium: "border-amber-200 bg-risk-medium-soft text-risk-medium",
-  low: "border-emerald-200 bg-risk-low-soft text-risk-low",
+  low: "border-[var(--av-risk-low-border)] bg-risk-low-soft text-risk-low",
 };
 
 const RiskAccounts = defineComponent({
@@ -499,7 +499,7 @@ export const avertaLibrary = createLibrary({
       components: ["KpiRow", "BarChart", "TrendChart"],
       notes: [
         "- Use KpiRow for headline numbers, BarChart for comparing categories, TrendChart for change over time.",
-        "- Use Chart colors: rose for high risk/bad, emerald for good, amber for medium/caution, teal for neutral emphasis.",
+        "- Use Chart colors: rose for high risk/bad, slate for low risk/good, amber for medium/caution, violet/teal tone for neutral emphasis.",
       ],
     },
     {

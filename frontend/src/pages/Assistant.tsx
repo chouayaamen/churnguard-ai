@@ -368,7 +368,7 @@ export default function Assistant() {
               </div>
             ) : turns.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center px-2 py-10 text-center">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#2dd4bf] to-[#0f766e] text-white">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#a78bfa] to-[#6d28d9] text-white">
                   <Sparkles className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h2 className="mt-3 text-base font-semibold tracking-tight text-ink">

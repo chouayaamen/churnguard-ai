@@ -14,19 +14,19 @@ export function SignalArtwork({ className }: { className?: string }) {
     >
       <defs>
         <linearGradient id="signal-line" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0" />
-          <stop offset="28%" stopColor="#2dd4bf" stopOpacity="0.95" />
-          <stop offset="62%" stopColor="#22d3ee" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+          <stop offset="0%" stopColor="#a78bfa" stopOpacity="0" />
+          <stop offset="28%" stopColor="#a78bfa" stopOpacity="0.95" />
+          <stop offset="62%" stopColor="#60a5fa" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#60a5fa" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="signal-line-soft" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0" />
-          <stop offset="45%" stopColor="#2dd4bf" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+          <stop offset="0%" stopColor="#a78bfa" stopOpacity="0" />
+          <stop offset="45%" stopColor="#a78bfa" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#60a5fa" stopOpacity="0" />
         </linearGradient>
         <radialGradient id="signal-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0" />
+          <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#a78bfa" stopOpacity="0" />
         </radialGradient>
         <pattern id="signal-dots" width="28" height="28" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="1" fill="#ffffff" fillOpacity="0.12" />
@@ -54,7 +54,7 @@ export function SignalArtwork({ className }: { className?: string }) {
         strokeLinecap="round"
         opacity="0.7"
       />
-      <g fill="#2dd4bf">
+      <g fill="#a78bfa">
         <circle cx="408" cy="160" r="3.5" />
         <circle cx="438" cy="232" r="2.8" fillOpacity="0.8" />
         <circle cx="170" cy="232" r="2.6" fillOpacity="0.7" />
@@ -127,7 +127,7 @@ export function CheckList({
           <span
             className={cn(
               "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
-              tone === "ink" ? "bg-mk-bright/15 text-mk-bright" : "bg-[#e7f5f2] text-mk-teal",
+              tone === "ink" ? "bg-mk-bright/15 text-mk-bright" : "bg-[#ede9fe] text-mk-teal",
             )}
             aria-hidden="true"
           >
@@ -172,7 +172,7 @@ export function MarketingCta({
         to={to}
         className={cn(
           base,
-          "border border-transparent bg-[#2dd4bf] text-[#042f2e] hover:bg-[#5eead4]",
+          "border border-transparent bg-[#a78bfa] text-[#1e1338] hover:bg-[#c4b5fd]",
           className,
         )}
       >

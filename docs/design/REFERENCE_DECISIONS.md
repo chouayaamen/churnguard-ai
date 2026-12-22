@@ -43,12 +43,12 @@ Linear contributes **visual identity, typography, surface discipline, and intera
 
 | # | Pattern | How Averta uses it | Guardrail |
 |---|---|---|---|
-| L1 | **Near-black dark surfaces** (`#08090a` family with layered `#0f1113`/`#15181b`/`#1c2126`) | App dark theme + marketing ink hero (`#06121f`, slightly navy to match Averta's navy identity) | Use Averta's navy-tinted ink and teal accent, not Linear's exact tokens |
+| L1 | **Near-black dark surfaces** (`#08090a` family with layered `#0f1113`/`#15181b`/`#1c2126`) | App dark theme + marketing ink hero (`#06121f`, slightly navy to match Averta's navy identity) | Use Averta's navy-tinted ink and violet accent, not Linear's exact tokens |
 | L2 | **Inter with tight display tracking and clear weight hierarchy** | App and marketing typography; 650-weight concise display headings; mono for IDs/code (JetBrains Mono replaces Berkeley Mono) | Keep Averta's larger minimums for app data (13-14 px) rather than Linear's micro sizes |
 | L3 | **Micro-interaction timing/easing** | `100-160 ms cubic-bezier(0.25, 0.46, 0.45, 0.94)` for hover/press/focus; 180-200 ms popover scale/fade; 280 ms drawer | No confetti, no ambient app loops |
 | L4 | **Compact chrome** | 56 px app topbar (more compact than current 78 px and Linear's 73 px marketing header); 32-36 px app controls; 64 px marketing header | Keep 40 px touch targets in app; 44 px on marketing |
 | L5 | **Product-window storytelling** | Marketing hero shows the real dark-theme app in a rounded window with live-looking details and optional floating annotations | Use real screenshots/components of Averta, never Linear's mock app |
-| L6 | **Monochrome line iconography + single accent** | lucide icons inherit text color; teal accent for active nav/links/primary CTA; color reserved for risk and charts | No decorative multi-color icon sets in app chrome |
+| L6 | **Monochrome line iconography + single accent** | lucide icons inherit text color; violet accent for active nav/links/primary CTA; color reserved for risk and charts | No decorative multi-color icon sets in app chrome |
 | L7 | **Keyboard-first & focus discipline** | Command palette, visible focus rings, menu arrow-key behavior, Esc to close | Implement only shortcuts/actions that exist in Averta |
 | L8 | **Reduced-motion support** | CSS `prefers-reduced-motion` overrides + JS guards | Must be part of Phase 1 tokens, not an afterthought |
 | L9 | **Tabbed product showcase** | Marketing `/product` anchors + bento dialogs show different live surfaces; hero product window may cycle pre-set screenshots only on user action (tabs) | Manual tabs only, no autoplay carousel |
@@ -64,7 +64,7 @@ Linear contributes **visual identity, typography, surface discipline, and intera
 | R4 | **1 s hero enter animation** with hidden initial state (`opacity: 0`) | Slower than needed and risks content flash/no-JS; Averta uses a shorter 600-800 ms reveal or CSS-only fade that never leaves content invisible if JS fails |
 | R5 | **Product suite mega menu / "agentic" positioning / feature sprawl** | Averta has 5 app surfaces and no agents platform; a simple 4-5 link header is enough |
 | R6 | **Pricing plan cards & tier comparison** | No commercial offer; copying Stripe-like pricing/plan rows would fabricate fees (see Stripe reject) |
-| R7 | **Deep navy-to-purple gradient borders / colored glow** (`linear-gradient(285deg, #bac0cb, #767caf)`, `#be05ff ...`) | Averta's identity is teal/cyan signal pulse on navy/ink, not purple gradient borders |
+| R7 | **Deep navy-to-purple gradient borders / colored glow** (`linear-gradient(285deg, #bac0cb, #767caf)`, `#be05ff ...`) | Averta's identity is violet/cyan signal pulse on navy/ink, not purple gradient borders |
 | R8 | **Pill-shaped primary buttons everywhere** | Averta adopts 8 px rounded rectangles for actions to keep a distinct geometric signature and align with inputs/tables; pills remain for chips/status |
 | R9 | **Linear's copy/structure** ("Where your teams plan, build, and review software", footer groups) | Do not reuse wording, footer categories, or product naming |
 | R10 | **9,000 px marketing page density** | Averta's landing targets <= ~7,000 px desktop and <= ~10,000 px mobile with tighter sections |
@@ -105,8 +105,8 @@ Attio contributes **application UX architecture**: navigation, tables, filters/v
 | A8 | **Report-card shell + chart-to-records drill-down** | Overview widgets get consistent headers, snapshot/source chip, optional copy-link/export-menu actions where supported; chart segments/rows link to filtered `/app/accounts` or Account 360; "View data table" toggle | Do not add fake edit/duplicate/delete menus unless backed by real functionality; start with Copy link / View accounts / View as table |
 | A9 | **Freshness / snapshot indicator** | Snapshot chip ("Snapshot 2024-12-31") + refresh button in Overview/Model Lab/topbar | Do not imply real-time; copy says "snapshot", not "live data" |
 | A10 | **Multi-select action bar** | Bottom floating bar when rows are selected: N selected, Copy IDs, Export CSV (selected/filtered), Clear; optionally "Ask Averta about selected" later | Read-only only; no Add to list / send email / delete / workflow actions |
-| A11 | **Light neutral surface stack + single accent** | Light workspace surfaces `#f7f8fa` canvas, `#ffffff` surface, `#f3f5f8` subtle, hairline borders, navy text, teal accent (Averta's own) | Keep risk semantics; no Attio blue; multi-hue palette only inside charts |
-| A12 | **Light/Dark/System + density control** | Preferences popover with Light/Dark/System segmented control + table density; localStorage persisted | No full settings page with fake profile/members/billing; no accent color proliferation (keep one teal accent) |
+| A11 | **Light neutral surface stack + single accent** | Light workspace surfaces `#f7f8fa` canvas, `#ffffff` surface, `#f3f5f8` subtle, hairline borders, navy text, violet accent (Averta's own) | Keep risk semantics; no Attio blue; multi-hue palette only inside charts |
+| A12 | **Light/Dark/System + density control** | Preferences popover with Light/Dark/System segmented control + table density; localStorage persisted | No full settings page with fake profile/members/billing; no accent color proliferation (keep one violet accent) |
 | A13 | **Empty states, shortcuts, tooltips, toasts, kebab menus** | Reusable primitives with real actions; e.g., empty Accounts result -> Clear filters; export/copy -> toast | No fake skeleton loading screens beyond real query states |
 | A14 | **Accessible menus/dialogs/popovers** | Shared primitives with roles, focus trap, Esc, outside click, return focus | Follow Attio's *intent* with modern ARIA, not just visual mimicry |
 
@@ -119,7 +119,7 @@ Attio contributes **application UX architecture**: navigation, tables, filters/v
 | AR3 | **Ultra-compact 12-13 px tables & tiny controls** | Averta's portfolio reviewers and data tables (money, probabilities) need 13-14 px minimum and comfortable row hit areas |
 | AR4 | **Multi-colour chart palette on chrome / colored noun icons** | Clutters the calm neutral workspace; Averta uses monochrome nav icons and reserves color for risk/charts |
 | AR5 | **Full boolean filter builder & drag-resize dashboards** | Too much complexity/persistence for v1; start with flat filters + preset views + URL state |
-| AR6 | **11-colour accent swatches** | Theme/accent proliferation hurts chart/risk legibility and brand consistency; one teal accent |
+| AR6 | **11-colour accent swatches** | Theme/accent proliferation hurts chart/risk legibility and brand consistency; one violet accent |
 | AR7 | **Kanban, confetti, celebratory motion, emoji icons as UI** | Analytics decision support; keep calm motion, no gimmicks |
 | AR8 | **Share/access popovers, roles, invite modals, member tables** | No auth/workspace model; showing disabled/fake versions violates "no dead ends" |
 | AR9 | **Attio brand assets, Inter Display font files, help screenshots, "Ask Attio" naming** | Do not copy proprietary assets or phrasing; recreate patterns with Averta identity |
@@ -151,14 +151,14 @@ Stripe contributes **marketing narrative, editorial layout and conversion craft*
 | # | Pattern | How Averta uses it | Guardrail |
 |---|---|---|---|
 | S1 | **Hero formula** | Home hero: eyebrow proof ("Synthetic InsightFlow portfolio · 12,138 scored accounts · snapshot 2024-12-31"), outcome H1 ("Know which accounts are slipping - before renewal."), one-line subhead, primary **Open live demo** + secondary **Explore the product**, real product window (dark theme) with original pulse artwork | No Stripe gradient ribbons/indigo; no 300-weight thin type; no duplicate aria-hidden H1; no fake logo marquee |
-| S2 | **Editorial guide-line container** | Marketing max container 1240 px, inner 1232 px, 1 px guide lines at container edges and bento wrappers (light teal-tinted hairline `#e5edf5` -> `#e3edf3`) | Subtle, decorative only; hidden below 1024 px where gutters are tight |
+| S2 | **Editorial guide-line container** | Marketing max container 1240 px, inner 1232 px, 1 px guide lines at container edges and bento wrappers (light violet-tinted hairline `#e5edf5` -> `#e3edf3`) | Subtle, decorative only; hidden below 1024 px where gutters are tight |
 | S3 | **Alternating white / soft / ink bands** | Home: ink hero -> white problem -> white/product bento -> soft proof stats -> soft Ask Averta -> ink "Under the hood" architecture -> soft honest-by-design -> soft final CTA -> ink footer; product/model pages alternate white/soft with one ink band | Keep landing <= ~7,000 px at 1440 and <= ~10,000 px at 390; one dark band, not a gradient showcase |
 | S4 | **Interactive bento cards with accessible dialogs** | 5-6 capability cards (Command Center, Accounts & Account 360, Cohorts, Model Lab, Ask Averta, API/lineage); each is a `<button>` opening a dialog with description, 3-5 checkmarked capabilities, real screenshot/metric, CTA "Open live view" + "Read more" | Only real features; no fake "duplicate/delete/edit"; dialog content grounded in audit |
 | S5 | **Two-tone section headings** | Marketing H2s: lead clause in navy + continuation in slate on the same line/adjacent (`Know the exposure. See the reason.`), using Averta type scale 28-40 px weight 600 | Not Stripe's 300-weight/32 px exact style; keep contrast for muted continuation >= 4.5:1 or treat as large text >=3:1 |
 | S6 | **Interactive proof metrics** | Four real proof points as accessible stat buttons: 12,138 accounts / $3.53M MRR; 2,703 high-risk / $562K (16.0%); ROC-AUC 0.765 / PR-AUC 0.160; 4.22x top-5% churn capture lift. Clicking/tabbing switches a short caption + simple mini visual (real data/screenshot) | Inactive stat text must remain readable (target AA); no fake "$1.9T" style scale; label synthetic snapshot; no autoplay |
-| S7 | **Product mockup + floating annotations** | Hero and product sections place a real redesigned-app product window over a restrained teal/ink pulse backdrop with 2-4 white annotation callouts ("MRR exposure", "Driver breakdown", "Threshold policy", "Ask Averta"); annotations collapse to bullets <1024 px | Annotations decorative `aria-hidden`; real screenshot must stay legible; no stock photos |
+| S7 | **Product mockup + floating annotations** | Hero and product sections place a real redesigned-app product window over a restrained violet/ink pulse backdrop with 2-4 white annotation callouts ("MRR exposure", "Driver breakdown", "Threshold policy", "Ask Averta"); annotations collapse to bullets <1024 px | Annotations decorative `aria-hidden`; real screenshot must stay legible; no stock photos |
 | S8 | **Metric + UI proof cards** | Case-study-style blocks for the synthetic InsighFlow portfolio using real questions: "Which segments carry high-risk MRR?", "Why is Account #12136 flagged?", "What happens if we contact 50% of high-risk accounts at a 20% success rate?" -> show real KPI/mock cards + synthetic label | Never present InsightFlow as a real customer or claim real saved revenue; hypothetical scenarios labelled hypothetical |
-| S9 | **Two-CTA pattern** | Every hero/section CTA pair: primary teal "Open live demo" / "Inspect Model Lab" + secondary outline/text "Explore the product" / "View on GitHub" / "Read API docs"; stacked full-width on mobile | Don't invent "Contact sales"; secondary links must be real |
+| S9 | **Two-CTA pattern** | Every hero/section CTA pair: primary violet "Open live demo" / "Inspect Model Lab" + secondary outline/text "Explore the product" / "View on GitHub" / "Read API docs"; stacked full-width on mobile | Don't invent "Contact sales"; secondary links must be real |
 | S10 | **Lightweight product subnav + mobile sheet** | `/product` sticky 48 px anchor bar (horizontally scrollable chips on mobile); marketing mobile sheet with 18 px rows, focus trap, pinned CTA; `aria-expanded` on trigger | Far smaller than Stripe's mega menus; no accordion unless sub-items exist |
 | S11 | **Dark architecture section** | Ink "Under the hood" band with pipeline node diagram (Generate -> Validate -> Snapshots & Labels -> Train/Backtest -> Explain -> Score -> Serve; PostgreSQL, FastAPI, HistGradientBoosting, SHAP, OpenUI) + short CLI snippet + real counts | Use Averta's own diagram, not Stripe's node visuals; only real tech/metrics; optional slow pulse line animated under reduced-motion rules |
 | S12 | **Data tables & FAQ disclosures** | Marketing model page can show metric tables with hairline borders; use native `<details>/<summary>` for FAQ/limitations lists on marketing model page | No fake pricing table; keep tables responsive (scroll inside container) |
@@ -169,7 +169,7 @@ Stripe contributes **marketing narrative, editorial layout and conversion craft*
 
 | # | What Stripe does | Why Averta rejects it |
 |---|---|---|
-| SR1 | **Brand assets**: indigo `#533afd`, Söhne/Source Code Pro fonts, flowing rainbow gradient ribbons, proprietary product illustrations, customer logos, photography | Proprietary identity; Averta uses its own teal/navy/pulse language, Inter + JetBrains Mono, and real app visuals |
+| SR1 | **Brand assets**: indigo `#533afd`, Söhne/Source Code Pro fonts, flowing rainbow gradient ribbons, proprietary product illustrations, customer logos, photography | Proprietary identity; Averta uses its own violet/navy/pulse language, Inter + JetBrains Mono, and real app visuals |
 | SR2 | **Mega menus (30+ links) and 91-link footer** | Averta has six real surfaces; large menus create dead links and maintenance burden. Use <=5 top links and <=20 footer links |
 | SR3 | **15,000-20,000 px pages / 30+ product catalogue** | Focused portfolio product; target <= ~7,000 px home desktop; one Product page and one Model & data page |
 | SR4 | **Gradient ribbons/blobs inside product UI** | Marketing-only restraint; app surfaces stay neutral and calm (Linear/Attio discipline) |
@@ -187,8 +187,8 @@ Stripe contributes **marketing narrative, editorial layout and conversion craft*
 
 | Averta need | Linear | Attio | Stripe | Decision |
 |---|---|---|---|---|
-| Dark theme look & feel | Strong near-black surfaces, Inter, tight tracking, subtle borders | Light workspace emphasis | Dark bands within light site | **Linear dark tokens + Averta navy/teal** for app dark + marketing ink bands |
-| Light workspace | - | Neutral `#fcfcfc`/`#f6f6f6` surfaces, hairlines, compact tables | White editorial | **Attio-style neutral surfaces with Averta navy text/teal accent** |
+| Dark theme look & feel | Strong near-black surfaces, Inter, tight tracking, subtle borders | Light workspace emphasis | Dark bands within light site | **Linear dark tokens + Averta navy/violet** for app dark + marketing ink bands |
+| Light workspace | - | Neutral `#fcfcfc`/`#f6f6f6` surfaces, hairlines, compact tables | White editorial | **Attio-style neutral surfaces with Averta navy text/violet accent** |
 | Marketing hero | Product window on dark, precise type | Very long marketing narrative | Outcome-first hero + proof + dual CTA + artwork | **Stripe hero formula + Linear dark surface + Averta pulse art + real product window** |
 | Marketing proof | Product screens in sections | Help/demo screenshots | Interactive stats + metric cards + case studies | **Real Averta metrics + interactive stat selector + real product visuals** |
 | Tables | - | Dense, rich cells, footer calculations, column menu | Pricing comparison tables | **Attio table pattern with Averta readability floors** |
@@ -200,22 +200,22 @@ Stripe contributes **marketing narrative, editorial layout and conversion craft*
 | Motion | 100-160 ms micro easing, reduced-motion rules, but ambient loops | Documented UI states; unofficial motion not verified | 0.24-0.3 s transitions, card hovers, marquees | **Linear timing + reduced motion; no ambient app loops; one-time marketing reveal; no marquee** |
 | Typography | Inter + tight display, 44->24 px hero | Inter/Inter Display marketing; app ~12-13 px | Söhne 300 large display | **Inter Variable 600-650 + JetBrains Mono; app data >=13 px; marketing hero 32->60 px** |
 | Radii/shadows | 4-24 px radii, sparse shadows | ~8-16 px controls/cards, minimal shadows | 4-6 px small radii, flat cards | **4/6/8/12/16 + pills; border-first cards; shadows for overlays/windows only** |
-| Color | Monochrome + white CTA + purple accents | Neutral + blue action + pastel tags + chart hues | White/navy/indigo + gradient art | **Averta teal + navy + risk semantics; chart hues only in charts; marketing pulse gradient only as artwork** |
+| Color | Monochrome + white CTA + purple accents | Neutral + blue action + pastel tags + chart hues | White/navy/indigo + gradient art | **Averta violet + navy + risk semantics; chart hues only in charts; marketing pulse gradient only as artwork** |
 
 ---
 
 ## 5. How Averta maintains its own identity
 
 1. **Name & narrative.** Averta is about *averting* churn for the fictional InsightFlow B2B SaaS; the brand owns a clear POV - decision support, not automation. None of the reference sites share this story.
-2. **Signal pulse motif.** The logo's signal-pulse crossbar becomes the ownable visual idea: a teal-to-cyan pulse line over ink/navy with hairline grid guides and restrained glow. It appears in the marketing hero/architecture, empty states, and tiny brand moments - never as Stripe-style rainbow ribbons or Linear's purple gradient borders.
-3. **Teal as the single action accent.** `#0f766e` (light) / `#2dd4bf` (dark) instead of Attio/Stripe blue or Linear's purple; risk rose/amber/emerald stay semantic. No accent color picker.
+2. **Signal pulse motif.** The logo's signal-pulse crossbar becomes the ownable visual idea: a violet-to-cyan pulse line over ink/navy with hairline grid guides and restrained glow. It appears in the marketing hero/architecture, empty states, and tiny brand moments - never as Stripe-style rainbow ribbons or Linear's purple gradient borders.
+3. **violet as the single action accent.** `#7c3aed` (light) / `#a78bfa` (dark) instead of Attio/Stripe blue or Linear's purple; risk rose/amber/slate stay semantic. No accent color picker.
 4. **Ink-navy, not pure black or Stripe navy.** Marketing ink `#06121f` / app dark `#08090a` with Averta navy-tinted light text `#0b1f33`; distinct from Linear's pure grayscale and Stripe's `#061b31`.
 5. **Inter + JetBrains Mono.** Bundled open-source fonts with tabular numerals; no proprietary Söhne/Berkeley Mono/Inter Display copies.
 6. **8 px action geometry.** Buttons/inputs are 8 px rounded rectangles (between Stripe's 4 px and Linear's pills); pills are reserved for status/filter/eyebrow chips and avatars. Cards use 12 px, dialogs 16 px, product window 20 px.
 7. **Density with a readability floor.** Workspace density inspired by Attio but never below 13 px data / 14 px body; compact 36 px rows are opt-in density, default 44 px.
 8. **Honesty as creative material.** Synthetic-data badges, censoring/suppression semantics, non-causal disclaimers, "hypothetical" scenario labels, ranking-signal caveats, and a Limitations tab are presented confidently as proof of rigor - not hidden in footnotes. Marketing uses only real Averta metrics.
 9. **Read-only confidence.** No fake create/delete/share flows. The demo's no-sign-up, read-only nature is stated up front; actions are genuinely available ones (filter, inspect, drill down, export displayed data, ask, share a URL).
-10. **One coherent system across the front door and the workspace.** The marketing hero shows the real dark-theme workspace built from the same tokens; the app's light theme shares the same type, spacing, icon language, and teal/risk palette as the marketing light sections; the OpenUI answer components use the same primitives.
+10. **One coherent system across the front door and the workspace.** The marketing hero shows the real dark-theme workspace built from the same tokens; the app's light theme shares the same type, spacing, icon language, and violet/risk palette as the marketing light sections; the OpenUI answer components use the same primitives.
 
 ---
 

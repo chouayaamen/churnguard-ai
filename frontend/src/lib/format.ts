@@ -24,7 +24,7 @@ export const RISK_META: Record<
     label: "Low risk",
     text: "text-risk-low",
     bg: "bg-risk-low-soft",
-    border: "border-emerald-200 dark:border-emerald-900/60",
+    border: "border-[var(--av-risk-low-border)]",
     dot: "bg-risk-low",
     chart: "var(--av-chart-5)",
   },

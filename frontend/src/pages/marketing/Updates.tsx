@@ -70,7 +70,7 @@ export default function Updates() {
               <li key={update.title} className="relative">
                 <span
                   className={`absolute -left-[31px] top-2 h-2.5 w-2.5 rounded-full border-2 border-white sm:-left-[39px] ${
-                    index === 0 ? "bg-mk-teal" : "bg-[#b9cfd0]"
+                    index === 0 ? "bg-mk-teal" : "bg-[#c4b5fd]"
                   }`}
                   aria-hidden="true"
                 />

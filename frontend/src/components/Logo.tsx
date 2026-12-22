@@ -4,7 +4,7 @@ import { cn } from "../lib/format";
 
 /**
  * Averta brand mark: a stylized "A" with a signal-pulse crossbar on a
- * teal-to-navy rounded tile. Uses a per-instance gradient id so multiple
+ * violet-to-navy rounded tile. Uses a per-instance gradient id so multiple
  * logos can render on the same page safely.
  */
 export function AvertaLogo({ className }: { className?: string }) {
@@ -13,7 +13,7 @@ export function AvertaLogo({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden shadow-md shadow-teal-900/20",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden shadow-md shadow-violet-900/20",
         className,
       )}
     >
@@ -27,8 +27,8 @@ export function AvertaLogo({ className }: { className?: string }) {
             y2="38"
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor="#2dd4bf" />
-            <stop offset="0.5" stopColor="#0f766e" />
+            <stop stopColor="#a78bfa" />
+            <stop offset="0.5" stopColor="#6d28d9" />
             <stop offset="1" stopColor="#0b1f33" />
           </linearGradient>
         </defs>

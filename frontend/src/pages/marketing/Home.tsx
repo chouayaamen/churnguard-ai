@@ -255,7 +255,7 @@ export default function Home() {
             </span>
             <h1 className="mk-hero-h1 mt-6 text-mk-text">
               Know which accounts are slipping{" "}
-              <span className="text-[#5eead4]">— before renewal.</span>
+              <span className="text-[#c4b5fd]">— before renewal.</span>
             </h1>
             <p className="mk-lead mt-6 max-w-2xl">
               Averta turns account-level churn probabilities into a revenue briefing: where MRR is
@@ -396,7 +396,7 @@ export default function Home() {
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setActiveBento(item)}
-                className={`group flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-mk-guide bg-white p-5 text-left transition duration-150 hover:border-[#b9d9d4] hover:shadow-[0_12px_32px_-20px_rgba(6,27,49,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-teal sm:p-6 ${
+                className={`group flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-mk-guide bg-white p-5 text-left transition duration-150 hover:border-[#d8ccf8] hover:shadow-[0_12px_32px_-20px_rgba(6,27,49,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-teal sm:p-6 ${
                   index === 0 ? "xl:col-span-4" : index === 1 ? "xl:col-span-2" : "xl:col-span-2"
                 }`}
               >
@@ -406,7 +406,7 @@ export default function Home() {
                       <p className="mk-eyebrow text-mk-teal">{item.eyebrow}</p>
                       <h3 className="mk-h3 mt-2 text-mk-navy">{item.title}</h3>
                     </div>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-mk-guide bg-mk-soft text-mk-slate transition-colors group-hover:border-[#b9d9d4] group-hover:text-mk-teal">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-mk-guide bg-mk-soft text-mk-slate transition-colors group-hover:border-[#d8ccf8] group-hover:text-mk-teal">
                       <Expand className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                   </div>

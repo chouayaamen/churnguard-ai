@@ -46,7 +46,7 @@ Supporting positioning pillars:
 
 - **Name:** Averta - to avert, to turn away. Churn prevention, not churn prediction for its own sake.
 - **Tagline territory:** "See the risk. Know the why. Act before renewal." / "The signal before churn."
-- **Visual motif:** the **signal pulse** already present in the Averta logo's crossbar - a teal pulse line moving through a navy field, supported by hairline grid guides. This motif carries the brand across the marketing site, charts, and product chrome without borrowing another company's artwork.
+- **Visual motif:** the **signal pulse** already present in the Averta logo's crossbar - a violet pulse line moving through a navy field, supported by hairline grid guides. This motif carries the brand across the marketing site, charts, and product chrome without borrowing another company's artwork.
 - **Tone:** calm, precise, candid. Short declarative claims backed by real numbers; no hype, no fake scale, no invented customers.
 
 ---
@@ -146,7 +146,7 @@ These principles should resolve design debates during implementation.
 
 1. **Answer first, evidence one step away.** Each page opens with the decision-grade summary (KPIs, headline, flagged accounts); charts and tables provide the proof directly below or via drill-down. (Attio's chart-to-records pattern; Stripe's outcome-first headlines.)
 2. **Every chart should lead somewhere.** Where the data supports it, a chart segment, KPI, or table row should open the matching filtered Accounts view or Account 360 instead of being a dead end.
-3. **Calm chrome, meaningful color.** Neutral surfaces, one teal action accent, risk colors reserved for risk; chart palettes stay inside charts. (Linear restraint + Attio neutral data workspace.)
+3. **Calm chrome, meaningful color.** Neutral surfaces, one violet action accent, risk colors reserved for risk; chart palettes stay inside charts. (Linear restraint + Attio neutral data workspace.)
 4. **Readable density, not tiny density.** Compact tables and sidebars are good; 10 px essential data is not. Minimum 13 px for table data and at least 36-40 px interactive targets in the main workspace. (Audit finding + Attio adaptation caveat.)
 5. **State lives in the URL.** Filters, sort, tabs, scenario parameters, and selected model settings are shareable, bookmarkable, and survive reload/back/forward.
 6. **Keyboard first, mouse friendly.** A command palette (Ctrl/Cmd+K), `/` to search accounts, visible focus rings, proper tabs/menus/dialogs.
