@@ -1,8 +1,9 @@
 # Averta Redesign - Implementation Status
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 **Blueprint:** `docs/product/*`, `docs/design/*`, `docs/architecture/IMPLEMENTATION_ROADMAP.md`
-**Rules honored:** no commits, pushes, or deploys were performed; pre-existing uncommitted work was preserved and extended; legacy Streamlit dashboard and ML artifacts were not modified; demo data remains synthetic snapshot `2024-12-31`.
+**Deployment status:** committed as `2019691` ("Redesign Averta with Signal design system, marketing site, and /app workspace"), pushed to `origin/main`, auto-deployed by Render, and verified live at https://averta-demo.onrender.com on 2026-12-22.
+**Preservation rules honored:** pre-existing uncommitted work was preserved and extended; legacy Streamlit dashboard and ML artifacts were not modified; demo data remains synthetic snapshot `2024-12-31`; `.env`, `frontend/dist`, node_modules, and Playwright artifacts were not committed.
 
 ## 1. Phase summary
 
@@ -19,7 +20,9 @@
 | 8 - Marketing website | **Complete** | Home, Product, `/model-and-data`, About, Updates, marketing 404, `/demo` redirect; real fresh screenshots, original pulse artwork, bento dialogs, accessible proof-stat tabs, mobile sheet, simplified footer |
 | 9 - QA, docs & launch readiness | **Complete for working tree** | Typecheck/build, 117 backend unit tests, Ruff/mypy/format, 43 Playwright tests incl. responsive matrix at 6 widths + axe on 16 routes + dark theme; README/docs/frontend README/screenshots/status updated. Deployment intentionally not performed |
 
-**Current phase:** Implementation finished in the working tree; awaiting user review and explicit permission to commit, push, and deploy.
+**Current phase:** **Complete and deployed.** Commit `2019691` is on `origin/main`; Render built and released it; live smoke checks pass. GitHub Actions CI was `in_progress` when checked during the deploy; see the repository Actions tab for final status.
+
+**Live deployment verification (2026-12-22):** root HTML title is now "Averta - Churn risk briefing workspace"; `GET /accounts?limit=1` returns the new `aggregates`; Playwright live smoke passed for marketing Home, Product, Model & data, About, workspace Overview KPIs, cold deep link `/app/accounts/12136`, clean "Account not found" state for `/app/accounts/999999`, legacy `/accounts?risk_band=high&sort=priority_desc` redirect, Accounts search + CSV download, Ask Averta demo answer with "Demo templates · no API key", and no horizontal overflow across 9 routes at 390 px.
 
 ## 2. Implemented features
 
@@ -97,8 +100,8 @@ Deterministic E2E server (`frontend/e2e/serve.mjs`) blanks `THESYS_API_KEY`, `OP
 
 ## 5. Known issues / limitations / assumptions
 
-- **Not committed / pushed / deployed.** The Render live URL still serves the previous version until the user authorizes commit + deploy. No git commit was created.
-- **Backend integration tests** were not executed locally; they require a disposable PostgreSQL database ending in `_test`. CI now runs the full suite as before. New unit tests cover aggregates + CSV export.
+- **Deployment completed:** commit `2019691` pushed to `origin/main`; Render auto-deployed and the live URL now serves the redesign. CI status was still `in_progress` when checked.
+- **Backend integration tests** were not executed locally; they require a disposable PostgreSQL database ending in `_test`. CI runs the full suite as before. New unit tests cover aggregates + CSV export.
 - **Cross-browser:** Playwright suite runs Chromium only. Firefox/WebKit smoke tests and Lighthouse were not run; performance is measured from the Vite production build output only.
 - **Live OpenUI Gateway inference** is not exercised in tests (no key on the demo); deterministic demo templates and mocked backend tests remain the verified path.
 - **Contextual Ask Averta** is implemented as `/app/assistant?account=ID` with a context chip and automatic account reference in the question, not as a dockable side drawer on every page (deferred enhancement; no assistant API change).
@@ -112,11 +115,9 @@ Deterministic E2E server (`frontend/e2e/serve.mjs`) blanks `THESYS_API_KEY`, `OP
 
 ## 6. Remaining tasks / next exact steps
 
-1. **User review** of the working tree diff + screenshots `docs/screenshots/v3-*.png`.
-2. **After explicit permission:** create a feature branch and commit (suggested message: `Redesign Averta with Signal design system, marketing site, and /app workspace`). Do not include `.env`, `frontend/dist`, `test-results`, or `playwright-report` (all ignored).
-3. **After explicit permission:** push and deploy via Render Blueprint; post-deploy smoke: `/`, `/product`, `/model-and-data`, `/app`, cold-cache deep link `/app/accounts/12136`, legacy `/accounts?...` redirect, `/docs`, `/assistant/status` (demo template mode), CSV export header.
-4. **CI verification:** confirm the new `e2e` job passes on GitHub Actions (PostgreSQL integration + Playwright).
-5. **Optional follow-ups:** dockable Ask Averta side drawer; custom localStorage saved views; Firefox/WebKit + Lighthouse runs; minor home-page trimming; trim `frontend/dist` rebuild artifacts as needed.
+1. **Done:** committed `2019691` on `main`, pushed to `origin/main`, Render auto-deployed, and live smoke checks passed (see verification note above).
+2. **CI verification:** confirm the new `e2e` job (and existing backend/frontend jobs) pass on GitHub Actions for commit `2019691`; the run was `in_progress` at last check.
+3. **Optional follow-ups:** dockable Ask Averta side drawer; custom localStorage saved views; Firefox/WebKit + Lighthouse runs; minor home-page trimming; custom domain/monitoring if desired.
 
 ## 7. Assumptions recorded
 
