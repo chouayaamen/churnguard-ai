@@ -72,10 +72,10 @@ function SidebarContent({
         )}
       >
         <Link
-          to="/app"
+          to="/"
           onClick={onNavigate}
           className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--av-focus-ring)]"
-          aria-label="Averta application home"
+          aria-label="Averta home"
         >
           <AvertaLogo className="h-8 w-8 rounded-[10px] shadow-none" />
           {!collapsed ? (

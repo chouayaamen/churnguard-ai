@@ -117,7 +117,7 @@ test.describe("Application shell", () => {
     expect(await page.evaluate(() => localStorage.getItem("averta-theme"))).toBe("light");
   });
 
-  test("sidebar navigation and mobile drawer work", async ({ page }) => {
+  test("sidebar navigation, brand-to-landing link, and mobile drawer work", async ({ page }) => {
     await page.goto("/app");
     const primaryNav = page.getByRole("navigation", { name: "Primary" });
     await expect(primaryNav).toBeVisible();
@@ -125,6 +125,13 @@ test.describe("Application shell", () => {
     await expect(page).toHaveURL(/\/app\/model$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Model Lab");
 
+    // Brand logo at the top of the workspace returns to the public landing page.
+    await page.getByRole("complementary", { name: "Sidebar" }).getByRole("link", { name: "Averta home" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Know which accounts are slipping");
+
+    // Back to the workspace for the remaining checks.
+    await page.goto("/app");
     // Preset view link in sidebar opens filtered Accounts.
     await primaryNav.getByRole("link", { name: /Enterprise at risk/ }).click();
     await expect(page).toHaveURL(/\/app\/accounts\?risk_band=high&plan=enterprise&sort=mrr_desc$/);
