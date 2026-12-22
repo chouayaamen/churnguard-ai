@@ -23,7 +23,9 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      {/* Router transitions stay off: with React 19.3 + Suspense/lazy routes, transition updates
+          can remain pending behind the previous screen, leaving URL and UI out of sync. */}
+      <BrowserRouter useTransitions={false}>
         <App />
       </BrowserRouter>
     </QueryClientProvider>

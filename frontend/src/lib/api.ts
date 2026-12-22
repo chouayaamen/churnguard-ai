@@ -39,7 +39,12 @@ export async function apiGet<T>(
   }
   let response: Response;
   try {
-    response = await fetch(url.toString(), { headers: { Accept: "application/json" } });
+    response = await fetch(url.toString(), {
+      headers: { Accept: "application/json" },
+      // API paths such as /accounts/:id share a URL with an SPA route; never let the browser
+      // replay a cached HTML document for a JSON request.
+      cache: "no-store",
+    });
   } catch (error) {
     throw new ApiError(
       `Cannot reach the Averta API at ${API_BASE || window.location.origin}. Is the FastAPI server running? (${String(error)})`,
@@ -57,7 +62,14 @@ export async function apiGet<T>(
     }
     throw new ApiError(message, response.status);
   }
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new ApiError(
+      "The Averta API returned an unexpected response instead of JSON. Please retry.",
+      response.status,
+    );
+  }
 }
 
 export interface AssistantStatus {
@@ -385,12 +397,51 @@ export interface AccountSummary {
   risk_rank?: number;
 }
 
+export interface AccountsAggregates {
+  total_mrr: number;
+  mean_churn_probability: number | null;
+  high_risk_accounts: number;
+  medium_risk_accounts: number;
+  low_risk_accounts: number;
+  high_risk_mrr: number;
+}
+
 export interface AccountsResponse {
   total: number;
   limit: number;
   offset: number;
   snapshot_date: string;
   items: AccountSummary[];
+  aggregates: AccountsAggregates;
+}
+
+/** Build an absolute/relative API URL with the same filtering convention as apiGet. */
+export function apiUrl(
+  path: string,
+  params?: Record<string, string | number | boolean | null | undefined>,
+): string {
+  const url = API_BASE ? new URL(`${API_BASE}${path}`) : new URL(path, window.location.origin);
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && value !== "") {
+        url.searchParams.set(key, String(value));
+      }
+    });
+  }
+  return url.toString();
+}
+
+/** Trigger the server-streamed CSV export for every account matching the filters. */
+export function exportAccountsCsv(
+  params?: Record<string, string | number | boolean | null | undefined>,
+): void {
+  const link = document.createElement("a");
+  link.href = apiUrl("/accounts/export.csv", params);
+  link.download = "";
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }
 
 export interface AccountDetail extends AccountSummary {

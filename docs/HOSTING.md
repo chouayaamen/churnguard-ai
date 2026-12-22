@@ -149,3 +149,7 @@ No database URL, `.env`, API key, or credential is required by the hosted demo.
   build context includes `frontend/` (the root `.dockerignore` excludes only `node_modules`/`dist`).
 - **Out-of-memory on a small instance:** the service starts around 250–350 MB RSS with the full
   history; use a 512 MB+ instance and avoid concurrent heavy calls on a free plan.
+
+## Redesign routing note (Signal frontend, 2026-12)
+
+The single-container deploy (Dockerfile.deploy / render.yaml) is unchanged: FastAPI serves the built SPA and API from one origin. The marketing site is served at `/`, the workspace at `/app`, and `/docs` / `/redoc` remain at root. Legacy HTML navigations redirect to `/app/...`; no new environment variables or secrets are required. Render sleep behavior is unchanged; the marketing home is part of the initial bundle for fast first paint.

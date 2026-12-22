@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 from datetime import date
 from pathlib import Path
@@ -553,27 +555,73 @@ def test_same_origin_frontend_static_serving(
         static_dir=static_dir,
     )
     html_headers = {"Accept": "text/html,application/xhtml+xml"}
+    json_headers = {"Accept": "application/json"}
     with TestClient(app) as client:
-        # Browser navigations to client-side routes return the SPA shell, including paths
-        # that collide with JSON API routes (/accounts and /accounts/{id}).
-        for spa_path in ("/", "/accounts", "/accounts/123", "/cohorts", "/model", "/assistant"):
+        # Marketing routes and the /app workspace return the SPA shell; HTML is never cached.
+        for spa_path in (
+            "/",
+            "/product",
+            "/model-and-data",
+            "/about",
+            "/updates",
+            "/app",
+            "/app/accounts",
+            "/app/accounts/123",
+            "/app/cohorts",
+            "/app/model",
+            "/app/assistant",
+        ):
             page = client.get(spa_path, headers=html_headers)
             assert page.status_code == 200, spa_path
             assert "<title>Averta</title>" in page.text
             assert page.headers["content-type"].startswith("text/html")
+            assert page.headers["cache-control"] == "no-store", spa_path
+            assert "accept" in page.headers["vary"].lower(), spa_path
 
-        # API fetches keep hitting JSON endpoints because they send Accept: application/json.
-        accounts = client.get(
-            "/accounts", params={"limit": 5}, headers={"Accept": "application/json"}
+        # Legacy app URLs redirect only for HTML navigations, preserving query strings.
+        legacy = (
+            ("/accounts", "/app/accounts"),
+            (
+                "/accounts?risk_band=high&sort=priority_desc",
+                "/app/accounts?risk_band=high&sort=priority_desc",
+            ),
+            ("/accounts/123", "/app/accounts/123"),
+            ("/cohorts?months=6", "/app/cohorts?months=6"),
+            ("/model?tab=threshold", "/app/model?tab=threshold"),
+            ("/assistant", "/app/assistant"),
+            ("/demo", "/app"),
         )
+        for source, target in legacy:
+            redirect = client.get(source, headers=html_headers, follow_redirects=False)
+            assert redirect.status_code == 302, source
+            assert redirect.headers["location"] == target, source
+
+        # API fetches keep hitting JSON endpoints; they are never redirected to the SPA.
+        accounts = client.get("/accounts", params={"limit": 5}, headers=json_headers)
         assert accounts.status_code == 200
         assert accounts.json()["total"] == 2700
-        detail = client.get("/accounts/1", headers={"Accept": "application/json"})
+        assert "aggregates" in accounts.json()
+        detail = client.get("/accounts/1", headers=json_headers)
         assert detail.status_code == 200
         assert detail.json()["account_id"] == 1
+        assert not client.get(
+            "/accounts/1", headers=json_headers, follow_redirects=False
+        ).is_redirect
         health = client.get("/health", headers=html_headers)
         assert health.status_code == 200
         assert health.json()["status"] == "ok"
+        model_info = client.get("/model/info", headers=json_headers)
+        assert model_info.status_code == 200
+        assert "model_name" in model_info.json()
+
+        # Export is an API route even for browser navigations (not redirected).
+        export = client.get("/accounts/export.csv?limit=ignore", headers=html_headers)
+        assert export.status_code == 200
+        assert export.headers["content-type"].startswith("text/csv")
+        assert "attachment" in export.headers["content-disposition"]
+        lines = export.text.strip().splitlines()
+        assert lines[0].startswith("risk_rank,account_id,plan_code")
+        assert len(lines) == 2701  # header + all frozen test accounts
 
         # Static files and hashed assets are served; unknown client routes fall back to the shell.
         assert client.get("/assets/app.js").text == "console.log('ok');"
@@ -581,6 +629,111 @@ def test_same_origin_frontend_static_serving(
         assert favicon.status_code == 200 and "<svg" in favicon.text
         fallback = client.get("/some/client/route", headers=html_headers)
         assert fallback.status_code == 200 and "<title>Averta</title>" in fallback.text
+        assert fallback.headers["cache-control"] == "no-store"
+        assert "accept" in fallback.headers["vary"].lower()
+
+
+def test_accounts_aggregates_and_filtered_csv_export(
+    trained_pipeline: dict[str, Any], tmp_path: Path
+) -> None:
+    base: Path = trained_pipeline["base"]
+    data_dir: Path = trained_pipeline["data_dir"]
+    app = create_app(
+        data_dir / "scored_accounts.parquet",
+        base / "models" / "model.joblib",
+        dataset_dir=data_dir,
+        modeling_report_path=base / "reports" / "modeling_report.json",
+        explainability_report_path=base / "reports" / "explainability_report.json",
+        static_dir=tmp_path / "no-static",
+    )
+    json_headers = {"Accept": "application/json"}
+    with TestClient(app) as client:
+        page = client.get(
+            "/accounts",
+            params={"risk_band": "high", "plan": "enterprise", "sort": "mrr_desc", "limit": 5},
+            headers=json_headers,
+        ).json()
+        assert page["total"] > 5
+        aggregates = page["aggregates"]
+        assert set(aggregates) == {
+            "total_mrr",
+            "mean_churn_probability",
+            "high_risk_accounts",
+            "medium_risk_accounts",
+            "low_risk_accounts",
+            "high_risk_mrr",
+        }
+        # High-band filter: every filtered account is high risk and band counts sum to total.
+        assert aggregates["high_risk_accounts"] == page["total"]
+        assert (
+            aggregates["high_risk_accounts"]
+            + aggregates["medium_risk_accounts"]
+            + aggregates["low_risk_accounts"]
+            == page["total"]
+        )
+        assert aggregates["high_risk_mrr"] == aggregates["total_mrr"]
+        assert aggregates["total_mrr"] > 0
+        assert 0 <= aggregates["mean_churn_probability"] <= 1
+        assert aggregates["medium_risk_accounts"] == 0
+
+        # Wide aggregate check: paginate the whole filtered set and compare sums to the aggregate.
+        full = client.get(
+            "/accounts",
+            params={"plan": "starter", "limit": 200, "offset": 0},
+            headers=json_headers,
+        ).json()
+        total_rows = 0
+        total_mrr = 0.0
+        high_count = 0
+        offset = 0
+        while offset < full["total"]:
+            batch = client.get(
+                "/accounts",
+                params={"plan": "starter", "limit": 200, "offset": offset},
+                headers=json_headers,
+            ).json()
+            for item in batch["items"]:
+                total_rows += 1
+                total_mrr += float(item["mrr"])
+                high_count += int(item["risk_band"] == "high")
+            offset += 200
+        assert total_rows == full["total"]
+        assert abs(full["aggregates"]["total_mrr"] - total_mrr) < 0.02
+        assert full["aggregates"]["high_risk_accounts"] == high_count
+
+        # Empty filter result -> zeroed aggregates and header-only CSV.
+        empty = client.get(
+            "/accounts", params={"search": "does-not-exist"}, headers=json_headers
+        ).json()
+        assert empty["total"] == 0
+        assert empty["aggregates"] == {
+            "total_mrr": 0.0,
+            "mean_churn_probability": None,
+            "high_risk_accounts": 0,
+            "medium_risk_accounts": 0,
+            "low_risk_accounts": 0,
+            "high_risk_mrr": 0.0,
+        }
+
+        export = client.get(
+            "/accounts/export.csv",
+            params={"risk_band": "high", "plan": "enterprise", "sort": "mrr_desc"},
+        )
+        assert export.status_code == 200
+        assert export.headers["content-type"].startswith("text/csv")
+        assert "averta_accounts_" in export.headers["content-disposition"]
+        rows = list(csv.reader(io.StringIO(export.text)))
+        assert rows[0][0] == "risk_rank"
+        assert len(rows) == page["total"] + 1
+        first_data = dict(zip(rows[0], rows[1], strict=True))
+        assert first_data["account_id"] == str(page["items"][0]["account_id"])
+        assert first_data["plan_code"] == "enterprise"
+        assert first_data["risk_band"] == "high"
+
+        empty_export = client.get("/accounts/export.csv", params={"search": "does-not-exist"})
+        assert empty_export.status_code == 200
+        empty_rows = list(csv.reader(io.StringIO(empty_export.text)))
+        assert len(empty_rows) == 1
 
 
 def _sse_events(body: str) -> list[dict[str, Any]]:

@@ -20,8 +20,10 @@ import {
 } from "recharts";
 
 import type {
+  AccountHistoryRow,
   DriftFeatureRow,
   DriftMonthRow,
+  ExplanationReason,
   HistoryMonth,
   MonthlyRow,
   RenewalBucket,
@@ -31,385 +33,454 @@ import type {
   ThresholdGridPoint,
 } from "../lib/api";
 import {
-  BRAND,
-  RISK_META,
   formatCompactCurrency,
   formatCurrency,
   formatNumber,
   formatPercent,
   formatShortDate,
-  titleCase,
+  humanizeFeature,
 } from "../lib/format";
 
-const AXIS_STYLE = { fontSize: 11, fill: "var(--color-chart-axis)" } as const;
-const GRID_STROKE = "var(--color-chart-grid)";
+export const CHART_COLORS = {
+  primary: "var(--av-chart-1)",
+  secondary: "var(--av-chart-2)",
+  amber: "var(--av-chart-3)",
+  rose: "var(--av-chart-4)",
+  emerald: "var(--av-chart-5)",
+  neutral: "var(--av-chart-neutral)",
+  grid: "var(--av-chart-grid)",
+  axis: "var(--av-chart-axis)",
+  high: "var(--av-chart-4)",
+  medium: "var(--av-chart-3)",
+  low: "var(--av-chart-5)",
+};
 
-function ChartTooltip({
-  active,
-  payload,
-  label,
-  rows,
-}: {
-  active?: boolean;
-  payload?: Array<{ payload: any; name?: string; value?: number; color?: string }>;
-  label?: string | number;
-  rows: Array<{ label: string; value: (point: any) => string; color?: string }>;
-}) {
-  if (!active || !payload || !payload.length) return null;
-  const point = payload[0].payload;
-  return (
-    <div className="rounded-xl border border-line bg-surface/95 px-3 py-2.5 text-xs shadow-pop backdrop-blur">
-      <p className="mb-1.5 font-semibold text-ink-950">{label ?? point?.label ?? "Details"}</p>
-      <div className="space-y-1">
-        {rows.map((row) => (
-          <div key={row.label} className="flex items-center justify-between gap-5">
-            <span className="flex items-center gap-1.5 text-ink-500">
-              {row.color && (
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: row.color }} />
-              )}
-              {row.label}
-            </span>
-            <span className="font-medium tabular text-ink-950">{row.value(point)}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+const AXIS_TICK = { fill: "var(--av-chart-axis)", fontSize: 12 };
+const TOOLTIP_STYLE = {
+  backgroundColor: "var(--av-chart-tooltip-bg)",
+  border: "1px solid var(--av-chart-tooltip-border)",
+  borderRadius: "10px",
+  fontSize: "12px",
+  color: "var(--av-text-primary)",
+  boxShadow: "var(--av-shadow-pop)",
+};
+const TOOLTIP_LABEL_STYLE = { color: "var(--av-text-primary)", fontWeight: 600, marginBottom: 4 };
+const LEGEND_STYLE = { fontSize: 12, color: "var(--av-text-secondary)" };
+
+function bounds(height: number) {
+  return { width: "100%" as const, height };
 }
 
-export function MrrAtRiskChart({ months }: { months: HistoryMonth[] }) {
+/* -------------------------------------------------------------------------- */
+/* Overview                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export function MrrAtRiskChart({ months, height = 300 }: { months: HistoryMonth[]; height?: number }) {
+  const data = months.map((month) => ({
+    label: formatShortDate(month.snapshot_date),
+    fullDate: month.snapshot_date,
+    low_mrr: month.low_mrr,
+    medium_mrr: month.medium_mrr,
+    high_mrr: month.high_mrr,
+    total_mrr: month.mrr,
+  }));
   return (
-    <ResponsiveContainer width="100%" height={310}>
-      <AreaChart data={months} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <defs>
-          <linearGradient id="lowGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-chart-emerald)" stopOpacity={0.3} />
-            <stop offset="100%" stopColor="var(--color-chart-emerald)" stopOpacity={0.04} />
-          </linearGradient>
-          <linearGradient id="mediumGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-chart-amber)" stopOpacity={0.55} />
-            <stop offset="100%" stopColor="var(--color-chart-amber)" stopOpacity={0.15} />
-          </linearGradient>
-          <linearGradient id="highGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-chart-rose)" stopOpacity={0.8} />
-            <stop offset="100%" stopColor="var(--color-chart-rose)" stopOpacity={0.28} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID_STROKE} />
-        <XAxis
-          dataKey="snapshot_date"
-          tickFormatter={formatShortDate}
-          tickLine={false}
-          axisLine={false}
-          minTickGap={28}
-          tick={AXIS_STYLE}
-        />
+    <ResponsiveContainer {...bounds(height)}>
+      <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+        <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
         <YAxis
-          tickFormatter={formatCompactCurrency}
+          tick={AXIS_TICK}
           tickLine={false}
           axisLine={false}
-          width={62}
-          tick={AXIS_STYLE}
+          width={56}
+          tickFormatter={(value: number) => `$${Math.round(value / 1000)}K`}
         />
         <Tooltip
-          content={({ active, payload, label }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={formatShortDate(String(label))}
-              rows={[
-                { label: "Total MRR", value: (p) => formatCurrency(p.mrr) },
-                {
-                  label: "High-risk MRR",
-                  value: (p) => formatCurrency(p.high_mrr),
-                  color: RISK_META.high.chart,
-                },
-                {
-                  label: "Medium-risk MRR",
-                  value: (p) => formatCurrency(p.medium_mrr),
-                  color: RISK_META.medium.chart,
-                },
-                {
-                  label: "Low-risk MRR",
-                  value: (p) => formatCurrency(p.low_mrr),
-                  color: RISK_META.low.chart,
-                },
-                {
-                  label: "Observed churn (60d)",
-                  value: (p) =>
-                    p.observed_churn_rate === null ? "n/a (censored)" : formatPercent(p.observed_churn_rate),
-                },
-              ]}
-            />
-          )}
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          itemStyle={{ color: "var(--av-text-primary)" }}
+          formatter={(value: any, name: any) => [formatCurrency(Number(value)), name]}
         />
-        <Legend
-          iconType="circle"
-          iconSize={8}
-          wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
-          formatter={(value) => <span className="text-ink-500">{value}</span>}
-        />
+        <Legend wrapperStyle={LEGEND_STYLE} iconType="circle" iconSize={8} />
         <Area
           type="monotone"
           dataKey="low_mrr"
-          name="Low risk"
           stackId="1"
-          stroke={RISK_META.low.chart}
-          strokeWidth={1.5}
-          fill="url(#lowGrad)"
+          name="Low risk MRR"
+          stroke={CHART_COLORS.low}
+          fill={CHART_COLORS.low}
+          fillOpacity={0.14}
+          strokeWidth={1.75}
+          isAnimationActive={false}
         />
         <Area
           type="monotone"
           dataKey="medium_mrr"
-          name="Medium risk"
           stackId="1"
-          stroke={RISK_META.medium.chart}
-          strokeWidth={1.5}
-          fill="url(#mediumGrad)"
+          name="Medium risk MRR"
+          stroke={CHART_COLORS.medium}
+          fill={CHART_COLORS.medium}
+          fillOpacity={0.2}
+          strokeWidth={1.75}
+          isAnimationActive={false}
         />
         <Area
           type="monotone"
           dataKey="high_mrr"
-          name="High risk"
           stackId="1"
-          stroke={RISK_META.high.chart}
-          strokeWidth={1.5}
-          fill="url(#highGrad)"
+          name="High risk MRR"
+          stroke={CHART_COLORS.high}
+          fill={CHART_COLORS.high}
+          fillOpacity={0.22}
+          strokeWidth={1.75}
+          isAnimationActive={false}
         />
       </AreaChart>
     </ResponsiveContainer>
   );
 }
 
-export function RenewalCalendarChart({ months }: { months: RenewalBucket[] }) {
+export function RenewalCalendarChart({
+  months,
+  height = 280,
+}: {
+  months: RenewalBucket[];
+  height?: number;
+}) {
   const data = months.map((month) => ({
-    ...month,
-    other_mrr: Math.max(month.mrr - month.high_risk_mrr, 0),
+    label: month.month_label.replace(" 20", " '"),
+    low: month.low_risk_mrr,
+    medium: month.medium_risk_mrr,
+    high: month.high_risk_mrr,
+    accounts: month.accounts,
+    mrr: month.mrr,
   }));
   return (
-    <ResponsiveContainer width="100%" height={290}>
-      <BarChart data={data} margin={{ top: 8, right: 6, left: 0, bottom: 0 }} barCategoryGap="24%">
-        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID_STROKE} />
-        <XAxis
-          dataKey="month_label"
-          tickFormatter={(value) => String(value).slice(0, 3)}
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-        />
+    <ResponsiveContainer {...bounds(height)}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+        <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} interval={0} angle={-25} height={44} textAnchor="end" />
         <YAxis
-          tickFormatter={formatCompactCurrency}
+          tick={AXIS_TICK}
           tickLine={false}
           axisLine={false}
-          width={58}
-          tick={AXIS_STYLE}
+          width={56}
+          tickFormatter={(value: number) => `$${Math.round(value / 1000)}K`}
         />
         <Tooltip
-          cursor={{ fill: "var(--color-chart-cursor)" }}
-          content={({ active, payload }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={payload?.[0]?.payload?.month_label as string}
-              rows={[
-                { label: "Renewing MRR", value: (p) => formatCurrency(p.mrr) },
-                { label: "Accounts", value: (p) => formatNumber(p.accounts) },
-                {
-                  label: "High-risk MRR",
-                  value: (p) => formatCurrency(p.high_risk_mrr),
-                  color: RISK_META.high.chart,
-                },
-                {
-                  label: "High-risk accounts",
-                  value: (p) => formatNumber(p.high_risk_accounts),
-                },
-                {
-                  label: "High-risk MRR share",
-                  value: (p) => formatPercent(p.high_risk_mrr_share),
-                },
-              ]}
-            />
-          )}
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          formatter={(value: any, name: any) => [formatCurrency(Number(value)), name]}
         />
-        <Legend
-          iconType="circle"
-          iconSize={8}
-          wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
-          formatter={(value) => <span className="text-ink-500">{value}</span>}
-        />
-        <Bar dataKey="other_mrr" name="Other risk MRR" stackId="1" fill="var(--color-chart-teal-soft)" radius={[0, 0, 4, 4]} />
-        <Bar dataKey="high_risk_mrr" name="High-risk MRR" stackId="1" fill={RISK_META.high.chart} radius={[6, 6, 0, 0]} />
+        <Legend wrapperStyle={LEGEND_STYLE} iconType="circle" iconSize={8} />
+        <Bar dataKey="low" stackId="mrr" name="Low risk" fill={CHART_COLORS.low} fillOpacity={0.35} isAnimationActive={false} />
+        <Bar dataKey="medium" stackId="mrr" name="Medium risk" fill={CHART_COLORS.medium} fillOpacity={0.65} isAnimationActive={false} />
+        <Bar dataKey="high" stackId="mrr" name="High risk" fill={CHART_COLORS.high} radius={[3, 3, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
 }
 
-function bubbleColor(probability: number | null): string {
-  if (probability === null) return "var(--color-bubble-null)";
-  if (probability >= 0.0475) return "var(--color-bubble-high)";
-  if (probability >= 0.02) return "var(--color-bubble-medium)";
-  return "var(--color-bubble-low)";
-}
-
-function MatrixBubble(props: any) {
-  const { cx, cy, r, payload } = props;
-  const accounts = Number(payload?.accounts ?? 0);
-  if (!accounts) return null;
-  const radius = Math.max(10, Math.sqrt(accounts) * 1.15);
-  const fill = bubbleColor(payload.average_probability ?? null);
-  const showLabel = radius > 16;
-  return (
-    <g>
-      <circle cx={cx} cy={cy} r={radius} fill={fill} fillOpacity={0.82} stroke="var(--color-surface)" strokeWidth={2} />
-      {showLabel && (
-        <text
-          x={cx}
-          y={cy + 4}
-          textAnchor="middle"
-          fontSize={Math.min(12, Math.max(9, radius / 2.2))}
-          fontWeight={700}
-          fill="var(--color-bubble-text)"
-        >
-          {accounts}
-        </text>
-      )}
-    </g>
-  );
-}
-
-export function RiskValueMatrixChart({ data }: { data: RiskValueMatrixResponse }) {
+export function RiskValueMatrixChart({
+  data,
+  height = 320,
+}: {
+  data: RiskValueMatrixResponse;
+  height?: number;
+}) {
   const points = data.cells.map((cell) => ({
-    x: cell.mrr_tier_index,
-    y: cell.prob_bin_index,
+    x: cell.prob_bin_index,
+    y: cell.mrr_tier_index,
+    z: Math.max(cell.accounts, 1),
     accounts: cell.accounts,
     mrr: cell.mrr,
-    average_probability: cell.average_probability,
-    high_risk_accounts: cell.high_risk_accounts,
-    prob_bin: cell.prob_bin,
-    mrr_tier: cell.mrr_tier,
+    avgProb: cell.average_probability ?? 0,
+    highRisk: cell.high_risk_accounts,
+    probBin: cell.prob_bin,
+    mrrTier: cell.mrr_tier,
   }));
-  const maxAccounts = Math.max(...data.cells.map((cell) => cell.accounts), 1);
+  const maxAccounts = Math.max(...points.map((point) => point.accounts), 1);
   return (
-    <div>
-      <ResponsiveContainer width="100%" height={310}>
-        <ScatterChart margin={{ top: 14, right: 16, left: 4, bottom: 10 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
-          <XAxis
-            type="number"
-            dataKey="x"
-            name="MRR tier"
-            domain={[-0.5, 2.5]}
-            ticks={[0, 1, 2]}
-            tickFormatter={(value) => data.mrr_tiers[Number(value)] ?? ""}
-            tickLine={false}
-            axisLine={false}
-            tick={AXIS_STYLE}
-            label={{ value: "Current MRR tier", position: "insideBottom", offset: -6, fontSize: 11, fill: "var(--color-ink-400)" }}
-          />
-          <YAxis
-            type="number"
-            dataKey="y"
-            name="Probability bin"
-            domain={[-0.45, 4.45]}
-            ticks={[0, 1, 2, 3, 4]}
-            tickFormatter={(value) => data.probability_bins[Number(value)] ?? ""}
-            tickLine={false}
-            axisLine={false}
-            width={86}
-            tick={AXIS_STYLE}
-          />
-          <ZAxis type="number" dataKey="accounts" range={[60, 620]} />
-          <Tooltip
-            cursor={{ strokeDasharray: "3 3" }}
-            content={({ active, payload }) => {
-              if (!active || !payload || !payload.length) return null;
-              const point = payload[0].payload as any;
-              return (
-                <div className="rounded-xl border border-line bg-surface/95 px-3 py-2.5 text-xs shadow-pop">
-                  <p className="mb-1.5 font-semibold text-ink-950">
-                    {point.mrr_tier} MRR · {point.prob_bin} probability
-                  </p>
-                  <div className="space-y-1">
-                    {[
-                      ["Accounts", formatNumber(point.accounts)],
-                      ["MRR in cell", formatCurrency(point.mrr)],
-                      ["Average probability", formatPercent(point.average_probability)],
-                      ["High-risk accounts", formatNumber(point.high_risk_accounts)],
-                    ].map(([label, value]) => (
-                      <div key={label} className="flex justify-between gap-5">
-                        <span className="text-ink-500">{label}</span>
-                        <span className="font-medium tabular text-ink-950">{value}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            }}
-          />
-          <Scatter data={points} shape={(props: any) => <MatrixBubble {...props} />} />
-        </ScatterChart>
-      </ResponsiveContainer>
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-ink-500">
-        <span>Bubble size = accounts · color = average risk in cell</span>
-        <span className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-brand-500" /> lower
-          <span className="h-2 w-2 rounded-full bg-risk-medium" /> medium
-          <span className="h-2 w-2 rounded-full bg-risk-high" /> high
-        </span>
-      </div>
-      <p className="sr-only">Largest bubble has {maxAccounts} accounts.</p>
-    </div>
+    <ResponsiveContainer {...bounds(height)}>
+      <ScatterChart margin={{ top: 12, right: 16, left: 4, bottom: 8 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} />
+        <XAxis
+          type="number"
+          dataKey="x"
+          domain={[-0.5, data.probability_bins.length - 0.5]}
+          ticks={data.probability_bins.map((_, index) => index)}
+          tickFormatter={(value: number) => data.probability_bins[value] ?? ""}
+          tick={AXIS_TICK}
+          tickLine={false}
+          axisLine={false}
+          name="Probability bin"
+        />
+        <YAxis
+          type="number"
+          dataKey="y"
+          domain={[-0.5, data.mrr_tiers.length - 0.5]}
+          ticks={data.mrr_tiers.map((_, index) => index)}
+          tickFormatter={(value: number) => data.mrr_tiers[value] ?? ""}
+          tick={AXIS_TICK}
+          tickLine={false}
+          axisLine={false}
+          width={72}
+          name="MRR tier"
+        />
+        <ZAxis type="number" dataKey="z" range={[60, 620]} />
+        <Tooltip
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          cursor={{ strokeDasharray: "3 3", stroke: "var(--av-border-strong)" }}
+          formatter={(_value: any, _name: any, item: any) => {
+            const p = item?.payload ?? {};
+            return [
+              `${formatNumber(p.accounts)} accounts · ${formatCompactCurrency(p.mrr)} MRR · avg ${formatPercent(p.avgProb)}`,
+              `${p.probBin} × ${p.mrrTier}`,
+            ];
+          }}
+        />
+        <Scatter data={points} isAnimationActive={false}>
+          {points.map((point) => (
+            <Cell
+              key={`${point.x}-${point.y}`}
+              fill={CHART_COLORS.primary}
+              fillOpacity={0.16 + 0.55 * (point.accounts / maxAccounts)}
+              stroke={CHART_COLORS.primary}
+            />
+          ))}
+        </Scatter>
+      </ScatterChart>
+    </ResponsiveContainer>
   );
 }
 
-export function SegmentChurnChart({ rows }: { rows: SegmentRow[] }) {
+export function SegmentChurnChart({ rows, height = 260 }: { rows: SegmentRow[]; height?: number }) {
   const data = rows.map((row) => ({
-    ...row,
-    label: titleCase(row.segment),
-    churn_rate_pct: row.observed_churn_rate === null ? 0 : row.observed_churn_rate * 100,
+    label: row.segment.replace(/_/g, " "),
+    observed_churn_rate: row.observed_churn_rate,
+    mean_probability: row.mean_probability,
+    accounts: row.accounts,
   }));
   return (
-    <ResponsiveContainer width="100%" height={Math.max(190, data.length * 52 + 30)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 28, left: 6, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={GRID_STROKE} />
+    <ResponsiveContainer {...bounds(height)}>
+      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} horizontal={false} />
         <XAxis
           type="number"
-          tickFormatter={(value) => `${value}%`}
+          tick={AXIS_TICK}
           tickLine={false}
           axisLine={false}
-          tick={AXIS_STYLE}
+          tickFormatter={(value: number) => `${(value * 100).toFixed(0)}%`}
         />
         <YAxis
           type="category"
           dataKey="label"
-          width={112}
+          tick={AXIS_TICK}
           tickLine={false}
           axisLine={false}
-          tick={AXIS_STYLE}
+          width={96}
         />
         <Tooltip
-          cursor={{ fill: "var(--color-chart-cursor)" }}
-          content={({ active, payload }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={payload?.[0]?.payload?.label as string}
-              rows={[
-                {
-                  label: "Observed 60-day churn",
-                  value: (p) =>
-                    p.observed_churn_rate === null ? "n/a" : formatPercent(p.observed_churn_rate),
-                },
-                { label: "Latest-snapshot MRR", value: (p) => formatCurrency(p.mrr) },
-                { label: "Accounts", value: (p) => formatNumber(p.accounts) },
-                { label: "High-risk MRR", value: (p) => formatCurrency(p.high_risk_mrr) },
-              ]}
-            />
-          )}
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          formatter={(value: any, name: any) => [formatPercent(Number(value)), name]}
         />
-        <Bar dataKey="churn_rate_pct" name="Observed churn rate" fill={BRAND.teal} radius={[0, 6, 6, 0]} barSize={18}>
+        <Bar
+          dataKey="observed_churn_rate"
+          name="Observed churn"
+          fill={CHART_COLORS.primary}
+          radius={[0, 4, 4, 0]}
+          isAnimationActive={false}
+        />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Account 360                                                                */
+/* -------------------------------------------------------------------------- */
+
+export function RiskTrendChart({
+  snapshots,
+  threshold,
+  height = 280,
+}: {
+  snapshots: AccountHistoryRow[];
+  threshold: number;
+  height?: number;
+}) {
+  const data = snapshots.map((snapshot) => ({
+    label: formatShortDate(snapshot.snapshot_date),
+    probability: Number((snapshot.churn_probability * 100).toFixed(2)),
+    band: snapshot.risk_band,
+    date: snapshot.snapshot_date,
+  }));
+  const maxProb = Math.max(20, Math.ceil(Math.max(...data.map((d) => d.probability), 0) / 10) * 10 + 6);
+  return (
+    <ResponsiveContainer {...bounds(height)}>
+      <LineChart data={data} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+        <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+        <YAxis
+          domain={[0, maxProb]}
+          tick={AXIS_TICK}
+          tickLine={false}
+          axisLine={false}
+          width={44}
+          tickFormatter={(value: number) => `${value}%`}
+        />
+        <Tooltip
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          formatter={(value: any) => [`${Number(value).toFixed(1)}%`, "Churn probability"]}
+        />
+        <ReferenceLine
+          y={Number((threshold * 100).toFixed(2))}
+          stroke={CHART_COLORS.rose}
+          strokeDasharray="5 4"
+          label={{
+            value: `Threshold ${(threshold * 100).toFixed(1)}%`,
+            position: "insideTopRight",
+            fill: "var(--av-text-tertiary)",
+            fontSize: 11,
+          }}
+        />
+        <Line
+          type="monotone"
+          dataKey="probability"
+          stroke={CHART_COLORS.primary}
+          strokeWidth={2}
+          isAnimationActive={false}
+          dot={(props: any) => {
+            const band = props.payload?.band as string | undefined;
+            const color =
+              band === "high"
+                ? CHART_COLORS.high
+                : band === "medium"
+                  ? CHART_COLORS.medium
+                  : CHART_COLORS.low;
+            return (
+              <circle
+                key={`${props.index}-${props.cx}-${props.cy}`}
+                cx={props.cx}
+                cy={props.cy}
+                r={4}
+                fill={color}
+                stroke="var(--av-bg-surface)"
+                strokeWidth={1.5}
+              />
+            );
+          }}
+          activeDot={{ r: 6 }}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function AccountSignalsChart({
+  snapshots,
+  height = 240,
+}: {
+  snapshots: AccountHistoryRow[];
+  height?: number;
+}) {
+  const data = snapshots.map((snapshot) => ({
+    label: formatShortDate(snapshot.snapshot_date),
+    active_days: snapshot.active_days_30d ?? 0,
+    logins: snapshot.logins_30d ?? 0,
+  }));
+  const loginsMax = Math.max(20, Math.ceil(Math.max(...data.map((d) => d.logins), 0) / 20) * 20 + 10);
+  return (
+    <ResponsiveContainer {...bounds(height)}>
+      <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+        <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+        <YAxis yAxisId="left" domain={[0, 30]} tick={AXIS_TICK} tickLine={false} axisLine={false} width={34} />
+        <YAxis
+          yAxisId="right"
+          orientation="right"
+          domain={[0, loginsMax]}
+          tick={AXIS_TICK}
+          tickLine={false}
+          axisLine={false}
+          width={34}
+        />
+        <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} />
+        <Legend wrapperStyle={LEGEND_STYLE} iconType="circle" iconSize={8} />
+        <Area
+          yAxisId="left"
+          type="monotone"
+          dataKey="active_days"
+          name="Active days (left)"
+          stroke={CHART_COLORS.primary}
+          fill={CHART_COLORS.primary}
+          fillOpacity={0.12}
+          strokeWidth={1.75}
+          isAnimationActive={false}
+        />
+        <Line
+          yAxisId="right"
+          type="monotone"
+          dataKey="logins"
+          name="Logins (right)"
+          stroke={CHART_COLORS.secondary}
+          strokeWidth={1.75}
+          dot={{ r: 3 }}
+          isAnimationActive={false}
+        />
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function DriverBarsChart({
+  reasons,
+  height = 280,
+}: {
+  reasons: ExplanationReason[];
+  height?: number;
+}) {
+  const data = reasons.map((reason) => ({
+    label: humanizeFeature(reason.feature),
+    points: Number((reason.contribution * 100).toFixed(2)),
+    feature: reason.feature,
+  }));
+  return (
+    <ResponsiveContainer {...bounds(height)}>
+      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 20, left: 8, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} horizontal={false} />
+        <XAxis
+          type="number"
+          tick={AXIS_TICK}
+          tickLine={false}
+          axisLine={false}
+          tickFormatter={(value: number) => `${value > 0 ? "+" : ""}${value.toFixed(1)} pp`}
+        />
+        <YAxis
+          type="category"
+          dataKey="label"
+          tick={AXIS_TICK}
+          tickLine={false}
+          axisLine={false}
+          width={190}
+        />
+        <Tooltip
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          formatter={(value: any) => [`${Number(value) > 0 ? "+" : ""}${Number(value).toFixed(1)} pts`, "Contribution"]}
+        />
+        <ReferenceLine x={0} stroke="var(--av-border-strong)" />
+        <Bar dataKey="points" name="Contribution" radius={[0, 4, 4, 0]} isAnimationActive={false}>
           {data.map((entry) => (
-            <Cell key={entry.segment} fill={entry.segment === "monthly" ? "var(--color-chart-amber)" : BRAND.teal} />
+            <Cell
+              key={entry.feature}
+              fill={entry.points >= 0 ? CHART_COLORS.rose : CHART_COLORS.emerald}
+              fillOpacity={0.85}
+            />
           ))}
         </Bar>
       </BarChart>
@@ -417,142 +488,86 @@ export function SegmentChurnChart({ rows }: { rows: SegmentRow[] }) {
   );
 }
 
-export function CalibrationChart({ points }: { points: Array<{ mean_predicted: number; observed_rate: number }> }) {
-  const data = points.map((point) => ({
-    predicted: Number((point.mean_predicted * 100).toFixed(2)),
-    observed: Number((point.observed_rate * 100).toFixed(2)),
-    perfect: Number((point.mean_predicted * 100).toFixed(2)),
-  }));
-  const maxValue = Math.max(
-    5,
-    ...data.map((point) => Math.max(point.predicted, point.observed)),
-  );
+/* -------------------------------------------------------------------------- */
+/* Model Lab                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export function CalibrationChart({
+  points,
+  height = 260,
+}: {
+  points: Array<{ mean_predicted: number; observed_rate: number }>;
+  height?: number;
+}) {
+  const maxValue = Math.max(0.2, ...points.map((p) => Math.max(p.mean_predicted, p.observed_rate)));
   return (
-    <ResponsiveContainer width="100%" height={260}>
-      <LineChart data={data} margin={{ top: 10, right: 14, left: 0, bottom: 4 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
+    <ResponsiveContainer {...bounds(height)}>
+      <ComposedChart data={points} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} />
         <XAxis
           type="number"
-          dataKey="predicted"
-          domain={[0, Math.ceil(maxValue)]}
-          tickFormatter={(value) => `${value}%`}
+          dataKey="mean_predicted"
+          domain={[0, maxValue]}
+          tick={AXIS_TICK}
           tickLine={false}
           axisLine={false}
-          tick={AXIS_STYLE}
-          label={{ value: "Mean predicted risk", position: "insideBottom", offset: -2, fontSize: 11, fill: "var(--color-ink-400)" }}
+          tickFormatter={(value: number) => `${(value * 100).toFixed(0)}%`}
+          name="Mean predicted"
         />
         <YAxis
           type="number"
-          domain={[0, Math.ceil(maxValue)]}
-          tickFormatter={(value) => `${value}%`}
-          width={42}
+          domain={[0, maxValue]}
+          tick={AXIS_TICK}
           tickLine={false}
           axisLine={false}
-          tick={AXIS_STYLE}
+          width={44}
+          tickFormatter={(value: number) => `${(value * 100).toFixed(0)}%`}
         />
         <Tooltip
-          content={({ active, payload, label }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={`Predicted ${label}%`}
-              rows={[
-                { label: "Observed churn", value: (p) => `${p.observed}%`, color: BRAND.teal },
-                { label: "Perfect calibration", value: (p) => `${p.perfect}%`, color: "var(--color-chart-muted)" },
-              ]}
-            />
-          )}
-        />
-        <Legend wrapperStyle={{ fontSize: 11 }} formatter={(value) => <span className="text-ink-500">{value}</span>} />
-        <Line
-          type="linear"
-          dataKey="perfect"
-          name="Perfect calibration"
-          stroke="var(--color-chart-muted)"
-          strokeDasharray="5 4"
-          strokeWidth={1.5}
-          dot={false}
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          formatter={(value: any, name: any) => [formatPercent(Number(value)), name]}
         />
         <Line
           type="monotone"
-          dataKey="observed"
+          dataKey="observed_rate"
           name="Observed churn rate"
-          stroke={BRAND.teal}
-          strokeWidth={2.5}
-          dot={{ r: 4, fill: BRAND.teal, strokeWidth: 2, stroke: "var(--color-surface)" }}
+          stroke={CHART_COLORS.primary}
+          strokeWidth={2}
+          dot={{ r: 3 }}
+          isAnimationActive={false}
         />
-      </LineChart>
+        <Line
+          type="linear"
+          dataKey="mean_predicted"
+          name="Perfect calibration"
+          stroke={CHART_COLORS.neutral}
+          strokeDasharray="4 4"
+          dot={false}
+          isAnimationActive={false}
+        />
+      </ComposedChart>
     </ResponsiveContainer>
   );
 }
 
-export function MonthlyStabilityChart({ rows }: { rows: MonthlyRow[] }) {
+export function MonthlyStabilityChart({ rows, height = 240 }: { rows: MonthlyRow[]; height?: number }) {
   const data = rows.map((row) => ({
-    ...row,
     label: formatShortDate(row.snapshot_date),
-    roc_pct: row.roc_auc === null ? null : Number((row.roc_auc * 100).toFixed(2)),
-    pr_pct: row.pr_auc === null ? null : Number((row.pr_auc * 100).toFixed(2)),
+    roc_auc: row.roc_auc,
+    pr_auc: row.pr_auc,
   }));
   return (
-    <ResponsiveContainer width="100%" height={260}>
-      <LineChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID_STROKE} />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={AXIS_STYLE} />
-        <YAxis
-          yAxisId="roc"
-          domain={["dataMin - 3", "dataMax + 3"]}
-          tickFormatter={(value) => `${value}%`}
-          width={46}
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-        />
-        <YAxis
-          yAxisId="pr"
-          orientation="right"
-          domain={[0, "dataMax + 6"]}
-          tickFormatter={(value) => `${value}%`}
-          width={42}
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-        />
-        <Tooltip
-          content={({ active, payload, label }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={String(label)}
-              rows={[
-                { label: "ROC-AUC", value: (p) => formatPercent(p.roc_auc), color: BRAND.teal },
-                { label: "PR-AUC", value: (p) => formatPercent(p.pr_auc), color: "var(--color-chart-amber)" },
-                { label: "Rows", value: (p) => formatNumber(p.rows) },
-                { label: "Positives", value: (p) => formatNumber(p.positives) },
-                { label: "Precision", value: (p) => formatPercent(p.precision) },
-                { label: "Recall", value: (p) => formatPercent(p.recall) },
-              ]}
-            />
-          )}
-        />
-        <Legend wrapperStyle={{ fontSize: 11 }} formatter={(value) => <span className="text-ink-500">{value}</span>} />
-        <Line
-          yAxisId="roc"
-          type="monotone"
-          dataKey="roc_pct"
-          name="ROC-AUC (left)"
-          stroke={BRAND.teal}
-          strokeWidth={2.5}
-          dot={{ r: 3.5, fill: BRAND.teal }}
-        />
-        <Line
-          yAxisId="pr"
-          type="monotone"
-          dataKey="pr_pct"
-          name="PR-AUC (right)"
-          stroke="var(--color-chart-amber)"
-          strokeWidth={2.5}
-          dot={{ r: 3.5, fill: "var(--color-chart-amber)" }}
-        />
+    <ResponsiveContainer {...bounds(height)}>
+      <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+        <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+        <YAxis yAxisId="roc" domain={[0.5, 1]} tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} />
+        <YAxis yAxisId="pr" orientation="right" domain={[0, 0.5]} tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} />
+        <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} formatter={(value: any) => Number(value).toFixed(3)} />
+        <Legend wrapperStyle={LEGEND_STYLE} iconType="circle" iconSize={8} />
+        <Line yAxisId="roc" type="monotone" dataKey="roc_auc" name="ROC-AUC (left)" stroke={CHART_COLORS.primary} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+        <Line yAxisId="pr" type="monotone" dataKey="pr_auc" name="PR-AUC (right)" stroke={CHART_COLORS.secondary} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -567,328 +582,142 @@ export function ThresholdCurveCharts({
   optimalThreshold: number;
   capacityThreshold: number;
 }) {
-  const data = grid.map((point) => ({
-    ...point,
-    val_precision_pct: Number((point.val_precision * 100).toFixed(2)),
-    val_recall_pct: Number((point.val_recall * 100).toFixed(2)),
-    val_contact_rate_pct: Number((point.val_contact_rate * 100).toFixed(2)),
-    val_cost_k: Number((point.val_expected_cost / 1000).toFixed(1)),
+  const rows = grid.map((point) => ({
+    threshold: Number((point.threshold * 100).toFixed(2)),
+    val_precision: point.val_precision,
+    val_recall: point.val_recall,
+    val_contact_rate: point.val_contact_rate,
+    val_expected_cost: point.val_expected_cost,
   }));
-  const maxThreshold = Math.max(...data.map((point) => point.threshold), optimalThreshold) * 1.05;
   return (
-    <div className="grid gap-5 xl:grid-cols-2">
+    <div className="grid gap-5 lg:grid-cols-2">
       <div>
-        <p className="mb-2 text-xs font-semibold text-ink-700">
-          Validation precision, recall &amp; contact rate by threshold
-        </p>
-        <ResponsiveContainer width="100%" height={280}>
-          <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 6 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
+        <p className="mb-2 text-xs font-medium text-ink-2">Validation precision, recall &amp; contact rate</p>
+        <ResponsiveContainer {...bounds(250)}>
+          <LineChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
             <XAxis
-              type="number"
               dataKey="threshold"
-              domain={[0, maxThreshold]}
-              tickFormatter={(value) => formatPercent(Number(value))}
+              tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
-              tick={AXIS_STYLE}
+              tickFormatter={(value: number) => `${value}%`}
+              type="number"
+              domain={["dataMin", "dataMax"]}
             />
-            <YAxis
-              domain={[0, 100]}
-              tickFormatter={(value) => `${value}%`}
-              width={42}
-              tickLine={false}
-              axisLine={false}
-              tick={AXIS_STYLE}
-            />
+            <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} tickFormatter={(value: number) => `${(value * 100).toFixed(0)}%`} />
             <Tooltip
-              labelFormatter={(value) => `Threshold ${formatPercent(Number(value))}`}
-              content={({ active, payload, label }) => (
-                <ChartTooltip
-                  active={active}
-                  payload={payload as any}
-                  label={`Threshold ${formatPercent(Number(label))}`}
-                  rows={[
-                    { label: "Validation precision", value: (p) => formatPercent(p.val_precision), color: BRAND.teal },
-                    { label: "Validation recall", value: (p) => formatPercent(p.val_recall), color: "var(--color-chart-indigo)" },
-                    { label: "Validation contact rate", value: (p) => formatPercent(p.val_contact_rate), color: "var(--color-chart-amber)" },
-                    { label: "Validation F1", value: (p) => formatPercent(p.val_f1) },
-                    { label: "Test precision", value: (p) => formatPercent(p.test_precision) },
-                    { label: "Test recall", value: (p) => formatPercent(p.test_recall) },
-                  ]}
-                />
-              )}
+              contentStyle={TOOLTIP_STYLE}
+              labelStyle={TOOLTIP_LABEL_STYLE}
+              labelFormatter={(label: any) => `Threshold ${label}%`}
+              formatter={(value: any, name: any) => [formatPercent(Number(value)), name]}
             />
-            <Legend wrapperStyle={{ fontSize: 11 }} formatter={(value) => <span className="text-ink-500">{value}</span>} />
-            <ReferenceLine x={optimalThreshold} stroke={RISK_META.high.chart} strokeDasharray="4 4" />
-            <ReferenceLine x={capacityThreshold} stroke="var(--color-chart-indigo)" strokeDasharray="2 4" />
-            <Line type="monotone" dataKey="val_precision_pct" name="Precision" stroke={BRAND.teal} strokeWidth={2.5} dot={false} />
-            <Line type="monotone" dataKey="val_recall_pct" name="Recall" stroke="var(--color-chart-indigo)" strokeWidth={2.5} dot={false} />
-            <Line
-              type="monotone"
-              dataKey="val_contact_rate_pct"
-              name="Contact rate"
-              stroke="var(--color-chart-amber)"
-              strokeWidth={2}
-              dot={false}
-            />
+            <Legend wrapperStyle={LEGEND_STYLE} iconType="circle" iconSize={8} />
+            <ReferenceLine x={Number((optimalThreshold * 100).toFixed(2))} stroke={CHART_COLORS.rose} strokeDasharray="4 4" />
+            <ReferenceLine x={Number((capacityThreshold * 100).toFixed(2))} stroke={CHART_COLORS.amber} strokeDasharray="4 4" />
+            <Line type="monotone" dataKey="val_precision" name="Precision" stroke={CHART_COLORS.primary} strokeWidth={1.75} dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="val_recall" name="Recall" stroke={CHART_COLORS.secondary} strokeWidth={1.75} dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="val_contact_rate" name="Contact rate" stroke={CHART_COLORS.neutral} strokeWidth={1.75} dot={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
-        <p className="mt-1 text-[11px] text-ink-500">
-          Dashed rose = cost-optimal threshold · dotted indigo = capacity threshold.
-        </p>
       </div>
       <div>
-        <p className="mb-2 text-xs font-semibold text-ink-700">Validation expected cost by threshold ($k)</p>
-        <ResponsiveContainer width="100%" height={280}>
-          <ComposedChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 6 }}>
-            <defs>
-              <linearGradient id="costGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--color-chart-rose)" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="var(--color-chart-rose)" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
+        <p className="mb-2 text-xs font-medium text-ink-2">Validation expected cost</p>
+        <ResponsiveContainer {...bounds(250)}>
+          <AreaChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
             <XAxis
-              type="number"
               dataKey="threshold"
-              domain={[0, maxThreshold]}
-              tickFormatter={(value) => formatPercent(Number(value))}
+              tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
-              tick={AXIS_STYLE}
+              tickFormatter={(value: number) => `${value}%`}
+              type="number"
+              domain={["dataMin", "dataMax"]}
             />
             <YAxis
-              tickFormatter={(value) => `$${value}k`}
-              width={52}
+              tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
-              tick={AXIS_STYLE}
+              width={54}
+              tickFormatter={(value: number) => `$${Math.round(value / 1000)}K`}
             />
             <Tooltip
-              content={({ active, payload, label }) => (
-                <ChartTooltip
-                  active={active}
-                  payload={payload as any}
-                  label={`Threshold ${formatPercent(Number(label))}`}
-                  rows={[
-                    { label: "Validation expected cost", value: (p) => `$${formatNumber(p.val_expected_cost)}` },
-                    { label: "Test precision", value: (p) => formatPercent(p.test_precision) },
-                    { label: "Test recall", value: (p) => formatPercent(p.test_recall) },
-                    { label: "Validation contact rate", value: (p) => formatPercent(p.val_contact_rate) },
-                  ]}
-                />
-              )}
+              contentStyle={TOOLTIP_STYLE}
+              labelStyle={TOOLTIP_LABEL_STYLE}
+              labelFormatter={(label: any) => `Threshold ${label}%`}
+              formatter={(value: any) => [formatCurrency(Number(value)), "Expected cost"]}
             />
-            <ReferenceLine x={optimalThreshold} stroke={RISK_META.high.chart} strokeDasharray="4 4" />
-            <ReferenceLine x={capacityThreshold} stroke="var(--color-chart-indigo)" strokeDasharray="2 4" />
+            <ReferenceLine x={Number((optimalThreshold * 100).toFixed(2))} stroke={CHART_COLORS.rose} strokeDasharray="4 4" />
             <Area
               type="monotone"
-              dataKey="val_cost_k"
-              name="Expected cost ($k)"
-              stroke={RISK_META.high.chart}
-              strokeWidth={2.5}
-              fill="url(#costGrad)"
+              dataKey="val_expected_cost"
+              name="Expected cost"
+              stroke={CHART_COLORS.amber}
+              fill={CHART_COLORS.amber}
+              fillOpacity={0.14}
+              strokeWidth={1.75}
+              isAnimationActive={false}
             />
-          </ComposedChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
     </div>
   );
 }
 
-export function GlobalImportanceChart({
+export function HorizontalBarChart({
   rows,
-  dataKey,
-  color = BRAND.teal,
+  color = CHART_COLORS.primary,
+  height = 300,
+  valueFormatter = (value: number) => Number(value).toFixed(3),
+  labelWidth = 180,
 }: {
-  rows: Array<Record<string, any>>;
-  dataKey: string;
+  rows: Array<{ label: string; value: number }>;
   color?: string;
+  height?: number;
+  valueFormatter?: (value: number) => string;
+  labelWidth?: number;
 }) {
-  const data = rows.slice(0, 12).map((row) => ({
-    ...row,
-    label: titleCase(String(row.feature)),
-  }));
   return (
-    <ResponsiveContainer width="100%" height={Math.max(230, data.length * 28 + 30)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 22, left: 8, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={GRID_STROKE} />
-        <XAxis type="number" tickLine={false} axisLine={false} tick={AXIS_STYLE} />
-        <YAxis
-          type="category"
-          dataKey="label"
-          width={175}
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-        />
+    <ResponsiveContainer {...bounds(height)}>
+      <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 24, left: 8, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} horizontal={false} />
+        <XAxis type="number" tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(value: number) => valueFormatter(value)} />
+        <YAxis type="category" dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} width={labelWidth} />
         <Tooltip
-          cursor={{ fill: "var(--color-chart-cursor)" }}
-          content={({ active, payload }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={payload?.[0]?.payload?.label as string}
-              rows={[{ label: "Value", value: (p) => Number(p[dataKey]).toFixed(5), color }]}
-            />
-          )}
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          cursor={{ fill: "var(--av-bg-subtle)" }}
+          formatter={(value: any) => [valueFormatter(Number(value)), "Value"]}
         />
-        <Bar dataKey={dataKey} fill={color} radius={[0, 5, 5, 0]} barSize={14} />
+        <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
 }
 
-export function DriverBarsChart({
-  reasons,
-  mode,
-}: {
-  reasons: Array<Record<string, any>>;
-  mode: "contribution" | "shap";
-}) {
-  const data = [...reasons]
-    .sort((a, b) => {
-      const aValue = mode === "shap" ? Number(a.shap_value_log_odds ?? 0) : Number(a.contribution ?? 0);
-      const bValue = mode === "shap" ? Number(b.shap_value_log_odds ?? 0) : Number(b.contribution ?? 0);
-      return Math.abs(bValue) - Math.abs(aValue);
-    })
-    .slice(0, 8)
-    .map((reason) => ({
-      ...reason,
-      label: titleCase(String(reason.feature)),
-      value: mode === "shap" ? Number(reason.shap_value_log_odds ?? 0) : Number(reason.contribution ?? 0),
-    }));
-  return (
-    <ResponsiveContainer width="100%" height={Math.max(210, data.length * 32 + 24)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 2, right: 24, left: 6, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={GRID_STROKE} />
-        <XAxis type="number" tickLine={false} axisLine={false} tick={AXIS_STYLE} />
-        <YAxis
-          type="category"
-          dataKey="label"
-          width={180}
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-        />
-        <ReferenceLine x={0} stroke="var(--color-line-strong)" />
-        <Tooltip
-          cursor={{ fill: "var(--color-chart-cursor)" }}
-          content={({ active, payload }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={payload?.[0]?.payload?.label as string}
-              rows={[
-                {
-                  label: mode === "shap" ? "SHAP (log-odds)" : "Contribution (probability points)",
-                  value: (p) => Number(p.value).toFixed(4),
-                },
-              ]}
-            />
-          )}
-        />
-        <Bar dataKey="value" barSize={16} radius={[3, 3, 3, 3]}>
-          {data.map((entry) => (
-            <Cell key={entry.label} fill={entry.value >= 0 ? RISK_META.high.chart : BRAND.teal} />
-          ))}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}
-
-export function DriftScoreChart({ months }: { months: DriftMonthRow[] }) {
+export function DriftScoreChart({ months, height = 250 }: { months: DriftMonthRow[]; height?: number }) {
   const data = months.map((month) => ({
-    ...month,
     label: formatShortDate(month.snapshot_date),
-    mean_prop_pct: Number((month.mean_probability * 100).toFixed(2)),
-    high_share_pct: Number((month.high_risk_share * 100).toFixed(2)),
-    observed_pct:
-      month.observed_churn_rate === null
-        ? null
-        : Number((month.observed_churn_rate * 100).toFixed(2)),
+    mean_probability: month.mean_probability,
+    observed_churn_rate: month.observed_churn_rate,
+    high_risk_share: month.high_risk_share,
   }));
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <LineChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID_STROKE} />
-        <XAxis
-          dataKey="label"
-          tickLine={false}
-          axisLine={false}
-          minTickGap={22}
-          tick={AXIS_STYLE}
-        />
-        <YAxis
-          tickFormatter={(value) => `${value}%`}
-          width={46}
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-        />
+    <ResponsiveContainer {...bounds(height)}>
+      <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+        <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={20} />
+        <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={44} tickFormatter={(value: number) => `${(value * 100).toFixed(0)}%`} />
         <Tooltip
-          content={({ active, payload, label }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={String(label)}
-              rows={[
-                {
-                  label: "Mean predicted risk",
-                  value: (p) => formatPercent(p.mean_probability),
-                  color: BRAND.teal,
-                },
-                {
-                  label: "High-risk band share",
-                  value: (p) => formatPercent(p.high_risk_share),
-                  color: RISK_META.high.chart,
-                },
-                {
-                  label: "Observed 60-day churn",
-                  value: (p) =>
-                    p.observed_churn_rate === null
-                      ? "n/a (censored)"
-                      : formatPercent(p.observed_churn_rate),
-                  color: "var(--color-chart-amber)",
-                },
-                { label: "Accounts", value: (p) => formatNumber(p.accounts) },
-                { label: "Labeled share", value: (p) => formatPercent(p.labeled_share) },
-              ]}
-            />
-          )}
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          formatter={(value: any, name: any) => [value === null ? "n/a" : formatPercent(Number(value)), name]}
         />
-        <Legend
-          wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
-          formatter={(value) => <span className="text-ink-500">{value}</span>}
-        />
-        <Line
-          type="monotone"
-          dataKey="mean_prop_pct"
-          name="Mean predicted risk"
-          stroke={BRAND.teal}
-          strokeWidth={2.5}
-          dot={{ r: 3, fill: BRAND.teal }}
-        />
-        <Line
-          type="monotone"
-          dataKey="observed_pct"
-          name="Observed churn (60d)"
-          stroke="var(--color-chart-amber)"
-          strokeWidth={2.25}
-          dot={{ r: 3.5, fill: "var(--color-chart-amber)" }}
-          connectNulls={false}
-        />
-        <Line
-          type="monotone"
-          dataKey="high_share_pct"
-          name="High-risk band share"
-          stroke={RISK_META.high.chart}
-          strokeWidth={1.75}
-          strokeDasharray="5 4"
-          dot={false}
-        />
+        <Legend wrapperStyle={LEGEND_STYLE} iconType="circle" iconSize={8} />
+        <Line type="monotone" dataKey="mean_probability" name="Mean predicted risk" stroke={CHART_COLORS.primary} strokeWidth={2} dot={false} isAnimationActive={false} />
+        <Line type="monotone" dataKey="observed_churn_rate" name="Observed 60d churn" stroke={CHART_COLORS.rose} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -896,65 +725,42 @@ export function DriftScoreChart({ months }: { months: DriftMonthRow[] }) {
 
 export function PsiFeatureChart({
   features,
-  lowThreshold = 0.1,
-  moderateThreshold = 0.25,
+  thresholds,
+  height = 320,
 }: {
   features: DriftFeatureRow[];
-  lowThreshold?: number;
-  moderateThreshold?: number;
+  thresholds: { low_lt: number; moderate_lt: number };
+  height?: number;
 }) {
-  const data = features.slice(0, 12).map((feature) => ({
-    ...feature,
-    label: titleCase(feature.feature),
-    psi_value: feature.psi,
+  const top = [...features].sort((a, b) => b.psi - a.psi).slice(0, 10);
+  const rows = top.map((feature) => ({
+    label: humanizeFeature(feature.feature),
+    value: feature.psi,
+    level: feature.drift_level,
   }));
   return (
-    <ResponsiveContainer width="100%" height={Math.max(250, data.length * 27 + 36)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 10, right: 26, left: 8, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={GRID_STROKE} />
-        <XAxis
-          type="number"
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-          domain={[0, (dataMax: number) => Math.max(dataMax * 1.06, moderateThreshold * 1.2)]}
-        />
-        <YAxis
-          type="category"
-          dataKey="label"
-          width={188}
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-        />
-        <ReferenceLine x={lowThreshold} stroke="var(--color-chart-amber)" strokeDasharray="4 4" />
-        <ReferenceLine x={moderateThreshold} stroke={RISK_META.high.chart} strokeDasharray="4 4" />
+    <ResponsiveContainer {...bounds(height)}>
+      <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 24, left: 8, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} horizontal={false} />
+        <XAxis type="number" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+        <YAxis type="category" dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} width={180} />
         <Tooltip
-          cursor={{ fill: "var(--color-chart-cursor)" }}
-          content={({ active, payload }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={payload?.[0]?.payload?.label as string}
-              rows={[
-                { label: "PSI", value: (p) => Number(p.psi).toFixed(4) },
-                { label: "Drift level", value: (p) => titleCase(p.drift_level) },
-                { label: "Reference period", value: (p) => p.reference_summary },
-                { label: "Current period", value: (p) => p.current_summary },
-              ]}
-            />
-          )}
+          contentStyle={TOOLTIP_STYLE}
+          labelStyle={TOOLTIP_LABEL_STYLE}
+          formatter={(value: any) => [Number(value).toFixed(3), "PSI"]}
         />
-        <Bar dataKey="psi_value" barSize={13} radius={[0, 4, 4, 0]}>
-          {data.map((entry) => (
+        <ReferenceLine x={thresholds.low_lt} stroke={CHART_COLORS.amber} strokeDasharray="4 4" />
+        <ReferenceLine x={thresholds.moderate_lt} stroke={CHART_COLORS.rose} strokeDasharray="4 4" />
+        <Bar dataKey="value" name="PSI" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+          {rows.map((row) => (
             <Cell
-              key={entry.feature}
+              key={row.label}
               fill={
-                entry.drift_level === "high"
-                  ? RISK_META.high.chart
-                  : entry.drift_level === "moderate"
-                    ? RISK_META.medium.chart
-                    : RISK_META.low.chart
+                row.level === "high"
+                  ? CHART_COLORS.rose
+                  : row.level === "moderate"
+                    ? CHART_COLORS.amber
+                    : CHART_COLORS.primary
               }
             />
           ))}
@@ -964,86 +770,24 @@ export function PsiFeatureChart({
   );
 }
 
-export function RollingOriginChart({ folds }: { folds: RollingOriginFold[] }) {
+export function RollingOriginChart({ folds, height = 240 }: { folds: RollingOriginFold[]; height?: number }) {
   const data = folds.map((fold) => ({
-    ...fold,
     label: formatShortDate(fold.snapshot_date),
-    roc_pct: fold.roc_auc === null ? null : Number((fold.roc_auc * 100).toFixed(2)),
-    pr_pct: fold.pr_auc === null ? null : Number((fold.pr_auc * 100).toFixed(2)),
+    roc_auc: fold.roc_auc,
+    pr_auc: fold.pr_auc,
   }));
   return (
-    <ResponsiveContainer width="100%" height={260}>
-      <LineChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID_STROKE} />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={AXIS_STYLE} />
-        <YAxis
-          yAxisId="roc"
-          domain={["dataMin - 3", "dataMax + 3"]}
-          tickFormatter={(value) => `${value}%`}
-          width={46}
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-        />
-        <YAxis
-          yAxisId="pr"
-          orientation="right"
-          domain={[0, "dataMax + 6"]}
-          tickFormatter={(value) => `${value}%`}
-          width={42}
-          tickLine={false}
-          axisLine={false}
-          tick={AXIS_STYLE}
-        />
-        <Tooltip
-          content={({ active, payload, label }) => (
-            <ChartTooltip
-              active={active}
-              payload={payload as any}
-              label={`Fold ${label}`}
-              rows={[
-                { label: "ROC-AUC", value: (p) => formatPercent(p.roc_auc), color: BRAND.teal },
-                { label: "PR-AUC", value: (p) => formatPercent(p.pr_auc), color: "var(--color-chart-amber)" },
-                { label: "Brier", value: (p) => Number(p.brier_score ?? 0).toFixed(4) },
-                { label: "Train rows", value: (p) => formatNumber(p.train_rows) },
-                { label: "Test rows", value: (p) => formatNumber(p.test_rows) },
-                { label: "Precision", value: (p) => formatPercent(p.precision) },
-                { label: "Recall", value: (p) => formatPercent(p.recall) },
-              ]}
-            />
-          )}
-        />
-        <Legend
-          wrapperStyle={{ fontSize: 11 }}
-          formatter={(value) => <span className="text-ink-500">{value}</span>}
-        />
-        <Line
-          yAxisId="roc"
-          type="monotone"
-          dataKey="roc_pct"
-          name="ROC-AUC (left)"
-          stroke={BRAND.teal}
-          strokeWidth={2.5}
-          dot={{ r: 3.5, fill: BRAND.teal }}
-        />
-        <Line
-          yAxisId="pr"
-          type="monotone"
-          dataKey="pr_pct"
-          name="PR-AUC (right)"
-          stroke="var(--color-chart-amber)"
-          strokeWidth={2.5}
-          dot={{ r: 3.5, fill: "var(--color-chart-amber)" }}
-        />
+    <ResponsiveContainer {...bounds(height)}>
+      <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid stroke={CHART_COLORS.grid} vertical={false} />
+        <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+        <YAxis yAxisId="roc" domain={[0.5, 1]} tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} />
+        <YAxis yAxisId="pr" orientation="right" domain={[0, 0.5]} tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} />
+        <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} formatter={(value: any) => Number(value).toFixed(3)} />
+        <Legend wrapperStyle={LEGEND_STYLE} iconType="circle" iconSize={8} />
+        <Line yAxisId="roc" type="monotone" dataKey="roc_auc" name="ROC-AUC (left)" stroke={CHART_COLORS.primary} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+        <Line yAxisId="pr" type="monotone" dataKey="pr_auc" name="PR-AUC (right)" stroke={CHART_COLORS.secondary} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   );
 }
-
-export const CHART_COLORS = {
-  teal: BRAND.teal,
-  amber: "var(--color-chart-amber)",
-  rose: RISK_META.high.chart,
-  slate: "var(--color-chart-muted)",
-  ink: BRAND.ink,
-};

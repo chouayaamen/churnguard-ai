@@ -85,3 +85,10 @@ Then open http://localhost:8000/docs and http://localhost:8501. The Dockerfile a
 
 - Unit test module `tests/unit/test_ml_serving.py` builds a synthetic dataset, trains models, runs explainability (including SHAP), builds scored accounts, and exercises API endpoints (health, model info, account listing/filtering/pagination/validation, account detail/404, explanation/404, analytics summary, retention scenario/disclaimer/invalid params) and dashboard helpers.
 - All assertions use explicit non-causal disclaimers and verify no label/ID columns leak into model features.
+
+## Redesign API additions (Signal, 2026-12)
+
+- `GET /accounts` — additive `aggregates` object for the full filtered set: `total_mrr`, `mean_churn_probability`, `high_risk_accounts`, `medium_risk_accounts`, `low_risk_accounts`, `high_risk_mrr` (zeroed/`null` mean for an empty result). Existing params and response fields are unchanged.
+- `GET /accounts/export.csv` — accepts the same account filters plus `sort` and streams every matching row as CSV with columns `risk_rank,account_id,plan_code,billing_cycle,company_size,industry,mrr,churn_probability,risk_band,priority_score,renewal_date,days_to_renewal,risk_delta_30d,top_driver` and `Content-Disposition: attachment; filename="averta_accounts_<snapshot>.csv"`. Unknown query params are ignored; no pagination limit is applied.
+- Routing: app pages moved under `/app/*`, API paths unchanged at root; HTML navigation to legacy SPA paths redirects to `/app/...`; SPA shells are served with `Cache-Control: no-store` and `Vary: Accept`.
+- Tests: `tests/unit/test_ml_serving.py::test_same_origin_frontend_static_serving` (routes, redirects, headers, API + CSV) and `test_accounts_aggregates_and_filtered_csv_export` (aggregate consistency across pagination, empty result, CSV ordering/filtering).

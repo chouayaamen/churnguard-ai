@@ -8,6 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report",
     "openui:prompt": "openui generate src/lib/openuiLibrary.tsx --prompt-options avertaPromptOptions --out ../src/churnguard/api/assistant_prompt.txt --no-interactive --no-telemetry && node scripts/export-openui-prompt-options.mjs"
   },
   "dependencies": {
@@ -23,7 +25,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@openuidev/cli": "^0.6.6",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

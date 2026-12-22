@@ -160,7 +160,7 @@ const DataTable = defineComponent({
       {props.title ? (
         <p className="mb-2 text-xs font-semibold text-ink-900">{props.title}</p>
       ) : null}
-      <div className="scroll-thin overflow-x-auto rounded-lg border border-line">
+      <div tabIndex={0} className="scroll-thin overflow-x-auto rounded-lg border border-line">
         <table className="w-full min-w-[420px] text-left text-xs">
           <thead className="bg-panel text-[10px] uppercase tracking-[0.06em] text-ink-500">
             <tr>
@@ -369,7 +369,7 @@ const RiskAccounts = defineComponent({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  to={`/accounts/${account.account_id}`}
+                  to={`/app/accounts/${account.account_id}`}
                   className="text-xs font-semibold text-ink-950 underline-offset-2 hover:text-brand-600 hover:underline"
                 >
                   Account #{account.account_id}
@@ -401,7 +401,7 @@ const RiskAccounts = defineComponent({
               ) : null}
               <span className="text-sm font-semibold tabular text-ink-950">{account.probability}</span>
               <Link
-                to={`/accounts/${account.account_id}`}
+                to={`/app/accounts/${account.account_id}`}
                 aria-label={`Open Account 360 for account ${account.account_id}`}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line bg-surface text-ink-500 transition hover:border-brand-100 hover:text-brand-700"
               >

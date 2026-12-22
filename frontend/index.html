@@ -5,22 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Averta — account-level churn risk and revenue intelligence dashboard for InsightFlow (synthetic data)."
+      content="Averta is a churn-risk briefing workspace for B2B SaaS revenue and customer-success teams, demonstrated on the synthetic InsightFlow portfolio."
     />
+    <meta name="theme-color" content="#06121f" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
-      // Apply the saved (or OS) theme before first paint to avoid a light flash.
+      // Resolve light / dark / system theme before first paint to avoid a flash.
       (function () {
         try {
-          var stored = localStorage.getItem("averta-theme");
+          var mode = localStorage.getItem("averta-theme") || "system";
           var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          if (stored === "dark" || (stored !== "light" && prefersDark)) {
-            document.documentElement.classList.add("dark");
+          var dark = mode === "dark" || (mode === "system" && prefersDark);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          if (localStorage.getItem("averta-density") === "compact") {
+            document.documentElement.classList.add("density-compact");
           }
         } catch (error) {}
       })();
     </script>
-    <title>Averta · InsightFlow Revenue &amp; Risk Intelligence</title>
+    <title>Averta - Churn risk briefing workspace</title>
   </head>
   <body>
     <div id="root"></div>

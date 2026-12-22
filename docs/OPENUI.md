@@ -1,6 +1,6 @@
 # Ask Averta — OpenUI generative-UI assistant
 
-**Route:** `/assistant` (sidebar: **Ask Averta**) · **API:** `GET /assistant/status`, `POST /assistant/ask`, `POST /assistant/ask/stream`
+**Route:** `/app/assistant` (sidebar: **Ask Averta**) · **API:** `GET /assistant/status`, `POST /assistant/ask`, `POST /assistant/ask/stream`
 
 Ask Averta is a generative-UI analyst built with [OpenUI](https://www.openui.com/) and set up with
 the official OpenUI skill (`npx skills add thesysdev/skills`, installed under `.agents/skills/openui`).
@@ -194,7 +194,7 @@ answers, open the Render service → **Environment** and add:
   or at https://console.thesys.dev/keys/create?from=agent)
 - `OPENUI_MODEL` = `google/gemini-4-hydrogen-free`
 
-Save; Render restarts the service and the `/assistant` badge switches to **Live AI · model**.
+Save; Render restarts the service and the `/app/assistant` badge switches to **Live AI · model**.
 Never commit the key. `/assistant/status` only reports configured/provider/model metadata.
 
 ## Testing

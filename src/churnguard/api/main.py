@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -217,6 +219,68 @@ def create_app(
             offset=offset,
         )
 
+    @app.get("/accounts/export.csv", tags=["accounts"])
+    def export_accounts_csv(
+        service: ServiceDep,
+        risk_band: Annotated[RiskBand | None, Query()] = None,
+        plan: Annotated[str | None, Query()] = None,
+        company_size: Annotated[str | None, Query()] = None,
+        billing_cycle: Annotated[str | None, Query()] = None,
+        min_probability: Annotated[float | None, Query(ge=0.0, le=1.0)] = None,
+        search: Annotated[str | None, Query(max_length=50)] = None,
+        sort: Annotated[SortOption, Query()] = "priority_desc",
+    ) -> StreamingResponse:
+        """Stream all accounts matching the Accounts Explorer filters as CSV."""
+        columns = (
+            "risk_rank",
+            "account_id",
+            "plan_code",
+            "billing_cycle",
+            "company_size",
+            "industry",
+            "mrr",
+            "churn_probability",
+            "risk_band",
+            "priority_score",
+            "renewal_date",
+            "days_to_renewal",
+            "risk_delta_30d",
+            "top_driver",
+        )
+
+        def rows() -> Iterator[str]:
+            buffer = io.StringIO()
+            writer = csv.writer(buffer, lineterminator="\n")
+            writer.writerow(columns)
+            yield buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate(0)
+            for item in service.iter_account_exports(
+                risk_band=risk_band,
+                plan=plan,
+                company_size=company_size,
+                billing_cycle=billing_cycle,
+                min_probability=min_probability,
+                search=search,
+                sort=sort,
+            ):
+                writer.writerow(
+                    ["" if item.get(column) is None else item.get(column) for column in columns]
+                )
+                yield buffer.getvalue()
+                buffer.seek(0)
+                buffer.truncate(0)
+
+        filename = f"averta_accounts_{service.snapshot_date}.csv"
+        return StreamingResponse(
+            rows(),
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Cache-Control": "no-store",
+            },
+        )
+
     @app.get("/accounts/{account_id}", tags=["accounts"])
     def get_account(account_id: int, service: ServiceDep) -> dict[str, Any]:
         account = service.get_account(account_id)
@@ -419,23 +483,44 @@ def create_app(
         if assets_dir.is_dir():
             app.mount("/assets", StaticFiles(directory=assets_dir), name="frontend-assets")
 
+        # SPA documents live under /app/* plus the public marketing routes. API endpoints
+        # (including /accounts and /accounts/{id}) keep their root paths, so an app route can
+        # never collide with a JSON endpoint. SPA HTML is never cached by browsers/intermediaries.
+        marketing_routes = ("/", "/product", "/model-and-data", "/about", "/updates")
+        legacy_spa_redirects = ("/accounts", "/cohorts", "/model", "/assistant")
+        spa_document_headers = {"Cache-Control": "no-store", "Vary": "Accept"}
+
         def _is_spa_route(path: str) -> bool:
-            return path in {"/", "/accounts", "/cohorts", "/model", "/assistant"} or (
-                path.startswith("/accounts/") and path.count("/") == 2
+            return path in marketing_routes or path == "/app" or path.startswith("/app/")
+
+        def _is_legacy_app_path(path: str) -> bool:
+            if path in legacy_spa_redirects:
+                return True
+            # Only numeric Account 360 paths redirect; /accounts/export.csv stays an API route.
+            return (
+                path.startswith("/accounts/")
+                and path.count("/") == 2
+                and path.removeprefix("/accounts/").isdigit()
             )
 
         @app.middleware("http")
         async def spa_document_middleware(request: Request, call_next: Any) -> Any:
-            # Browser navigations (Accept: text/html) to client-side routes must return the
-            # SPA shell even when an API route shares the path (for example GET /accounts).
-            # API fetches send Accept: application/json, so they still reach the JSON route.
-            accept = request.headers.get("accept", "")
-            if (
-                request.method == "GET"
-                and "text/html" in accept
-                and _is_spa_route(request.url.path)
-            ):
-                return FileResponse(index_file)
+            # Browser navigations (Accept: text/html) to client-side routes return the SPA shell;
+            # legacy app URLs redirect to /app/... preserving their query string. API fetches send
+            # Accept: application/json and always reach the JSON routes underneath.
+            if request.method == "GET":
+                accept = request.headers.get("accept", "")
+                is_html_navigation = "text/html" in accept
+                path = request.url.path
+                if is_html_navigation and _is_legacy_app_path(path):
+                    target = f"/app{path}"
+                    if request.url.query:
+                        target = f"{target}?{request.url.query}"
+                    return RedirectResponse(url=target, status_code=302)
+                if path == "/demo" and is_html_navigation:
+                    return RedirectResponse(url="/app", status_code=302)
+                if is_html_navigation and _is_spa_route(path):
+                    return FileResponse(index_file, headers=spa_document_headers)
             return await call_next(request)
 
         @app.get("/{full_path:path}", include_in_schema=False)
@@ -446,7 +531,7 @@ def create_app(
                     candidate == static_root or static_root in candidate.parents
                 ):
                     return FileResponse(candidate)
-            return FileResponse(index_file)
+            return FileResponse(index_file, headers=spa_document_headers)
 
     return app
 

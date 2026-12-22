@@ -109,3 +109,9 @@ Labels are generated independently from features. Features use only information 
 ## 5. Deployment approach
 
 Local development uses Docker Compose PostgreSQL 17 (port 5433 in this environment because local PostgreSQL 18 uses 5432) plus native Python/uv processes. `Dockerfile` and Compose services for `api` and `dashboard` allow a reproducible full-stack demo after artifacts (`data/processed/scored_accounts.parquet`, `models/model.joblib`) are generated. Cloud deployment is not a project goal. Secrets belong in environment variables, `.env` is ignored by Git, and only `.env.example` is committed.
+
+## 6. Redesign routing and serving (Signal frontend, 2026-12)
+
+The application workspace now lives under `/app` (`/app`, `/app/accounts`, `/app/accounts/:accountId`, `/app/cohorts`, `/app/model`, `/app/assistant`, `/app/*` 404). Public marketing pages live at `/`, `/product`, `/model-and-data`, `/about`, `/updates`, with `/demo` redirecting to `/app`. API routes keep their original root paths (`/health`, `/accounts`, `/analytics/*`, `/model/*`, `/assistant/*`, `/docs`, `/redoc`, `/openapi.json`) so application routes no longer collide with JSON endpoints.
+
+`src/churnguard/api/main.py` serves the SPA shell for marketing routes and `/app/*` with `Cache-Control: no-store` and `Vary: Accept`; HTML navigations to legacy app paths (`/accounts`, `/accounts/:id`, `/cohorts`, `/model`, `/assistant`) return `302` to `/app/...` preserving the query string. JSON requests are never redirected. `GET /accounts` now also returns filtered-set `aggregates` (additive), and `GET /accounts/export.csv` streams every filtered/sorted account for the Accounts CSV export. Ask Averta context is handled client-side via `/app/assistant?account=ID`.

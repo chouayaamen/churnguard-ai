@@ -7,7 +7,7 @@ import gc
 import json
 import math
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -467,6 +467,72 @@ class RiskService:
             frame = frame[matches]
         return frame
 
+    def _ordered_accounts(
+        self,
+        *,
+        risk_band: str | None = None,
+        plan: str | None = None,
+        company_size: str | None = None,
+        billing_cycle: str | None = None,
+        min_probability: float | None = None,
+        search: str | None = None,
+        sort: SortOption = "probability_desc",
+    ) -> pd.DataFrame:
+        """Apply the shared account filters and ordering used by list + export."""
+        frame = self._filtered_accounts(
+            risk_band=risk_band,
+            plan=plan,
+            company_size=company_size,
+            billing_cycle=billing_cycle,
+            min_probability=min_probability,
+            search=search,
+        )
+        if sort == "priority_desc" and "priority_score" in frame.columns:
+            return frame.sort_values(
+                ["priority_score", "churn_probability", "account_id"],
+                ascending=[False, False, True],
+            )
+        if sort == "renewal_asc":
+            return frame.sort_values(
+                ["days_to_renewal", "churn_probability", "account_id"],
+                ascending=[True, False, True],
+            )
+        if sort == "risk_rank_asc" and "risk_rank" in frame.columns:
+            return frame.sort_values(["risk_rank", "account_id"], ascending=[True, True])
+        if sort == "mrr_desc":
+            return frame.sort_values(
+                ["mrr", "churn_probability", "account_id"], ascending=[False, False, True]
+            )
+        ascending = sort == "probability_asc"
+        return frame.sort_values(["churn_probability", "account_id"], ascending=[ascending, True])
+
+    @staticmethod
+    def _account_aggregates(ordered: pd.DataFrame) -> dict[str, Any]:
+        """Filtered-set aggregates for the Accounts footer (empty selection -> zeros)."""
+        if ordered.empty:
+            return {
+                "total_mrr": 0.0,
+                "mean_churn_probability": None,
+                "high_risk_accounts": 0,
+                "medium_risk_accounts": 0,
+                "low_risk_accounts": 0,
+                "high_risk_mrr": 0.0,
+            }
+        risk = ordered["risk_band"] if "risk_band" in ordered.columns else None
+        high_mask = (risk == "high") if risk is not None else pd.Series(False, index=ordered.index)
+        medium_mask = (
+            (risk == "medium") if risk is not None else pd.Series(False, index=ordered.index)
+        )
+        low_mask = (risk == "low") if risk is not None else pd.Series(False, index=ordered.index)
+        return {
+            "total_mrr": round(float(ordered["mrr"].sum()), 2),
+            "mean_churn_probability": round(float(ordered["churn_probability"].mean()), 6),
+            "high_risk_accounts": int(high_mask.sum()),
+            "medium_risk_accounts": int(medium_mask.sum()),
+            "low_risk_accounts": int(low_mask.sum()),
+            "high_risk_mrr": round(float(ordered.loc[high_mask, "mrr"].sum()), 2),
+        }
+
     def list_accounts(
         self,
         *,
@@ -480,43 +546,48 @@ class RiskService:
         offset: int = 0,
         sort: SortOption = "probability_desc",
     ) -> dict[str, Any]:
-        frame = self._filtered_accounts(
+        ordered = self._ordered_accounts(
             risk_band=risk_band,
             plan=plan,
             company_size=company_size,
             billing_cycle=billing_cycle,
             min_probability=min_probability,
             search=search,
+            sort=sort,
         )
-        if sort == "priority_desc" and "priority_score" in frame.columns:
-            ordered = frame.sort_values(
-                ["priority_score", "churn_probability", "account_id"],
-                ascending=[False, False, True],
-            )
-        elif sort == "renewal_asc":
-            ordered = frame.sort_values(
-                ["days_to_renewal", "churn_probability", "account_id"],
-                ascending=[True, False, True],
-            )
-        elif sort == "risk_rank_asc" and "risk_rank" in frame.columns:
-            ordered = frame.sort_values(["risk_rank", "account_id"], ascending=[True, True])
-        elif sort == "mrr_desc":
-            ordered = frame.sort_values(
-                ["mrr", "churn_probability", "account_id"], ascending=[False, False, True]
-            )
-        else:
-            ascending = sort == "probability_asc"
-            ordered = frame.sort_values(
-                ["churn_probability", "account_id"], ascending=[ascending, True]
-            )
         page = ordered.iloc[offset : offset + limit]
         return {
-            "total": int(len(frame)),
+            "total": int(len(ordered)),
             "limit": limit,
             "offset": offset,
             "snapshot_date": self.snapshot_date,
             "items": [self.account_summary(row) for _, row in page.iterrows()],
+            "aggregates": self._account_aggregates(ordered),
         }
+
+    def iter_account_exports(
+        self,
+        *,
+        risk_band: str | None = None,
+        plan: str | None = None,
+        company_size: str | None = None,
+        billing_cycle: str | None = None,
+        min_probability: float | None = None,
+        search: str | None = None,
+        sort: SortOption = "probability_desc",
+    ) -> Iterator[dict[str, Any]]:
+        """Yield every account summary matching the filters (used by the CSV export)."""
+        ordered = self._ordered_accounts(
+            risk_band=risk_band,
+            plan=plan,
+            company_size=company_size,
+            billing_cycle=billing_cycle,
+            min_probability=min_probability,
+            search=search,
+            sort=sort,
+        )
+        for _, row in ordered.iterrows():
+            yield self.account_summary(row)
 
     def get_account(self, account_id: int) -> dict[str, Any] | None:
         row = self._account_row(account_id)
