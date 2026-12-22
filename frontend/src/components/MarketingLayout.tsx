@@ -62,12 +62,6 @@ function MarketingHeader() {
               {item.label}
             </NavLink>
           ))}
-          <a
-            href="/docs"
-            className="rounded-md px-3 py-2 text-[13px] font-medium text-mk-ink-muted transition-colors duration-100 hover:bg-white/[0.06] hover:text-mk-text"
-          >
-            Docs
-          </a>
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
@@ -129,14 +123,6 @@ function MarketingHeader() {
                   </NavLink>
                 </li>
               ))}
-              <li>
-                <a
-                  href="/docs"
-                  className="block rounded-lg px-2 py-3 text-[18px] font-medium text-mk-ink-muted hover:text-mk-text"
-                >
-                  API docs
-                </a>
-              </li>
               <li>
                 <a
                   href={GITHUB_URL}

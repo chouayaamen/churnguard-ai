@@ -8,6 +8,10 @@ test.describe("Marketing website and routing", () => {
     await expect(page).toHaveTitle(/Averta/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Know which accounts are slipping");
 
+    // Top marketing navigation contains Product, Model & data, About only (no Updates / Docs).
+    const marketingNav = page.getByRole("navigation", { name: "Marketing" });
+    await expect(marketingNav.getByRole("link")).toHaveText(["Product", "Model & data", "About"]);
+
     // Product window image loaded (real screenshot from /screenshots).
     const heroImg = page.locator('main img[alt*="Revenue Command Center" i]').first();
     await expect(heroImg).toBeVisible();
@@ -55,8 +59,11 @@ test.describe("Marketing website and routing", () => {
     const trigger = page.getByRole("button", { name: "Open navigation menu" });
     await expect(trigger).toBeVisible();
     await trigger.click();
-    await expect(page.getByRole("dialog", { name: "Site navigation" })).toBeVisible();
-    await page.getByRole("dialog").getByRole("link", { name: "Product" }).click();
+    const sheet = page.getByRole("dialog", { name: "Site navigation" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("link", { name: "Updates" })).toHaveCount(0);
+    await expect(sheet.getByRole("link", { name: /docs/i })).toHaveCount(0);
+    await sheet.getByRole("link", { name: "Product" }).click();
     await expect(page).toHaveURL(/\/product$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Five surfaces.");
     await expect(page.getByRole("dialog", { name: "Site navigation" })).toHaveCount(0);

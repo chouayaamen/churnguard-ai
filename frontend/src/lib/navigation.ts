@@ -78,7 +78,6 @@ export const MARKETING_NAV = [
   { to: "/product", label: "Product" },
   { to: "/model-and-data", label: "Model & data" },
   { to: "/about", label: "About" },
-  { to: "/updates", label: "Updates" },
 ];
 
 export const GITHUB_URL = "https://github.com/chouayaamen/churnguard-ai";
